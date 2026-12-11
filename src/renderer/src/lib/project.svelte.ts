@@ -1,7 +1,7 @@
 // Shared editor state. Svelte 5 runes make every field reactive for all components.
 
 export type LayerKind =
-  'blank' | 'media' | 'pulse' | 'dark' | 'text' | 'overlay' | 'shape' | 'math' | 'hearts'
+  'blank' | 'media' | 'pulse' | 'dark' | 'text' | 'overlay' | 'shape' | 'math' | 'hearts' | 'lyrics'
 
 export type Props = Record<string, number | string>
 
@@ -28,6 +28,8 @@ export interface Asset {
   width: number
   height: number
   duration: number
+  /** Saved in a project, but the file couldn't be found when it was opened. */
+  missing?: boolean
 }
 
 export interface AudioTrack {
@@ -61,6 +63,14 @@ export type Tool = (typeof TOOLS)[number]
 let nextId = 1
 export function newId(prefix = 'layer'): string {
   return `${prefix}-${nextId++}`
+}
+
+/** After opening a project, make sure new ids never repeat ones already in it. */
+export function reserveIds(ids: string[]): void {
+  for (const id of ids) {
+    const n = Number(/-(\d+)$/.exec(id)?.[1])
+    if (n >= nextId) nextId = n + 1
+  }
 }
 
 /** Pulse-on-beat settings shared by every visible layer kind. */
@@ -126,6 +136,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
   },
   math: {
     layout: 'ring',
+    twist: 0,
     curve: 'flower',
     copies: 7,
     petals: 3,
@@ -164,6 +175,20 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0.3,
     every: 1
   },
+  lyrics: {
+    lyrics: '',
+    style: 'across',
+    font: 'Orbitron',
+    x: 0.5,
+    y: 0.82,
+    size: 0.07,
+    color: '#ffffff',
+    highlight: '#ff2fa6',
+    glow: 0.7,
+    glowColor: '#ff2fa6',
+    opacity: 1,
+    ...PULSE
+  },
   overlay: {
     style: 'viewfinder',
     color: '#ffffff',
@@ -182,7 +207,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   overlay: 'Overlay',
   shape: 'Shape',
   math: 'Math shape',
-  hearts: 'Heart particles'
+  hearts: 'Heart particles',
+  lyrics: 'Lyrics'
 }
 
 export const SHAPES = [

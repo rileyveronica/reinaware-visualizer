@@ -1,0 +1,39 @@
+# Features and roadmap
+
+Everything in the app is made with code and math: no generative AI. Art, music and
+video come from you.
+
+## Built
+
+- Layers like Photoshop: images, videos, text, shapes, lines, opacity layers; merge layers
+- Effects library with live thumbnails: beat pulses, math shapes (Desmos-style curves),
+  heart particles, overlays
+- Neon tunnels: square, rectangle, triangle, hexagon, octagon, star, any polygon, with twist
+- Sacred geometry: Seed, Flower and Fruit of Life, Metatron's Cube, Vesica Piscis,
+  Merkaba, Torus, Sri Yantra, Tree of Life, Golden spiral
+- Filters for images and videos: Neon, B&W, Duotone, Glitch, VHS, Rainbow
+- Eraser with soft or hard edges; move, resize and rotate on the canvas
+- Song waveform, BPM and tap tempo; everything can pulse on the beat
+- Save and open projects (`.reinaware`), with auto-recovery after a crash
+
+## In progress
+
+- **Lyrics:** paste your lyrics, tap along to time each line to the singing, then
+  nudge or drag the timing. Styles: across the screen, roll up, karaoke, one line.
+  Import and save `.lrc` files.
+
+## Next
+
+- Export to MP4, tagged "Created with ReinaWare Visualizer"
+
+## Later
+
+- **Video editing** (planned for about two weeks from now, late December 2026):
+  - Cut, trim and splice your own clips (for example a 30-second video of yourself)
+    on the timeline
+  - Video glitch effects that drop, repeat and stutter frames
+  - Add an audio file that plays along with the video
+- Undo and redo
+- Layer groups and folders
+- Click on part of an image to animate it (selection by color and edges, not AI)
+- Brush tool

@@ -17,7 +17,8 @@ import { clearMulti } from './selection.svelte'
 /** Whether a layer changes over time, so merging would freeze it. */
 function moves(l: Layer): boolean {
   if (Number(l.props.pulse) > 0) return true
-  if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay') return true
+  if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
+    return true
   if (l.kind === 'math' && l.props.motion !== 'static') return true
   if (l.kind === 'media') {
     if (layerAsset(l)?.kind === 'video') return true

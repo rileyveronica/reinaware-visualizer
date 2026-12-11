@@ -7,7 +7,8 @@ export interface Template {
   description: string
   /** CSS background for the preview tile. */
   art: string
-  group: 'Layers' | 'Hearts' | 'Math shapes' | 'Effects' | 'Overlays'
+  group:
+    'Layers' | 'Hearts' | 'Tunnels' | 'Sacred geometry' | 'Math shapes' | 'Effects' | 'Overlays'
   make?: () => Layer
 }
 
@@ -37,12 +38,388 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('text', 'Text', { text: 'Your text here', y: 0.5, size: 0.08 })
   },
   {
+    id: 'lyrics',
+    group: 'Layers',
+    name: 'Lyrics',
+    description: 'Paste your lyrics, then tap along to time each line to the singing',
+    art: 'linear-gradient(90deg, #ff2fa6 0 45%, #ffffff55 45%) center 60% / 70% 6px no-repeat, linear-gradient(90deg, #ffffff33, #ffffff33) center 40% / 50% 4px no-repeat, #120f22',
+    make: () => makeLayer('lyrics', 'Lyrics')
+  },
+  {
     id: 'shape',
     group: 'Layers',
     name: 'Shape',
     description: 'Star, heart, circle, square, triangle, hexagon, octagon…',
     art: 'radial-gradient(circle, #ff2fa6 0 30%, transparent 31%), #120f22',
     make: () => makeLayer('shape', 'Star')
+  },
+  {
+    id: 'tunnel-square',
+    group: 'Tunnels',
+    name: 'Square tunnel',
+    description: 'Fly through endless neon squares',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Square tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 4,
+        shape: 0.5
+      })
+  },
+  {
+    id: 'tunnel-rect',
+    group: 'Tunnels',
+    name: 'Rectangle tunnel',
+    description: 'Wide neon rectangles rushing past',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Rectangle tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 4,
+        shape: 0.78
+      })
+  },
+  {
+    id: 'tunnel-triangle',
+    group: 'Tunnels',
+    name: 'Triangle tunnel',
+    description: 'Neon triangles, one inside the next',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Triangle tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 3,
+        shape: 0.5
+      })
+  },
+  {
+    id: 'tunnel-hexagon',
+    group: 'Tunnels',
+    name: 'Hexagon tunnel',
+    description: 'A honeycomb-shaped tunnel',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Hexagon tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 6,
+        shape: 0.5
+      })
+  },
+  {
+    id: 'tunnel-octagon',
+    group: 'Tunnels',
+    name: 'Octagon tunnel',
+    description: 'Eight-sided neon frames',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Octagon tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 8,
+        shape: 0.5
+      })
+  },
+  {
+    id: 'tunnel-star',
+    group: 'Tunnels',
+    name: 'Star tunnel',
+    description: 'Five-point stars flying toward you',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Star tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'starburst',
+        petals: 5,
+        shape: 0.45
+      })
+  },
+  {
+    id: 'tunnel-twisted',
+    group: 'Tunnels',
+    name: 'Twisted square tunnel',
+    description: 'Squares that turn as they come closer',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Twisted square tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 4,
+        shape: 0.5,
+        twist: 0.5
+      })
+  },
+  {
+    id: 'tunnel-polygon',
+    group: 'Tunnels',
+    name: 'Polygon tunnel',
+    description: 'Pick any number of sides',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Polygon tunnel', {
+        layout: 'tunnel',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'two',
+        glow: 0.8,
+        curve: 'polygon',
+        petals: 5,
+        shape: 0.5
+      })
+  },
+  {
+    id: 'sacred-seed',
+    group: 'Sacred geometry',
+    name: 'Seed of Life',
+    description: 'Seven circles: the first days of creation',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Seed of Life', {
+        curve: 'seed',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'draw',
+        speed: 0.6
+      })
+  },
+  {
+    id: 'sacred-flowerlife',
+    group: 'Sacred geometry',
+    name: 'Flower of Life',
+    description: 'Overlapping circles in a hexagon pattern',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Flower of Life', {
+        curve: 'flowerlife',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'draw',
+        speed: 0.5
+      })
+  },
+  {
+    id: 'sacred-fruit',
+    group: 'Sacred geometry',
+    name: 'Fruit of Life',
+    description: 'Thirteen circles that just touch',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Fruit of Life', {
+        curve: 'fruit',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'spin',
+        speed: 0.3
+      })
+  },
+  {
+    id: 'sacred-metatron',
+    group: 'Sacred geometry',
+    name: "Metatron's Cube",
+    description: 'Every circle of the Fruit of Life joined by lines',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', "Metatron's Cube", {
+        curve: 'metatron',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'spin',
+        speed: 0.25
+      })
+  },
+  {
+    id: 'sacred-vesica',
+    group: 'Sacred geometry',
+    name: 'Vesica Piscis',
+    description: "Two circles through each other's centers",
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Vesica Piscis', {
+        curve: 'vesica',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'bloom',
+        speed: 0.5
+      })
+  },
+  {
+    id: 'sacred-merkaba',
+    group: 'Sacred geometry',
+    name: 'Merkaba',
+    description: 'Two interlocking triangles: the star tetrahedron',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Merkaba', {
+        curve: 'merkaba',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'two',
+        motion: 'spin',
+        speed: 0.4
+      })
+  },
+  {
+    id: 'sacred-torus',
+    group: 'Sacred geometry',
+    name: 'Torus',
+    description: 'Circles turning around the center',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Torus', {
+        curve: 'torus',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'spin',
+        speed: 0.3,
+        petals: 8
+      })
+  },
+  {
+    id: 'sacred-sriyantra',
+    group: 'Sacred geometry',
+    name: 'Sri Yantra',
+    description: 'Interlocking triangles, lotus petals and a gate (simplified)',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Sri Yantra', {
+        curve: 'sriyantra',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'draw',
+        speed: 0.4
+      })
+  },
+  {
+    id: 'sacred-treeoflife',
+    group: 'Sacred geometry',
+    name: 'Tree of Life',
+    description: 'Ten spheres joined by 22 paths',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Tree of Life', {
+        curve: 'treeoflife',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'draw',
+        speed: 0.5
+      })
+  },
+  {
+    id: 'sacred-golden',
+    group: 'Sacred geometry',
+    name: 'Golden spiral',
+    description: 'The golden ratio: squares and the spiral through them',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Golden spiral', {
+        curve: 'golden',
+        layout: 'ring',
+        copies: 1,
+        size: 0.8,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'draw',
+        speed: 0.5
+      })
+  },
+  {
+    id: 'sacred-flower-tunnel',
+    group: 'Sacred geometry',
+    name: 'Flower of Life tunnel',
+    description: 'Fly through the Flower of Life',
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Flower of Life tunnel', {
+        curve: 'flowerlife',
+        layout: 'tunnel',
+        copies: 8,
+        size: 1,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'static'
+      })
+  },
+  {
+    id: 'sacred-metatron-tunnel',
+    group: 'Sacred geometry',
+    name: "Metatron's Cube tunnel",
+    description: "Fly through Metatron's Cube",
+    art: 'radial-gradient(circle, transparent 30%, #ffd23f 31% 33%, transparent 34%), #0a0814',
+    make: () =>
+      makeLayer('math', "Metatron's Cube tunnel", {
+        curve: 'metatron',
+        layout: 'tunnel',
+        copies: 8,
+        size: 1,
+        glow: 0.7,
+        colors: 'rainbow',
+        motion: 'static'
+      })
   },
   {
     id: 'math-flower',

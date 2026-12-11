@@ -68,11 +68,27 @@ async function computePeaks(buffer: ArrayBuffer, buckets = 2400): Promise<number
 
 /** Decoded peaks per audio asset, so switching songs back and forth is instant. */
 const peaksCache = new Map<string, number[]>()
-const audioFiles = new Map<string, File>()
+/** How to read each song's bytes (for its waveform), whether it came from a drop or a saved project. */
+const audioData = new Map<string, () => Promise<ArrayBuffer>>()
+
+/** A URL that streams a file on disk into the page (see the main process). */
+export function mediaUrl(path: string): string {
+  return `reina-media://file/${encodeURIComponent(path)}`
+}
+
+/** Streamed files come from another origin; this keeps canvases that draw them usable. */
+function allowCanvas(el: HTMLMediaElement | HTMLImageElement, src: string): void {
+  if (src.startsWith('reina-media:')) el.crossOrigin = 'anonymous'
+}
 
 async function loadVideo(file: File): Promise<Asset> {
+  return loadVideoFrom(URL.createObjectURL(file), file.name)
+}
+
+async function loadVideoFrom(src: string, fileName: string, id?: string): Promise<Asset> {
   const video = document.createElement('video')
-  video.src = URL.createObjectURL(file)
+  allowCanvas(video, src)
+  video.src = src
   video.muted = true
   video.loop = true
   video.playsInline = true
@@ -87,9 +103,9 @@ async function loadVideo(file: File): Promise<Asset> {
     video.currentTime = Math.min(1, video.duration / 3)
   })
   const asset: Asset = {
-    id: newId('asset'),
+    id: id ?? newId('asset'),
     kind: 'video',
-    name: stripExtension(file.name),
+    name: stripExtension(fileName),
     url: video.src,
     thumb: thumbnail(video, video.videoWidth, video.videoHeight),
     width: video.videoWidth,
@@ -103,13 +119,18 @@ async function loadVideo(file: File): Promise<Asset> {
 }
 
 async function loadImage(file: File): Promise<Asset> {
+  return loadImageFrom(URL.createObjectURL(file), file.name)
+}
+
+async function loadImageFrom(src: string, fileName: string, id?: string): Promise<Asset> {
   const img = new Image()
-  img.src = URL.createObjectURL(file)
+  allowCanvas(img, src)
+  img.src = src
   await img.decode()
   const asset: Asset = {
-    id: newId('asset'),
+    id: id ?? newId('asset'),
     kind: 'image',
-    name: stripExtension(file.name),
+    name: stripExtension(fileName),
     url: img.src,
     thumb: thumbnail(img, img.naturalWidth, img.naturalHeight),
     width: img.naturalWidth,
@@ -124,23 +145,88 @@ async function loadAudio(file: File): Promise<Asset> {
   if (/\.aiff?$/i.test(file.name)) {
     throw new Error("AIFF isn't supported yet. Bounce a WAV or MP3 from Logic instead")
   }
-  const probe = new Audio(URL.createObjectURL(file))
+  const asset = await loadAudioFrom(URL.createObjectURL(file), file.name)
+  audioData.set(asset.id, () => file.arrayBuffer())
+  return asset
+}
+
+async function loadAudioFrom(src: string, fileName: string, id?: string): Promise<Asset> {
+  const probe = new Audio()
+  allowCanvas(probe, src)
+  probe.src = src
   await new Promise<void>((resolve, reject) => {
     probe.onloadedmetadata = (): void => resolve()
     probe.onerror = (): void => reject(new Error('Could not read this audio file'))
   })
   const asset: Asset = {
-    id: newId('asset'),
+    id: id ?? newId('asset'),
     kind: 'audio',
-    name: file.name,
+    name: fileName,
     url: probe.src,
     thumb: '',
     width: 0,
     height: 0,
     duration: probe.duration
   }
-  audioFiles.set(asset.id, file)
   return asset
+}
+
+// ---- Loading media for a saved project -----------------------------------------
+
+/** Load a saved asset from its file on disk, keeping its id so layers still point to it. */
+export async function loadAssetFromPath(
+  id: string,
+  kind: Asset['kind'],
+  path: string
+): Promise<Asset> {
+  const src = mediaUrl(path)
+  const fileName = path.split(/[\\/]/).pop() ?? path
+  let asset: Asset
+  if (kind === 'video') asset = await loadVideoFrom(src, fileName, id)
+  else if (kind === 'image') asset = await loadImageFrom(src, fileName, id)
+  else {
+    asset = await loadAudioFrom(src, fileName, id)
+    audioData.set(id, async () => (await fetch(src)).arrayBuffer())
+  }
+  sourcePaths.set(id, path)
+  return asset
+}
+
+/** Load an image stored inside the project file (e.g. merged layers). */
+export async function loadEmbeddedImage(id: string, name: string, dataUrl: string): Promise<Asset> {
+  const asset = await loadImageFrom(dataUrl, name, id)
+  sourcePaths.set(id, '')
+  return asset
+}
+
+/** An image asset as a PNG data URL, for images that only exist in memory (merged layers). */
+export function imageAsDataUrl(id: string): string | null {
+  const el = mediaElements.get(id)
+  if (!(el instanceof HTMLImageElement)) return null
+  const c = document.createElement('canvas')
+  c.width = el.naturalWidth
+  c.height = el.naturalHeight
+  c.getContext('2d')!.drawImage(el, 0, 0)
+  return c.toDataURL('image/png')
+}
+
+/** Drop every loaded file, before opening another project. */
+export function forgetAllMedia(): void {
+  removeAudio()
+  for (const [id, el] of mediaElements) {
+    if (el instanceof HTMLVideoElement) {
+      el.pause()
+      el.removeAttribute('src')
+      el.load()
+    }
+    const asset = assetById(id)
+    if (asset?.url.startsWith('blob:')) URL.revokeObjectURL(asset.url)
+  }
+  mediaElements.clear()
+  sourcePaths.clear()
+  audioData.clear()
+  peaksCache.clear()
+  project.assets = []
 }
 
 /** Import files into the Assets library. The first song imported becomes the project's song. */
@@ -279,7 +365,7 @@ export function removeAsset(id: string): void {
   URL.revokeObjectURL(asset.url)
   mediaElements.delete(id)
   sourcePaths.delete(id)
-  audioFiles.delete(id)
+  audioData.delete(id)
   peaksCache.delete(id)
   project.assets = project.assets.filter((a) => a.id !== id)
 }
@@ -288,6 +374,7 @@ export function removeAsset(id: string): void {
 
 export async function useAsSong(asset: Asset): Promise<void> {
   pause()
+  allowCanvas(audio, asset.url)
   audio.src = asset.url
   await new Promise<void>((resolve, reject) => {
     audio.onloadedmetadata = (): void => resolve()
@@ -295,8 +382,8 @@ export async function useAsSong(asset: Asset): Promise<void> {
   })
   let peaks = peaksCache.get(asset.id)
   if (!peaks) {
-    const file = audioFiles.get(asset.id)
-    peaks = file ? await computePeaks(await file.arrayBuffer()) : []
+    const read = audioData.get(asset.id)
+    peaks = read ? await computePeaks(await read()) : []
     peaksCache.set(asset.id, peaks)
   }
   project.audio = { assetId: asset.id, name: asset.name, peaks }
@@ -375,6 +462,11 @@ export function pause(): void {
 export function togglePlay(): void {
   if (project.playing) pause()
   else play()
+}
+
+/** The song's exact position right now (more precise than the last drawn frame). */
+export function songTime(): number {
+  return project.audio && project.playing ? audio.currentTime : project.time
 }
 
 export function seek(t: number): void {

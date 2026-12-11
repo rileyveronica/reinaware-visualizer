@@ -160,3 +160,36 @@ export function clearPaint(layerId: string): void {
   paints.delete(layerId)
   project.maskVersion++
 }
+
+// ---- Saving and loading -----------------------------------------------------------
+
+/** Erased areas and paint as PNG data URLs, by layer id, for the project file. */
+export function exportSheets(): { masks: Record<string, string>; paints: Record<string, string> } {
+  const out = { masks: {} as Record<string, string>, paints: {} as Record<string, string> }
+  for (const [id, c] of masks) out.masks[id] = c.toDataURL('image/png')
+  for (const [id, c] of paints) out.paints[id] = c.toDataURL('image/png')
+  return out
+}
+
+async function toCanvas(dataUrl: string): Promise<HTMLCanvasElement> {
+  const img = new Image()
+  img.src = dataUrl
+  await img.decode()
+  const c = document.createElement('canvas')
+  c.width = img.naturalWidth
+  c.height = img.naturalHeight
+  c.getContext('2d')!.drawImage(img, 0, 0)
+  return c
+}
+
+/** Replace all erased areas and paint with the ones from a project file. */
+export async function importSheets(data: {
+  masks?: Record<string, string>
+  paints?: Record<string, string>
+}): Promise<void> {
+  masks.clear()
+  paints.clear()
+  for (const [id, url] of Object.entries(data.masks ?? {})) masks.set(id, await toCanvas(url))
+  for (const [id, url] of Object.entries(data.paints ?? {})) paints.set(id, await toCanvas(url))
+  project.maskVersion++
+}
