@@ -18,6 +18,7 @@
   } from '../lib/project.svelte'
   import { addAssetLayer, importFiles, seek, tapTempo, togglePlay } from '../lib/media'
   import { layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
+  import { preview } from '../lib/preview.svelte'
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
 
   let area: HTMLElement
@@ -111,7 +112,16 @@
     const ctx = canvas.getContext('2d')!
     let raf = 0
     const loop = (): void => {
-      renderFrame(ctx, size.width, size.height, project.time)
+      // A previewed effect keeps moving even when the song is paused.
+      const extra = preview.layer
+        ? {
+            layer: preview.layer,
+            t: project.playing
+              ? project.time
+              : project.time + (performance.now() - preview.started) / 1000
+          }
+        : undefined
+      renderFrame(ctx, size.width, size.height, project.time, extra)
       drawOverlay()
       raf = requestAnimationFrame(loop)
     }
@@ -429,7 +439,7 @@
       onpointerup={onPointerUp}
       onpointerleave={() => (pointer = null)}
     ></canvas>
-    {#if empty}
+    {#if empty && !preview.layer}
       <div class="hint">
         <strong>Drop images, videos or a song here</strong>
         <span>or use Add layer → Blank layer, then pick an asset. Space plays.</span>

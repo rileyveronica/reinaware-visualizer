@@ -545,7 +545,14 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
 
 // ---- The frame ----------------------------------------------------------------------
 
-export function renderFrame(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void {
+export function renderFrame(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  /** An effect being previewed, drawn on top of every layer. */
+  extra?: { layer: Layer; t: number }
+): void {
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
   ctx.shadowBlur = 0
@@ -580,11 +587,16 @@ export function renderFrame(ctx: CanvasRenderingContext2D, w: number, h: number,
     drawLayer(ctx, layer, w, h, t)
     ctx.restore()
   }
+  if (extra) {
+    ctx.save()
+    drawLayer(ctx, extra.layer, w, h, extra.t)
+    ctx.restore()
+  }
 }
 
 let frameScratch: HTMLCanvasElement | null = null
 
-function drawLayer(
+export function drawLayer(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
   w: number,
