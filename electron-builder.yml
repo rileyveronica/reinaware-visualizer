@@ -10,6 +10,8 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # Docs, screenshots and the website live on GitHub, not inside the app.
+  - '!{docs,site}/**'
 asarUnpack:
   - resources/**
 win:
