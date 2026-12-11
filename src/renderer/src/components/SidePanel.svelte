@@ -6,9 +6,37 @@
   import { project } from '../lib/project.svelte'
 
   const tabs = ['Properties', 'Effects', 'Assets'] as const
+
+  const MIN = 300
+  const MAX = 620
+  const DEFAULT = 330
+  let resizing = $state(false)
+
+  function setWidth(w: number): void {
+    project.sideWidth = Math.round(Math.min(MAX, Math.max(MIN, w)))
+    localStorage.setItem('sideWidth', String(project.sideWidth))
+  }
+
+  function onMove(e: PointerEvent): void {
+    if (resizing) setWidth(window.innerWidth - e.clientX)
+  }
 </script>
 
-<aside>
+<svelte:window onpointermove={onMove} onpointerup={() => (resizing = false)} />
+
+<aside class:resizing>
+  <div
+    class="handle"
+    role="separator"
+    aria-orientation="vertical"
+    aria-label="Resize panel"
+    title="Drag to resize · double-click to reset"
+    onpointerdown={(e) => {
+      e.preventDefault()
+      resizing = true
+    }}
+    ondblclick={() => setWidth(DEFAULT)}
+  ></div>
   <div class="tabs" role="tablist">
     {#each tabs as t (t)}
       <button
@@ -40,12 +68,45 @@
 
 <style>
   aside {
+    position: relative;
     grid-area: side;
     background: var(--panel);
     border-left: 1px solid var(--line);
     display: grid;
     grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
     min-height: 0;
+  }
+
+  .handle {
+    position: absolute;
+    left: -4px;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+    z-index: 5;
+  }
+
+  .handle::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: transparent;
+    transition: background 0.15s;
+  }
+
+  .handle:hover::after,
+  .resizing .handle::after {
+    background: var(--pink);
+    box-shadow: 0 0 8px var(--pink);
+  }
+
+  /* Stop text selection and keep the resize cursor while dragging. */
+  :global(body:has(aside.resizing)) {
+    cursor: col-resize;
   }
 
   .tabs {

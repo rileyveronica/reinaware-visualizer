@@ -201,11 +201,15 @@ export const project = $state({
   assets: [] as Asset[],
   selectedId: null as string | null,
   tool: 'move' as Tool,
+  /** Width of the right-hand panel in pixels (drag its left edge to resize). */
+  sideWidth: Number(localStorage.getItem('sideWidth')) || 330,
   /** Which tab the right-hand panel shows. */
   panel: 'Properties' as 'Properties' | 'Effects' | 'Assets',
   /** Brush and eraser size, as a fraction of the canvas height. */
   brushSize: 0.05,
   brushColor: '#ff2fa6',
+  /** 0 = hard edge, 1 = very soft (feathered) edge. Used by brush and eraser. */
+  brushSoftness: 0,
   /** Shape tool settings for the next shape drawn. */
   shapeType: 'star' as string,
   shapeFilled: true,

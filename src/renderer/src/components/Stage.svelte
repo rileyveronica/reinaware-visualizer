@@ -75,6 +75,14 @@
       ctx.beginPath()
       ctx.arc(pointer.x, pointer.y, brushPx(), 0, Math.PI * 2)
       ctx.stroke()
+      // Inner dashed ring: where the soft edge starts fading.
+      if (project.brushSoftness >= 0.02) {
+        ctx.setLineDash([6, 6])
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(pointer.x, pointer.y, brushPx() * (1 - project.brushSoftness), 0, Math.PI * 2)
+        ctx.stroke()
+      }
       ctx.restore()
     }
     const layer = selectedLayer()
@@ -314,6 +322,19 @@
           style="--fill:{((project.brushSize - 0.005) / 0.245) * 100}%"
         />
       </label>
+      <label class="size" title="Hard edge (left) to soft, feathered edge (right)">
+        Edge
+        <span class="edge-label">Hard</span>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          bind:value={project.brushSoftness}
+          style="--fill:{project.brushSoftness * 100}%"
+        />
+        <span class="edge-label">Soft</span>
+      </label>
       {#if project.tool === 'brush'}
         <div class="swatches">
           {#each SWATCHES as s (s)}
@@ -502,7 +523,12 @@
   }
 
   .size input {
-    width: 120px;
+    width: 110px;
+  }
+
+  .edge-label {
+    font-size: 11px;
+    opacity: 0.7;
   }
 
   .swatches {

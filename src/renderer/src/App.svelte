@@ -55,6 +55,7 @@
 
 <div
   class="app"
+  style="--side:{project.sideWidth}px"
   role="application"
   ondragover={(e) => {
     if (!hasFiles(e)) return
@@ -87,7 +88,7 @@
   .app {
     height: 100vh;
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr) 330px;
+    grid-template-columns: 58px minmax(0, 1fr) var(--side);
     grid-template-rows: 48px minmax(0, 1fr) 240px;
     grid-template-areas:
       'top top top'
