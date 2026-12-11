@@ -49,7 +49,12 @@
 
   function isTyping(e: KeyboardEvent): boolean {
     const el = e.target as HTMLElement
-    return el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.isContentEditable
+    return (
+      el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' ||
+      el.isContentEditable
+    )
   }
 
   function onKey(e: KeyboardEvent): void {
