@@ -12,6 +12,8 @@
     type Layer
   } from '../lib/project.svelte'
   import { importFiles, removeAudio, useAsSong } from '../lib/media'
+  import { clearMulti, multi } from '../lib/selection.svelte'
+  import { mergeLayers } from '../lib/merge'
 
   let songInput: HTMLInputElement
   let menuOpen = $state(false)
@@ -62,6 +64,30 @@
     project.layers.splice(to, 0, moved)
     dragId = overId = null
   }
+
+  // ---- Selecting several layers (for Merge) ----
+  let anchorId: string | null = null
+  // Ignore ids of layers that were deleted since.
+  const picked = $derived(multi.ids.filter((id) => project.layers.some((l) => l.id === id)))
+
+  function onRowClick(e: MouseEvent, layer: Layer): void {
+    if (e.metaKey || e.ctrlKey) {
+      // Cmd/Ctrl-click adds or removes one layer, starting from the current selection.
+      let ids = picked.length ? [...picked] : project.selectedId ? [project.selectedId] : []
+      ids = ids.includes(layer.id) ? ids.filter((id) => id !== layer.id) : [...ids, layer.id]
+      multi.ids = ids
+      anchorId = layer.id
+    } else if (e.shiftKey && (anchorId ?? project.selectedId)) {
+      // Shift-click selects every layer between the last clicked one and this one.
+      const from = project.layers.findIndex((l) => l.id === (anchorId ?? project.selectedId))
+      const to = project.layers.findIndex((l) => l.id === layer.id)
+      multi.ids = project.layers.slice(Math.min(from, to), Math.max(from, to) + 1).map((l) => l.id)
+    } else {
+      clearMulti()
+      anchorId = layer.id
+    }
+    project.selectedId = layer.id
+  }
 </script>
 
 <svelte:window onclick={() => (menuOpen = false)} />
@@ -97,10 +123,21 @@
   </span>
 </h4>
 
+{#if picked.length >= 2}
+  <div class="multi-bar">
+    <span><b>{picked.length}</b> layers selected</span>
+    <button class="btn small primary" onclick={() => void mergeLayers(picked)}>Merge</button>
+    <button class="btn small" onclick={clearMulti}>Cancel</button>
+  </div>
+{:else if project.layers.length > 1}
+  <p class="multi-tip">Tip: ⌘-click or Shift-click layers to select several, then merge them.</p>
+{/if}
+
 {#each project.layers as layer, i (layer.id)}
   <div
     class="layer"
     class:sel={project.selectedId === layer.id}
+    class:picked={picked.length >= 2 && picked.includes(layer.id)}
     class:hidden={!layer.visible}
     class:over={overId === layer.id && dragId !== layer.id}
     class:dragging={dragId === layer.id}
@@ -123,7 +160,7 @@
       onDrop(layer)
     }}
     ondragend={() => (dragId = overId = null)}
-    onclick={() => (project.selectedId = layer.id)}
+    onclick={(e) => onRowClick(e, layer)}
     onkeydown={(e) => e.key === 'Enter' && (project.selectedId = layer.id)}
   >
     <span class="grip" title="Drag to reorder"><Icon path={ICONS.grip} size={14} /></span>
@@ -294,6 +331,44 @@
   .layer.sel {
     background: rgba(255, 47, 166, 0.12);
     border-color: rgba(255, 47, 166, 0.6);
+  }
+
+  .layer.picked {
+    background: rgba(63, 240, 255, 0.1);
+    border-color: rgba(63, 240, 255, 0.55);
+  }
+
+  .multi-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(63, 240, 255, 0.55);
+    border-radius: var(--radius);
+    background: rgba(63, 240, 255, 0.08);
+    font-size: 12px;
+  }
+
+  .multi-bar span {
+    flex: 1;
+  }
+
+  .multi-tip {
+    margin: 0 0 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .btn.small {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+
+  .btn.primary {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
   }
 
   .layer.over {

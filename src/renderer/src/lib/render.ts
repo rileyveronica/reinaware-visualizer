@@ -593,9 +593,26 @@ export function renderFrame(
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, w, h)
 
-  // Draw bottom layer first.
-  for (let i = project.layers.length - 1; i >= 0; i--) {
-    const layer = project.layers[i]
+  drawLayers(ctx, project.layers, w, h, t)
+  if (extra) {
+    ctx.save()
+    drawLayer(ctx, extra.layer, w, h, extra.t)
+    ctx.restore()
+  }
+}
+
+let frameScratch: HTMLCanvasElement | null = null
+
+/** Draw layers (given top-first, like the Layers panel) from the bottom up, with their erased parts. */
+function drawLayers(
+  ctx: CanvasRenderingContext2D,
+  layers: Layer[],
+  w: number,
+  h: number,
+  t: number
+): void {
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const layer = layers[i]
     if (!isActive(layer, t)) continue
     const mask = layer.kind !== 'media' ? masks.get(layer.id) : undefined
     if (mask) {
@@ -621,14 +638,16 @@ export function renderFrame(
     drawLayer(ctx, layer, w, h, t)
     ctx.restore()
   }
-  if (extra) {
-    ctx.save()
-    drawLayer(ctx, extra.layer, w, h, extra.t)
-    ctx.restore()
-  }
 }
 
-let frameScratch: HTMLCanvasElement | null = null
+/** Draw just these layers onto a new transparent canvas (used by Merge). */
+export function renderLayers(layers: Layer[], w: number, h: number, t: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  drawLayers(canvas.getContext('2d')!, layers, w, h, t)
+  return canvas
+}
 
 export function drawLayer(
   ctx: CanvasRenderingContext2D,
