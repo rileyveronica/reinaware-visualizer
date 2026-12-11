@@ -101,9 +101,61 @@
     const hs = 5 * screenScale()
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'
     ctx.lineWidth = screenScale()
-    for (const [x, y] of corners(box)) {
-      ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2)
-      ctx.strokeRect(x - hs, y - hs, hs * 2, hs * 2)
+    if (isLine(layer)) {
+      // Round handles on both ends: drag one to pivot around the other.
+      for (const q of lineEnds(layer)) {
+        ctx.beginPath()
+        ctx.arc(q.x, q.y, hs * 1.5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      }
+    } else {
+      for (const [x, y] of corners(box)) {
+        ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2)
+        ctx.strokeRect(x - hs, y - hs, hs * 2, hs * 2)
+      }
+    }
+    const rot = rotateHandle(layer, box)
+    if (rot) drawRotateHandle(ctx, rot.x, rot.y)
+    ctx.restore()
+  }
+
+  /** A pink circle with two curved arrows: the rotate handle. */
+  function drawRotateHandle(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    const k = screenScale()
+    const r = 10 * k
+    ctx.save()
+    ctx.setLineDash([])
+    ctx.fillStyle = '#ff2fa6'
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'
+    ctx.shadowBlur = 4 * k
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.strokeStyle = '#fff'
+    ctx.fillStyle = '#fff'
+    ctx.lineWidth = 1.8 * k
+    const ar = r * 0.55
+    for (const start of [-Math.PI * 0.15, Math.PI * 0.85]) {
+      const end = start + Math.PI * 0.7
+      ctx.beginPath()
+      ctx.arc(x, y, ar, start, end)
+      ctx.stroke()
+      // Arrowhead at the end of each arc, pointing along it.
+      const ex = x + Math.cos(end) * ar
+      const ey = y + Math.sin(end) * ar
+      const tx = -Math.sin(end)
+      const ty = Math.cos(end)
+      const nx = Math.cos(end)
+      const ny = Math.sin(end)
+      const a = 3.2 * k
+      ctx.beginPath()
+      ctx.moveTo(ex + tx * a, ey + ty * a)
+      ctx.lineTo(ex + nx * a * 0.9, ey + ny * a * 0.9)
+      ctx.lineTo(ex - nx * a * 0.9, ey - ny * a * 0.9)
+      ctx.closePath()
+      ctx.fill()
     }
     ctx.restore()
   }
@@ -200,13 +252,80 @@
     }
   }
 
+  /** Where the rotate handle sits (just outside the top-right corner), for layers that can rotate. */
+  function rotateHandle(layer: Layer, box: Box): { x: number; y: number } | null {
+    if (layer.props.rotation === undefined) return null
+    const off = 18 * screenScale()
+    return { x: box.x + box.w + off, y: box.y - off }
+  }
+
+  function rotateAt(p: { x: number; y: number }): Layer | null {
+    const layer = selectedLayer()
+    if (!layer) return null
+    const box = layerBox(layer, size.width, size.height)
+    const h = box && rotateHandle(layer, box)
+    if (!h) return null
+    return Math.hypot(p.x - h.x, p.y - h.y) <= 13 * screenScale() ? layer : null
+  }
+
+  type Pt = { x: number; y: number }
+  const isLine = (l: Layer): boolean => l.kind === 'shape' && l.props.shape === 'line'
+
+  /** The two ends of a line layer, in canvas pixels. */
+  function lineEnds(l: Layer): [Pt, Pt] {
+    const cx = Number(l.props.x) * size.width
+    const cy = Number(l.props.y) * size.height
+    const half = (Number(l.props.w) * size.width) / 2
+    const a = (Number(l.props.rotation) * Math.PI) / 180
+    const dx = Math.cos(a) * half
+    const dy = Math.sin(a) * half
+    return [
+      { x: cx - dx, y: cy - dy },
+      { x: cx + dx, y: cy + dy }
+    ]
+  }
+
+  /** Which end of the selected line is under the pointer (0 or 1). */
+  function endAt(p: Pt): { layer: Layer; end: 0 | 1 } | null {
+    const layer = selectedLayer()
+    if (!layer || !isLine(layer)) return null
+    const reach = 12 * screenScale()
+    const ends = lineEnds(layer)
+    for (const i of [0, 1] as const) {
+      if (Math.hypot(p.x - ends[i].x, p.y - ends[i].y) <= reach) return { layer, end: i }
+    }
+    return null
+  }
+
+  /** Snap a point onto a nearby end of another visible line, so lines join cleanly. */
+  function snapToLineEnds(p: Pt, except: Layer): Pt {
+    const reach = 14 * screenScale()
+    for (const l of project.layers) {
+      if (l === except || !l.visible || !isLine(l)) continue
+      for (const q of lineEnds(l)) if (Math.hypot(p.x - q.x, p.y - q.y) <= reach) return q
+    }
+    return p
+  }
+
+  /** Set a line from two points. */
+  function setLine(l: Layer, a: Pt, b: Pt): void {
+    l.props.x = (a.x + b.x) / 2 / size.width
+    l.props.y = (a.y + b.y) / 2 / size.height
+    l.props.w = Math.max(0.002, Math.hypot(b.x - a.x, b.y - a.y) / size.width)
+    l.props.rotation = Math.round(((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI) * 10) / 10
+  }
+
+  // A curved-arrow cursor for rotating (CSS has no built-in rotate cursor).
+  const ROTATE_CURSOR =
+    "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M19 12a7 7 0 1 1-2.05-4.95' fill='none' stroke='black' stroke-width='4'/><path d='M19 12a7 7 0 1 1-2.05-4.95' fill='none' stroke='white' stroke-width='2'/><path d='M14 3l5 2-2 5z' fill='white' stroke='black'/></svg>\") 12 12, crosshair"
+
   /** The corner handle under the pointer on the selected layer, if any (index 0-3). */
   function handleAt(p: {
     x: number
     y: number
   }): { layer: Layer; box: Box; corner: number } | null {
     const layer = selectedLayer()
-    if (!layer) return null
+    if (!layer || isLine(layer)) return null // lines resize from their ends instead
     const box = layerBox(layer, size.width, size.height)
     if (!box) return null
     const reach = 10 * screenScale()
@@ -221,6 +340,15 @@
 
   type Drag =
     | { mode: 'move'; layer: Layer; dx: number; dy: number }
+    | { mode: 'end'; layer: Layer; fixed: Pt; end: 0 | 1 }
+    | {
+        mode: 'rotate'
+        layer: Layer
+        cx: number
+        cy: number
+        startAngle: number
+        startRotation: number
+      }
     | {
         mode: 'resize'
         layer: Layer
@@ -285,7 +413,24 @@
     const p = toCanvas(e)
     const tool = project.tool
 
-    if (tool === 'move' && handleAt(p)) {
+    if (tool === 'move' && endAt(p)) {
+      // Grab a line end: the other end stays put as the anchor.
+      const { layer, end } = endAt(p)!
+      drag = { mode: 'end', layer, end, fixed: lineEnds(layer)[end === 0 ? 1 : 0] }
+    } else if (tool === 'move' && rotateAt(p)) {
+      // Grab the rotate handle: spin around the layer's center.
+      const layer = rotateAt(p)!
+      const cx = Number(layer.props.x) * size.width
+      const cy = Number(layer.props.y) * size.height
+      drag = {
+        mode: 'rotate',
+        layer,
+        cx,
+        cy,
+        startAngle: Math.atan2(p.y - cy, p.x - cx),
+        startRotation: Number(layer.props.rotation)
+      }
+    } else if (tool === 'move' && handleAt(p)) {
       // Grab a corner: scale the layer around its center.
       const { layer, box } = handleAt(p)!
       const cx = box.x + box.w / 2
@@ -341,7 +486,8 @@
         })
       )
       if (!added) return
-      drag = { mode: 'line', layer: selectedLayer()!, sx: p.x, sy: p.y }
+      const start = snapToLineEnds(p, selectedLayer()!)
+      drag = { mode: 'line', layer: selectedLayer()!, sx: start.x, sy: start.y }
     } else if (tool === 'text') {
       // Drop a text layer where clicked, then jump to its text box so typing replaces it.
       if (!addLayer(makeLayer('text', 'Text', { x: p.x / size.width, y: p.y / size.height })))
@@ -381,11 +527,35 @@
     const p = toCanvas(e)
     pointer = p
     if (!drag) {
-      const h = project.tool === 'move' ? handleAt(p) : null
-      hoverCursor = h ? CURSORS[h.corner] : ''
+      if (project.tool !== 'move') hoverCursor = ''
+      else if (endAt(p)) hoverCursor = 'grab'
+      else if (rotateAt(p)) hoverCursor = ROTATE_CURSOR
+      else {
+        const h = handleAt(p)
+        hoverCursor = h ? CURSORS[h.corner] : ''
+      }
       return
     }
-    if (drag.mode === 'resize') {
+    if (drag.mode === 'end') {
+      let q = snapToLineEnds(p, drag.layer)
+      if (q === p && e.shiftKey) {
+        // Snap the angle to 45° steps around the anchor.
+        const len = Math.hypot(p.x - drag.fixed.x, p.y - drag.fixed.y)
+        const a =
+          Math.round(Math.atan2(p.y - drag.fixed.y, p.x - drag.fixed.x) / (Math.PI / 4)) *
+          (Math.PI / 4)
+        q = { x: drag.fixed.x + Math.cos(a) * len, y: drag.fixed.y + Math.sin(a) * len }
+      }
+      // Keep the ends in order so the end being dragged stays the same handle.
+      if (drag.end === 1) setLine(drag.layer, drag.fixed, q)
+      else setLine(drag.layer, q, drag.fixed)
+    } else if (drag.mode === 'rotate') {
+      const a = Math.atan2(p.y - drag.cy, p.x - drag.cx)
+      let deg = drag.startRotation + ((a - drag.startAngle) * 180) / Math.PI
+      if (e.shiftKey) deg = Math.round(deg / 15) * 15 // snap to 15° steps
+      deg = ((((deg + 180) % 360) + 360) % 360) - 180 // keep within -180..180
+      drag.layer.props.rotation = Math.round(deg * 10) / 10
+    } else if (drag.mode === 'resize') {
       const factor = Math.max(0.02, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist)
       for (const [k, v] of Object.entries(drag.start)) {
         drag.layer.props[k] = Math.min(6, Math.max(0.005, v * factor))
@@ -397,9 +567,10 @@
       strokeOn(drag.layer, lastPoint, p)
       lastPoint = p
     } else if (drag.mode === 'line') {
-      let dx = p.x - drag.sx
-      let dy = p.y - drag.sy
-      if (e.shiftKey) {
+      const target = snapToLineEnds(p, drag.layer)
+      let dx = target.x - drag.sx
+      let dy = target.y - drag.sy
+      if (e.shiftKey && target === p) {
         // Snap to 45° steps.
         const len = Math.hypot(dx, dy)
         const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4)
@@ -549,8 +720,8 @@
         {/each}
       </div>
       <span class="note">
-        Drag on the canvas to draw a line · hold Shift for straight angles · press Delete to remove
-        the selected line
+        Drag to draw a line · ends snap to other lines · drag an end to pivot · Shift for straight
+        angles · Delete removes the selected line
       </span>
     {:else if project.tool === 'text'}
       <span class="note">Click on the canvas where you want the words, then type them</span>
