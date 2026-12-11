@@ -1,0 +1,18 @@
+# ReinaWare Visualizer
+
+Free, open source app for making music visualizers. Electron + Svelte + TypeScript.
+Licensed under GPL-3.0-or-later (see `LICENSE`).
+
+## Develop
+
+```bash
+npm install
+npm run dev
+```
+
+## Workflow
+
+- Work on a feature branch, open a PR into `main`. **CI** lints and builds it.
+- Changes to `site/` merged into `main` deploy the website to GitHub Pages.
+- Release: bump `version` in `package.json`, then `git tag v0.1.0 && git push --tags`.
+  **Release** builds Mac/Windows/Linux installers into a draft GitHub Release; publish it when ready.

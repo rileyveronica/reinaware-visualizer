@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReinaWare Visualizer: free music visualizer maker</title>
+  <meta name="description" content="Free, open source app for making music visualizers, reels and album covers. Mac, Windows and Linux.">
+  <style>
+    :root {
+      --bg: #0b0716;
+      --panel: #150e2a;
+      --text: #ece6ff;
+      --muted: #a99cc9;
+      --pink: #ff3fb4;
+      --teal: #2ef2e0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse at top, #2a0f45 0%, var(--bg) 60%) fixed;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 72px 24px 48px; }
+    h1 {
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      line-height: 1.1;
+      margin: 0 0 16px;
+      color: #fff;
+      text-shadow: 0 0 12px var(--pink), 0 0 32px var(--pink);
+    }
+    .tag { color: var(--teal); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; }
+    .lead { font-size: 1.25rem; color: var(--muted); max-width: 40em; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 32px 0 8px; }
+    .btn {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 10px;
+      border: 2px solid var(--pink);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      box-shadow: 0 0 14px rgba(255, 63, 180, .45);
+    }
+    .btn.primary { background: var(--pink); }
+    .btn:hover, .btn:focus-visible { box-shadow: 0 0 24px rgba(255, 63, 180, .85); outline: none; }
+    .note { color: var(--muted); font-size: .9rem; }
+    h2 { margin-top: 56px; color: var(--teal); text-shadow: 0 0 10px rgba(46, 242, 224, .5); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(46, 242, 224, .25);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); }
+    a { color: var(--teal); }
+    footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .1); color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="tag">Free &amp; open source · Mac · Windows · Linux</p>
+    <h1>ReinaWare Visualizer</h1>
+    <p class="lead">Make music visualizers for your songs: stack video layers, add neon effects that pulse to the beat, and export videos for YouTube, reels and Spotify Canvas.</p>
+
+    <div class="buttons">
+      <!-- Replace OWNER with your GitHub username once the repo exists -->
+      <a class="btn primary" href="https://github.com/OWNER/reinaware-visualizer/releases/latest">Download</a>
+      <a class="btn" href="https://github.com/OWNER/reinaware-visualizer">Source code</a>
+      <a class="btn" href="https://github.com/sponsors/OWNER">Support the project</a>
+    </div>
+    <p class="note">In development: the first release is on its way.</p>
+
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="card"><h3>Layers &amp; sliders</h3><p>Stack videos and images, then tune every effect live.</p></div>
+      <div class="card"><h3>Beat-synced effects</h3><p>Pulses, glows and flashes that follow your song's tempo.</p></div>
+      <div class="card"><h3>Neon everything</h3><p>Turn drawings and graphics into glowing neon, with a cyberpunk look built in.</p></div>
+      <div class="card"><h3>Masks</h3><p>Draw around an area to reveal the layer underneath.</p></div>
+      <div class="card"><h3>Every format</h3><p>Widescreen videos, tall reels, Canvas loops and square album covers.</p></div>
+      <div class="card"><h3>Free forever</h3><p>GPL-licensed. No accounts, no watermarks, no subscriptions.</p></div>
+    </div>
+
+    <h2>Free, and supported by you</h2>
+    <p>ReinaWare Visualizer costs nothing. If it helps your music, you can <a href="https://github.com/sponsors/OWNER">chip in</a> to keep development going. Code contributions and new effects are welcome too.</p>
+
+    <footer>
+      ReinaWare Visualizer is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3</a>.
+      It uses <a href="https://ffmpeg.org">FFmpeg</a>.
+    </footer>
+  </main>
+</body>
+</html>

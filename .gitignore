@@ -1,0 +1,21 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# Media stays out of git (lives in ~/Music Production)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.wav
+*.mp3
+*.aif
+*.aiff
+*.flac
+*.m4a
+
+# Bundled ffmpeg binaries are downloaded at build time
+resources/ffmpeg/
