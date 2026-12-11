@@ -153,7 +153,8 @@ export function removeLayer(id: string): void {
   const i = project.layers.findIndex((l) => l.id === id)
   if (i === -1) return
   project.layers.splice(i, 1)
-  if (project.selectedId === id) project.selectedId = project.layers[0]?.id ?? null
+  // Don't auto-select another layer, so pressing Delete twice can't remove a second one.
+  if (project.selectedId === id) project.selectedId = null
 }
 
 export function moveLayer(id: string, delta: -1 | 1): void {

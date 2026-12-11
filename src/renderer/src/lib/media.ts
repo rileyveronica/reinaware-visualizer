@@ -46,6 +46,10 @@ async function computePeaks(buffer: ArrayBuffer, buckets = 2400): Promise<number
 }
 
 async function importAudio(file: File): Promise<void> {
+  if (/\.aiff?$/i.test(file.name)) {
+    throw new Error("AIFF isn't supported yet. Bounce a WAV or MP3 from Logic instead")
+  }
+  pause()
   const url = URL.createObjectURL(file)
   audio.src = url
   await new Promise<void>((resolve, reject) => {
@@ -60,6 +64,19 @@ async function importAudio(file: File): Promise<void> {
   sourcePaths.set('audio', pathFor(file))
   seek(0)
   toast(`Song loaded: ${file.name}`)
+}
+
+/** Remove the song. Playback falls back to a 30-second timer. */
+export function removeAudio(): void {
+  pause()
+  if (project.audio) URL.revokeObjectURL(project.audio.url)
+  audio.removeAttribute('src')
+  audio.load()
+  project.audio = null
+  project.duration = 30
+  sourcePaths.delete('audio')
+  seek(Math.min(project.time, project.duration))
+  toast('Song removed')
 }
 
 async function importVideo(file: File): Promise<void> {

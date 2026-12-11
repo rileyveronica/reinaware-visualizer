@@ -9,7 +9,9 @@
     removeLayer,
     type Layer
   } from '../lib/project.svelte'
-  import { forgetLayerMedia, mediaElements } from '../lib/media'
+  import { forgetLayerMedia, importFiles, mediaElements, removeAudio } from '../lib/media'
+
+  let songInput: HTMLInputElement
 
   const KIND_LABEL: Record<Layer['kind'], string> = {
     video: 'Video',
@@ -100,8 +102,27 @@
       <span class="name static">{project.audio.name}</span>
       <span class="kind">Song</span>
     </div>
+    <button class="song-btn" title="Choose a different song" onclick={() => songInput.click()}>
+      Replace
+    </button>
+    <button class="song-btn icon" title="Remove song" onclick={removeAudio}>
+      <Icon path={ICONS.trash} size={14} />
+    </button>
   </div>
+{:else}
+  <button class="add-song" onclick={() => songInput.click()}>♪ Add a song…</button>
 {/if}
+<input
+  bind:this={songInput}
+  type="file"
+  accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"
+  hidden
+  onchange={(e) => {
+    const files = e.currentTarget.files
+    if (files) void importFiles(files)
+    e.currentTarget.value = ''
+  }}
+/>
 
 <style>
   .add {
@@ -213,6 +234,41 @@
   .eye:hover {
     color: var(--text);
     background: var(--panel-3);
+  }
+
+  .song-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .song-btn.icon {
+    padding: 3px 5px;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+  }
+
+  .song-btn:hover {
+    border-color: var(--purple);
+    color: var(--text);
+  }
+
+  .add-song {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    background: none;
+    color: var(--cyan);
+  }
+
+  .add-song:hover {
+    border-color: var(--cyan);
   }
 
   .actions button:disabled {
