@@ -43,7 +43,10 @@
     hidden
     onchange={(e) => {
       const files = e.currentTarget.files
-      if (files) void importFiles(files)
+      if (files) {
+        void importFiles(files)
+        project.panel = 'Assets'
+      }
       e.currentTarget.value = ''
     }}
   />

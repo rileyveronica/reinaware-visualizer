@@ -19,11 +19,13 @@
   })
 
   const COLORS: Record<Layer['kind'], string> = {
-    video: 'rgba(63,240,255,.16)',
-    image: 'rgba(63,240,255,.16)',
+    blank: 'rgba(255,255,255,.08)',
+    media: 'rgba(63,240,255,.18)',
     pulse: 'rgba(255,47,166,.32)',
     dark: 'rgba(155,92,255,.22)',
-    text: 'rgba(255,255,255,.12)'
+    text: 'rgba(255,255,255,.14)',
+    shape: 'rgba(255,210,63,.22)',
+    overlay: 'rgba(61,255,139,.16)'
   }
 
   // Beat grid
@@ -172,7 +174,7 @@
       {#if project.audio}
         <canvas class="wave" bind:this={waveCanvas}></canvas>
       {:else}
-        <span class="hint">Drop a song (WAV, MP3, AIFF) to see its waveform and sync to it</span>
+        <span class="hint">Drop a song (WAV or MP3) to see its waveform and sync to it</span>
       {/if}
     </div>
 

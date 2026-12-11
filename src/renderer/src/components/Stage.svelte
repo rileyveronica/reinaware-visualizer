@@ -1,10 +1,24 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
-  import { ICONS } from '../lib/icons'
-  import { FORMATS, formatTime, project, selectedLayer } from '../lib/project.svelte'
-  import { seek, tapTempo, togglePlay } from '../lib/media'
-  import { layerBox, renderFrame } from '../lib/render'
+  import { ICONS, TOOL_INFO } from '../lib/icons'
+  import { SWATCHES } from '../lib/controls'
+  import {
+    addLayer,
+    assetById,
+    FORMATS,
+    formatTime,
+    layerAsset,
+    makeLayer,
+    project,
+    selectedLayer,
+    SHAPES,
+    toast,
+    type Layer
+  } from '../lib/project.svelte'
+  import { addAssetLayer, importFiles, seek, tapTempo, togglePlay } from '../lib/media'
+  import { layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
+  import { hasMask, paintMask, paintStroke } from '../lib/masks'
 
   let area: HTMLElement
   let canvas: HTMLCanvasElement
@@ -13,14 +27,24 @@
   let frameH = $state(0)
 
   const size = $derived(FORMATS[project.format])
-  const empty = $derived(
-    !project.audio && !project.layers.some((l) => l.kind === 'video' || l.kind === 'image')
-  )
+  const selected = $derived(selectedLayer())
+  const empty = $derived(!project.audio && !project.layers.some((l) => l.kind === 'media'))
+
+  const SHAPE_LABEL: Record<string, string> = {
+    circle: 'Circle',
+    square: 'Square',
+    triangle: 'Triangle',
+    star: '5-point star',
+    diamond: 'Diamond',
+    hexagon: 'Hexagon',
+    octagon: 'Octagon',
+    heart: 'Heart'
+  }
 
   function fit(): void {
     if (!area) return
     const availW = area.clientWidth - 40
-    const availH = area.clientHeight - 90
+    const availH = area.clientHeight - 130
     const scale = Math.min(availW / size.width, availH / size.height)
     frameW = Math.max(100, Math.floor(size.width * scale))
     frameH = Math.max(100, Math.floor(size.height * scale))
@@ -31,11 +55,30 @@
     fit()
   })
 
+  // ---- Overlay: selection box and brush cursor (never exported) ----
+  let pointer: { x: number; y: number } | null = null
+
+  function brushPx(): number {
+    return project.brushSize * size.height
+  }
+
   function drawOverlay(): void {
     const ctx = overlay.getContext('2d')!
     ctx.clearRect(0, 0, overlay.width, overlay.height)
+    const painting = project.tool === 'brush' || project.tool === 'eraser'
+    if (painting && pointer) {
+      ctx.save()
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = 2
+      ctx.shadowColor = '#000'
+      ctx.shadowBlur = 4
+      ctx.beginPath()
+      ctx.arc(pointer.x, pointer.y, brushPx(), 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
     const layer = selectedLayer()
-    if (!layer || project.playing) return
+    if (!layer || project.playing || painting) return
     const box = layerBox(layer, size.width, size.height)
     if (!box) return
     ctx.save()
@@ -73,10 +116,15 @@
     }
   })
 
-  // ---- Move tool: drag a positioned layer (pulse, text) on the canvas ----
-  let drag: { id: string; dx: number; dy: number } | null = null
+  // ---- Pointer tools ----
+  type Drag =
+    | { mode: 'move'; layer: Layer; dx: number; dy: number }
+    | { mode: 'paint'; layer: Layer }
+    | { mode: 'shape'; layer: Layer; sx: number; sy: number }
+  let drag: Drag | null = null
+  let lastPoint = { x: 0, y: 0 }
 
-  function toCanvas(e: PointerEvent): { x: number; y: number } {
+  function toCanvas(e: { clientX: number; clientY: number }): { x: number; y: number } {
     const r = overlay.getBoundingClientRect()
     return {
       x: ((e.clientX - r.left) / r.width) * size.width,
@@ -84,56 +132,286 @@
     }
   }
 
+  /** Paint or erase one segment on a layer. Points are in canvas pixels. */
+  function strokeOn(layer: Layer, a: { x: number; y: number }, b: { x: number; y: number }): void {
+    const erase = project.tool === 'eraser'
+    const W = size.width
+    const H = size.height
+    if (layer.kind === 'media') {
+      const rect = mediaRect(layer, W, H)
+      const asset = layerAsset(layer)
+      if (!rect || !asset) return
+      const uv = (p: { x: number; y: number }): { u: number; v: number } => ({
+        u: (p.x - rect.x) / rect.w,
+        v: (p.y - rect.y) / rect.h
+      })
+      paintMask(layer.id, asset.width, asset.height, uv(a), uv(b), brushPx() / rect.w, erase)
+    } else if (layer.kind === 'blank') {
+      paintStroke(
+        layer.id,
+        W,
+        H,
+        { u: a.x / W, v: a.y / H },
+        { u: b.x / W, v: b.y / H },
+        brushPx() / W,
+        project.brushColor,
+        erase
+      )
+    } else {
+      paintMask(
+        layer.id,
+        W,
+        H,
+        { u: a.x / W, v: a.y / H },
+        { u: b.x / W, v: b.y / H },
+        brushPx() / W,
+        erase
+      )
+    }
+  }
+
   function onPointerDown(e: PointerEvent): void {
-    if (project.tool !== 'move') return
     const p = toCanvas(e)
-    // Pick the top-most positioned layer under the pointer.
-    const hit = project.layers.find((l) => {
-      if (!l.visible) return false
-      const b = layerBox(l, size.width, size.height)
-      return b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
-    })
-    if (!hit) return
-    project.selectedId = hit.id
-    drag = {
-      id: hit.id,
-      dx: Number(hit.props.x) - p.x / size.width,
-      dy: Number(hit.props.y) - p.y / size.height
+    const tool = project.tool
+
+    if (tool === 'move') {
+      const hit = project.layers.find((l) => {
+        if (!l.visible) return false
+        const b = layerBox(l, size.width, size.height)
+        return b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
+      })
+      if (!hit) return
+      project.selectedId = hit.id
+      drag = {
+        mode: 'move',
+        layer: hit,
+        dx: Number(hit.props.x) - p.x / size.width,
+        dy: Number(hit.props.y) - p.y / size.height
+      }
+    } else if (tool === 'brush' || tool === 'eraser') {
+      const layer = selectedLayer()
+      if (!layer) {
+        toast('Select a layer first, then paint or erase on it')
+        return
+      }
+      if (tool === 'brush' && layer.kind !== 'blank' && !hasMask(layer.id)) {
+        toast('The brush paints on blank layers, or paints back parts you erased')
+        return
+      }
+      lastPoint = p
+      drag = { mode: 'paint', layer }
+      strokeOn(layer, p, p)
+    } else if (tool === 'shape') {
+      addLayer(
+        makeLayer('shape', SHAPE_LABEL[project.shapeType] ?? 'Shape', {
+          shape: project.shapeType,
+          fill: project.shapeFilled ? 1 : 0,
+          stroke: project.shapeFilled ? 0 : 0.5,
+          fillColor: project.brushColor,
+          strokeColor: project.brushColor,
+          x: p.x / size.width,
+          y: p.y / size.height,
+          w: 0.001,
+          h: 0.001
+        })
+      )
+      drag = { mode: 'shape', layer: selectedLayer()!, sx: p.x, sy: p.y }
+    } else {
+      toast(`${TOOL_INFO[tool].label} is coming in a later version`)
+      return
     }
     overlay.setPointerCapture(e.pointerId)
   }
 
   function onPointerMove(e: PointerEvent): void {
-    if (!drag) return
-    const layer = project.layers.find((l) => l.id === drag!.id)
-    if (!layer) return
     const p = toCanvas(e)
-    layer.props.x = Math.min(1, Math.max(0, p.x / size.width + drag.dx))
-    layer.props.y = Math.min(1, Math.max(0, p.y / size.height + drag.dy))
+    pointer = p
+    if (!drag) return
+    if (drag.mode === 'move') {
+      drag.layer.props.x = Math.min(1, Math.max(0, p.x / size.width + drag.dx))
+      drag.layer.props.y = Math.min(1, Math.max(0, p.y / size.height + drag.dy))
+    } else if (drag.mode === 'paint') {
+      strokeOn(drag.layer, lastPoint, p)
+      lastPoint = p
+    } else {
+      let w = Math.abs(p.x - drag.sx)
+      let h = Math.abs(p.y - drag.sy)
+      if (e.shiftKey) w = h = Math.max(w, h)
+      const x = p.x < drag.sx ? drag.sx - w : drag.sx
+      const y = p.y < drag.sy ? drag.sy - h : drag.sy
+      drag.layer.props.w = w / size.width
+      drag.layer.props.h = h / size.height
+      drag.layer.props.x = (x + w / 2) / size.width
+      drag.layer.props.y = (y + h / 2) / size.height
+    }
   }
 
   function onPointerUp(): void {
+    if (drag?.mode === 'shape') {
+      // A click without dragging places a default-size shape.
+      const l = drag.layer
+      if (Number(l.props.w) * size.width < 10) {
+        const side = size.height * 0.25
+        l.props.w = side / size.width
+        l.props.h = side / size.height
+      }
+    }
     drag = null
   }
+
+  // ---- Drop files or assets onto the canvas ----
+  let dropHover = $state(false)
+
+  function accepts(e: DragEvent): boolean {
+    const types = e.dataTransfer?.types ?? []
+    return types.includes('Files') || types.includes('application/x-asset')
+  }
+
+  async function onDrop(e: DragEvent): Promise<void> {
+    if (!accepts(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    dropHover = false
+    const p = toCanvas(e)
+    const at = { x: p.x / size.width, y: p.y / size.height }
+    const assetId = e.dataTransfer?.getData('application/x-asset')
+    if (assetId) {
+      const asset = assetById(assetId)
+      if (asset) addAssetLayer(asset, at)
+      return
+    }
+    const files = e.dataTransfer?.files
+    if (!files?.length) return
+    const added = await importFiles(files)
+    for (const asset of added) if (asset.kind !== 'audio') addAssetLayer(asset, at)
+  }
+
+  function shapeIcon(node: HTMLCanvasElement, type: string): void {
+    const ctx = node.getContext('2d')!
+    ctx.translate(20, 20)
+    shapePath(ctx, type, 13, 13)
+    ctx.strokeStyle = '#ece8ff'
+    ctx.lineWidth = 2.5
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+  }
+
+  const toolName = $derived(TOOL_INFO[project.tool].label.split(':')[0])
 </script>
 
 <section class="stage" bind:this={area}>
-  <div class="frame" style="width:{frameW}px;height:{frameH}px">
+  <div class="options">
+    <span class="tool-name">{toolName}</span>
+    {#if project.tool === 'brush' || project.tool === 'eraser'}
+      <label class="size">
+        Size
+        <input
+          type="range"
+          min="0.005"
+          max="0.25"
+          step="0.001"
+          bind:value={project.brushSize}
+          style="--fill:{((project.brushSize - 0.005) / 0.245) * 100}%"
+        />
+      </label>
+      {#if project.tool === 'brush'}
+        <div class="swatches">
+          {#each SWATCHES as s (s)}
+            <button
+              class="sw"
+              class:on={project.brushColor === s}
+              style="background:{s}"
+              aria-label="Brush color {s}"
+              onclick={() => (project.brushColor = s)}
+            ></button>
+          {/each}
+          <label class="sw custom" title="Pick any color">
+            <input type="color" bind:value={project.brushColor} />
+          </label>
+        </div>
+      {/if}
+      <span class="note">
+        {#if !selected}
+          Select a layer to {project.tool === 'eraser' ? 'erase' : 'paint'} on
+        {:else if project.tool === 'eraser'}
+          Erasing <b>{selected.name}</b>: drag over the parts to remove
+        {:else if selected.kind === 'blank'}
+          Painting on <b>{selected.name}</b>
+        {:else}
+          Painting back erased parts of <b>{selected.name}</b>
+        {/if}
+      </span>
+    {:else if project.tool === 'shape'}
+      <div class="shapes">
+        {#each SHAPES as s (s)}
+          <button
+            class="shape-btn"
+            class:on={project.shapeType === s}
+            title={SHAPE_LABEL[s]}
+            onclick={() => (project.shapeType = s)}
+          >
+            <canvas width="40" height="40" use:shapeIcon={s}></canvas>
+          </button>
+        {/each}
+      </div>
+      <div class="seg">
+        <button class:on={project.shapeFilled} onclick={() => (project.shapeFilled = true)}>
+          Filled
+        </button>
+        <button class:on={!project.shapeFilled} onclick={() => (project.shapeFilled = false)}>
+          Outline
+        </button>
+      </div>
+      <div class="swatches">
+        {#each SWATCHES.slice(0, 7) as s (s)}
+          <button
+            class="sw"
+            class:on={project.brushColor === s}
+            style="background:{s}"
+            aria-label="Shape color {s}"
+            onclick={() => (project.brushColor = s)}
+          ></button>
+        {/each}
+      </div>
+      <span class="note">Drag on the canvas to draw · hold Shift for equal sides</span>
+    {:else}
+      <span class="note">
+        Drag images, shapes, text and rings to move them. Drop files or assets on the canvas to add
+        them.
+      </span>
+    {/if}
+  </div>
+
+  <div
+    class="frame"
+    class:drop={dropHover}
+    style="width:{frameW}px;height:{frameH}px"
+    role="region"
+    aria-label="Canvas"
+    ondragover={(e) => {
+      if (!accepts(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+      dropHover = true
+    }}
+    ondragleave={() => (dropHover = false)}
+    ondrop={onDrop}
+  >
     <canvas bind:this={canvas} width={size.width} height={size.height}></canvas>
     <canvas
       bind:this={overlay}
-      class="overlay"
-      class:move={project.tool === 'move'}
+      class="overlay tool-{project.tool}"
       width={size.width}
       height={size.height}
       onpointerdown={onPointerDown}
       onpointermove={onPointerMove}
       onpointerup={onPointerUp}
+      onpointerleave={() => (pointer = null)}
     ></canvas>
     {#if empty}
       <div class="hint">
-        <strong>Drop a video, image or song here</strong>
-        <span>or click Import. Press Space to play.</span>
+        <strong>Drop images, videos or a song here</strong>
+        <span>or use Add layer → Blank layer, then pick an asset. Space plays.</span>
       </div>
     {/if}
   </div>
@@ -176,12 +454,133 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 12px;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
+    position: relative;
+    padding-top: 44px;
     background:
       radial-gradient(circle at 50% 40%, rgba(155, 92, 255, 0.08), transparent 60%), var(--bg);
+  }
+
+  .options {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .tool-name {
+    color: var(--pink);
+    font-weight: 600;
+  }
+
+  .note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .note b {
+    color: var(--text);
+  }
+
+  .size {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .size input {
+    width: 120px;
+  }
+
+  .swatches {
+    display: flex;
+    gap: 5px;
+  }
+
+  .sw {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sw.on {
+    border-color: #fff;
+    box-shadow: 0 0 8px var(--pink);
+  }
+
+  .sw.custom {
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+    cursor: pointer;
+  }
+
+  .sw.custom input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .shapes {
+    display: flex;
+    gap: 2px;
+  }
+
+  .shape-btn {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+  }
+
+  .shape-btn canvas {
+    position: static;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .shape-btn.on {
+    border-color: var(--pink);
+    background: rgba(255, 47, 166, 0.15);
+  }
+
+  .seg {
+    display: flex;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .seg button {
+    border: 0;
+    background: none;
+    padding: 5px 10px;
+    color: var(--muted);
+  }
+
+  .seg button.on {
+    background: rgba(63, 240, 255, 0.15);
+    color: var(--cyan);
   }
 
   .frame {
@@ -194,15 +593,30 @@
     background: #000;
   }
 
-  canvas {
+  .frame.drop {
+    box-shadow:
+      0 0 0 2px var(--cyan),
+      0 0 40px rgba(63, 240, 255, 0.4);
+  }
+
+  .frame canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
   }
 
-  .overlay.move {
+  .overlay.tool-move {
     cursor: move;
+  }
+
+  .overlay.tool-brush,
+  .overlay.tool-eraser {
+    cursor: none;
+  }
+
+  .overlay.tool-shape {
+    cursor: crosshair;
   }
 
   .hint {

@@ -3,24 +3,32 @@
   import Effects from './Effects.svelte'
   import Assets from './Assets.svelte'
   import Layers from './Layers.svelte'
+  import { project } from '../lib/project.svelte'
 
   const tabs = ['Properties', 'Effects', 'Assets'] as const
-  let tab = $state<(typeof tabs)[number]>('Properties')
 </script>
 
 <aside>
   <div class="tabs" role="tablist">
     {#each tabs as t (t)}
-      <button role="tab" aria-selected={tab === t} class:on={tab === t} onclick={() => (tab = t)}>
+      <button
+        role="tab"
+        aria-selected={project.panel === t}
+        class:on={project.panel === t}
+        onclick={() => (project.panel = t)}
+      >
         {t}
+        {#if t === 'Assets' && project.assets.length}<span class="count">
+            {project.assets.length}
+          </span>{/if}
       </button>
     {/each}
   </div>
   <div class="top">
-    {#if tab === 'Properties'}
+    {#if project.panel === 'Properties'}
       <Properties />
-    {:else if tab === 'Effects'}
-      <Effects onadded={() => (tab = 'Properties')} />
+    {:else if project.panel === 'Effects'}
+      <Effects />
     {:else}
       <Assets />
     {/if}
@@ -36,7 +44,7 @@
     background: var(--panel);
     border-left: 1px solid var(--line);
     display: grid;
-    grid-template-rows: auto minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
     min-height: 0;
   }
 
@@ -54,11 +62,22 @@
     padding: 6px 10px;
     color: var(--muted);
     margin-bottom: -1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .tabs button.on {
     color: var(--text);
     border-color: var(--pink);
+  }
+
+  .count {
+    font-size: 10px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(63, 240, 255, 0.18);
+    color: var(--cyan);
   }
 
   .top,

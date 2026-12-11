@@ -1,9 +1,34 @@
 <script lang="ts">
+  import Icon from './Icon.svelte'
+  import { ICONS } from '../lib/icons'
   import { CONTROLS, SWATCHES } from '../lib/controls'
-  import { selectedLayer } from '../lib/project.svelte'
+  import { FONTS } from '../lib/fonts'
+  import { KIND_LABEL, layerAsset, project, selectedLayer } from '../lib/project.svelte'
+  import { importFiles, useAssetInLayer } from '../lib/media'
+  import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
 
   const layer = $derived(selectedLayer())
-  const controls = $derived(layer ? CONTROLS[layer.kind] : [])
+  const controls = $derived(
+    layer ? CONTROLS[layer.kind].filter((c) => !c.showIf || c.showIf(layer)) : []
+  )
+  const visualAssets = $derived(project.assets.filter((a) => a.kind !== 'audio'))
+  let picking = $state(false)
+  let input = $state<HTMLInputElement>()
+
+  // Re-read mask state whenever a stroke happens.
+  const erased = $derived.by(() => {
+    void project.maskVersion
+    return layer ? hasMask(layer.id) : false
+  })
+  const painted = $derived.by(() => {
+    void project.maskVersion
+    return layer ? paints.has(layer.id) : false
+  })
+
+  $effect(() => {
+    void project.selectedId
+    picking = false
+  })
 
   function fillPercent(value: number, min: number, max: number): string {
     return `${((value - min) / (max - min)) * 100}%`
@@ -13,12 +38,72 @@
     if (percent) return `${Math.round(value * 100)}%`
     return `${Math.round(value * 100) / 100}${unit ?? ''}`
   }
+
+  async function importInto(files: FileList): Promise<void> {
+    const added = await importFiles(files)
+    const visual = added.find((a) => a.kind !== 'audio')
+    if (visual && layer) useAssetInLayer(layer, visual)
+  }
 </script>
 
 {#if !layer}
-  <p class="empty">Select a layer to change its settings.</p>
+  <p class="empty">Select a layer to change its settings, or click “Add layer” below.</p>
 {:else}
-  <h4 class="section-title">{layer.name}</h4>
+  <h4 class="section-title">{layer.name} <span class="kind">{KIND_LABEL[layer.kind]}</span></h4>
+
+  {#if layer.kind === 'blank' || picking}
+    <div class="picker">
+      <p>
+        {#if layer.kind === 'blank'}
+          <b>Put an image or video on this layer</b>, or pick the Brush tool to paint on it.
+        {:else}
+          <b>Choose a different image or video</b>
+        {/if}
+      </p>
+      {#if visualAssets.length}
+        <div class="assets">
+          {#each visualAssets as asset (asset.id)}
+            <button
+              class="asset"
+              title={asset.name}
+              onclick={() => {
+                useAssetInLayer(layer, asset)
+                picking = false
+              }}
+            >
+              <img src={asset.thumb} alt={asset.name} />
+            </button>
+          {/each}
+        </div>
+      {/if}
+      <button class="btn" onclick={() => input?.click()}>
+        <Icon path={ICONS.import} /> Import…
+      </button>
+      {#if picking}<button class="btn" onclick={() => (picking = false)}>Cancel</button>{/if}
+      <input
+        bind:this={input}
+        type="file"
+        multiple
+        accept="video/*,image/*"
+        hidden
+        onchange={(e) => {
+          const files = e.currentTarget.files
+          if (files) void importInto(files)
+          e.currentTarget.value = ''
+        }}
+      />
+    </div>
+  {/if}
+
+  {#if layer.kind === 'media' && !picking}
+    {@const asset = layerAsset(layer)}
+    <div class="current">
+      {#if asset}<img src={asset.thumb} alt="" />{/if}
+      <span>{asset?.name ?? 'Missing file'}</span>
+      <button class="btn" onclick={() => (picking = true)}>Change…</button>
+    </div>
+  {/if}
+
   {#each controls as c (c.key)}
     <div class="prop">
       {#if c.type === 'slider'}
@@ -89,14 +174,118 @@
             oninput={(e) => (layer.props[c.key] = e.currentTarget.value)}
           />
         </label>
+      {:else if c.type === 'font'}
+        <span class="row">{c.label} <b>{layer.props[c.key]}</b></span>
+        <div class="fonts">
+          {#each FONTS as f (f.family)}
+            <button
+              class="font"
+              class:on={layer.props[c.key] === f.family}
+              style="font-family:'{f.family}';font-weight:{f.weight}"
+              title="{f.family} · {f.style}"
+              onclick={() => (layer.props[c.key] = f.family)}
+            >
+              {f.family}
+            </button>
+          {/each}
+        </div>
       {/if}
     </div>
   {/each}
+
+  {#if erased || painted}
+    <div class="prop resets">
+      {#if erased}
+        <button class="btn" onclick={() => clearMask(layer.id)}>Undo all erasing</button>
+      {/if}
+      {#if painted}
+        <button class="btn" onclick={() => clearPaint(layer.id)}>Clear painting</button>
+      {/if}
+    </div>
+  {/if}
 {/if}
 
 <style>
   .empty {
     color: var(--muted);
+  }
+
+  .kind {
+    color: var(--cyan);
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 400;
+  }
+
+  .picker {
+    padding: 12px;
+    margin-bottom: 16px;
+    border: 1px dashed rgba(63, 240, 255, 0.45);
+    border-radius: var(--radius);
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .picker p {
+    margin: 0;
+    width: 100%;
+  }
+
+  .picker b {
+    color: var(--text);
+  }
+
+  .assets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+
+  .asset {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    background: repeating-conic-gradient(#2a2448 0 25%, #181430 0 50%) 0 0 / 10px 10px;
+  }
+
+  .asset:hover {
+    border-color: var(--pink);
+  }
+
+  .asset img,
+  .current img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .current {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .current img {
+    width: 44px;
+    height: 32px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+
+  .current span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .prop {
@@ -164,8 +353,9 @@
     flex: 1;
     border: 0;
     background: none;
-    padding: 6px 0;
+    padding: 6px 2px;
     color: var(--muted);
+    font-size: 12px;
   }
 
   .seg button.on {
@@ -190,5 +380,36 @@
   select:focus,
   .text:focus {
     border-color: var(--purple);
+  }
+
+  .fonts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    max-height: 190px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .font {
+    padding: 7px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel-2);
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .font.on {
+    border-color: var(--pink);
+    background: rgba(255, 47, 166, 0.12);
+  }
+
+  .resets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 </style>

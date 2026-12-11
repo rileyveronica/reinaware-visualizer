@@ -1,6 +1,6 @@
 // Shared editor state. Svelte 5 runes make every field reactive for all components.
 
-export type LayerKind = 'video' | 'image' | 'pulse' | 'dark' | 'text'
+export type LayerKind = 'blank' | 'media' | 'pulse' | 'dark' | 'text' | 'overlay' | 'shape'
 
 export type Props = Record<string, number | string>
 
@@ -15,9 +15,23 @@ export interface Layer {
   props: Props
 }
 
-export interface AudioTrack {
+export type AssetKind = 'video' | 'image' | 'audio'
+
+export interface Asset {
+  id: string
+  kind: AssetKind
   name: string
   url: string
+  /** Small preview image (data URL) for the Assets panel and layer thumbnails. */
+  thumb: string
+  width: number
+  height: number
+  duration: number
+}
+
+export interface AudioTrack {
+  assetId: string
+  name: string
   peaks: number[]
 }
 
@@ -32,7 +46,6 @@ export const FORMATS: Record<Format, { width: number; height: number; label: str
 export const TOOLS = [
   'move',
   'select',
-  'lasso',
   'brush',
   'eraser',
   'line',
@@ -45,13 +58,26 @@ export const TOOLS = [
 export type Tool = (typeof TOOLS)[number]
 
 let nextId = 1
-export function newId(): string {
-  return `layer-${nextId++}`
+export function newId(prefix = 'layer'): string {
+  return `${prefix}-${nextId++}`
 }
 
+/** Pulse-on-beat settings shared by every visible layer kind. */
+const PULSE = { pulse: 0, every: 1 }
+
 export const DEFAULT_PROPS: Record<LayerKind, Props> = {
-  video: { opacity: 1, fit: 'cover', speed: 1 },
-  image: { opacity: 1, fit: 'cover' },
+  blank: { opacity: 1, ...PULSE },
+  media: {
+    assetId: '',
+    fit: 'free',
+    x: 0.5,
+    y: 0.5,
+    scale: 0.5,
+    opacity: 1,
+    blend: 'source-over',
+    speed: 1,
+    ...PULSE
+  },
   pulse: {
     shape: 'ring',
     x: 0.5,
@@ -59,26 +85,81 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     size: 0.45,
     thickness: 0.35,
     glow: 0.7,
-    strength: 0.5,
-    every: 1,
     color: '#ff2fa6',
     blend: 'screen',
-    opacity: 1
+    opacity: 1,
+    pulse: 0.5,
+    every: 1
   },
   dark: { opacity: 0.45, color: '#000000' },
   text: {
     text: 'Song Title by Artist',
+    font: 'Orbitron',
     x: 0.5,
     y: 0.88,
     size: 0.055,
+    spacing: 0,
     color: '#ffffff',
     glow: 0.6,
     glowColor: '#3ff0ff',
-    opacity: 1
+    outline: 0,
+    outlineColor: '#ff2fa6',
+    opacity: 1,
+    ...PULSE
+  },
+  shape: {
+    shape: 'star',
+    x: 0.5,
+    y: 0.5,
+    w: 0.3,
+    h: 0.3,
+    rotation: 0,
+    fill: 1,
+    fillColor: '#ff2fa6',
+    stroke: 0.3,
+    strokeColor: '#ffffff',
+    glow: 0.5,
+    opacity: 1,
+    blend: 'source-over',
+    ...PULSE
+  },
+  overlay: {
+    style: 'viewfinder',
+    color: '#ffffff',
+    opacity: 0.9,
+    grain: 0.35,
+    flicker: 0.3
   }
 }
 
-export function makeLayer(kind: LayerKind, name: string, extra: Partial<Layer> = {}): Layer {
+export const KIND_LABEL: Record<LayerKind, string> = {
+  blank: 'Empty layer',
+  media: 'Image or video',
+  pulse: 'Beat pulse',
+  dark: 'Opacity layer',
+  text: 'Text',
+  overlay: 'Overlay',
+  shape: 'Shape'
+}
+
+export const SHAPES = [
+  'circle',
+  'square',
+  'triangle',
+  'star',
+  'diamond',
+  'hexagon',
+  'octagon',
+  'heart'
+] as const
+export type ShapeType = (typeof SHAPES)[number]
+
+export function makeLayer(
+  kind: LayerKind,
+  name: string,
+  props: Props = {},
+  extra: Partial<Layer> = {}
+): Layer {
   return {
     id: newId(),
     kind,
@@ -86,7 +167,7 @@ export function makeLayer(kind: LayerKind, name: string, extra: Partial<Layer> =
     visible: true,
     start: 0,
     end: null,
-    props: { ...DEFAULT_PROPS[kind] },
+    props: { ...DEFAULT_PROPS[kind], ...props },
     ...extra
   }
 }
@@ -95,9 +176,18 @@ export const project = $state({
   name: 'Untitled visualizer',
   format: '16:9' as Format,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
-  layers: [makeLayer('text', 'Title text'), makeLayer('pulse', 'Pulse ring')] as Layer[],
+  layers: [] as Layer[],
+  assets: [] as Asset[],
   selectedId: null as string | null,
   tool: 'move' as Tool,
+  /** Which tab the right-hand panel shows. */
+  panel: 'Properties' as 'Properties' | 'Effects' | 'Assets',
+  /** Brush and eraser size, as a fraction of the canvas height. */
+  brushSize: 0.05,
+  brushColor: '#ff2fa6',
+  /** Shape tool settings for the next shape drawn. */
+  shapeType: 'star' as string,
+  shapeFilled: true,
   bpm: 120,
   /** Time of the first downbeat, so pulses line up with the song. */
   firstBeat: 0,
@@ -105,13 +195,21 @@ export const project = $state({
   duration: 30,
   playing: false,
   audio: null as AudioTrack | null,
-  toast: '' as string
+  toast: '' as string,
+  /** Bumped whenever a mask changes, so thumbnails can refresh. */
+  maskVersion: 0
 })
-
-project.selectedId = project.layers[1].id
 
 export function selectedLayer(): Layer | undefined {
   return project.layers.find((l) => l.id === project.selectedId)
+}
+
+export function assetById(id: unknown): Asset | undefined {
+  return project.assets.find((a) => a.id === id)
+}
+
+export function layerAsset(layer: Layer): Asset | undefined {
+  return layer.kind === 'media' ? assetById(layer.props.assetId) : undefined
 }
 
 export function layerEnd(layer: Layer): number {
@@ -128,7 +226,7 @@ export function isActive(layer: Layer, t: number): boolean {
  */
 export function beatEnvelope(t: number, every: number): number {
   const beatLength = 60 / project.bpm
-  const period = beatLength * every
+  const period = beatLength * (every || 1)
   const since = t - project.firstBeat
   if (since < 0) return 0
   const phase = (since % period) / beatLength
@@ -139,13 +237,13 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 export function toast(message: string): void {
   project.toast = message
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (project.toast = ''), 2600)
+  toastTimer = setTimeout(() => (project.toast = ''), 2800)
 }
 
+/** Insert above the selected layer (or at the top), like Photoshop. */
 export function addLayer(layer: Layer): void {
-  // New effect layers go on top; backgrounds (video/image) go to the bottom.
-  if (layer.kind === 'video' || layer.kind === 'image') project.layers.push(layer)
-  else project.layers.unshift(layer)
+  const i = project.layers.findIndex((l) => l.id === project.selectedId)
+  project.layers.splice(i === -1 ? 0 : i, 0, layer)
   project.selectedId = layer.id
 }
 
@@ -175,3 +273,7 @@ export function formatTime(t: number, withFraction = true): string {
     .padStart(2, '0')
   return `${m.toString().padStart(2, '0')}:${whole}.${frac}`
 }
+
+// A new project starts with one empty layer, ready for an image or video.
+project.layers = [makeLayer('blank', 'Layer 1')]
+project.selectedId = project.layers[0].id

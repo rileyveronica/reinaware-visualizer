@@ -5,8 +5,11 @@
   import SidePanel from './components/SidePanel.svelte'
   import Timeline from './components/Timeline.svelte'
   import { project, removeLayer, selectedLayer, toast, TOOLS } from './lib/project.svelte'
-  import { forgetLayerMedia, importFiles, seek, togglePlay } from './lib/media'
+  import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
+  import { preloadFonts } from './lib/fonts'
+
+  void preloadFonts()
 
   let dragging = $state(false)
 
@@ -24,10 +27,7 @@
       seek(0)
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       const layer = selectedLayer()
-      if (layer) {
-        forgetLayerMedia(layer)
-        removeLayer(layer.id)
-      }
+      if (layer) removeLayer(layer.id)
     } else {
       const tool = TOOLS.find((t) => TOOL_INFO[t].key === e.key.toUpperCase())
       if (tool) {
@@ -37,10 +37,17 @@
     }
   }
 
+  const hasFiles = (e: DragEvent): boolean => e.dataTransfer?.types.includes('Files') ?? false
+
+  // Files dropped anywhere except the canvas go into the Assets library.
   function onDrop(e: DragEvent): void {
-    e.preventDefault()
     dragging = false
-    if (e.dataTransfer?.files.length) void importFiles(e.dataTransfer.files)
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    if (e.dataTransfer?.files.length) {
+      void importFiles(e.dataTransfer.files)
+      project.panel = 'Assets'
+    }
   }
 </script>
 
@@ -50,6 +57,7 @@
   class="app"
   role="application"
   ondragover={(e) => {
+    if (!hasFiles(e)) return
     e.preventDefault()
     dragging = true
   }}
@@ -57,6 +65,7 @@
     if (e.relatedTarget === null) dragging = false
   }}
   ondrop={onDrop}
+  ondropcapture={() => (dragging = false)}
 >
   <TopBar />
   <ToolStrip />
@@ -65,7 +74,9 @@
   <Timeline />
 
   {#if dragging}
-    <div class="dropzone">Drop videos, images or a song to add them</div>
+    <div class="dropzone">
+      Drop on the canvas to add as a layer, or anywhere else to add to Assets
+    </div>
   {/if}
   {#if project.toast}
     <div class="toast">{project.toast}</div>
@@ -89,10 +100,11 @@
     inset: 12px;
     border: 2px dashed var(--cyan);
     border-radius: 16px;
-    background: rgba(10, 8, 20, 0.75);
+    background: rgba(10, 8, 20, 0.35);
     display: grid;
-    place-items: center;
-    font-size: 20px;
+    place-items: end center;
+    padding-bottom: 280px;
+    font-size: 18px;
     color: var(--cyan);
     pointer-events: none;
     z-index: 20;

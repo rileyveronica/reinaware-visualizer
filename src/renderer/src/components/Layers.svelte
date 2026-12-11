@@ -1,47 +1,94 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
+  import { TEMPLATES, type Template } from '../lib/templates'
   import {
     addLayer,
-    makeLayer,
+    KIND_LABEL,
+    layerAsset,
     moveLayer,
     project,
     removeLayer,
     type Layer
   } from '../lib/project.svelte'
-  import { forgetLayerMedia, importFiles, mediaElements, removeAudio } from '../lib/media'
+  import { importFiles, removeAudio, useAsSong } from '../lib/media'
 
   let songInput: HTMLInputElement
+  let menuOpen = $state(false)
+  let menuPos = $state({ right: 0, bottom: 0 })
+  const menuItems = TEMPLATES.filter((t) => t.make)
 
-  const KIND_LABEL: Record<Layer['kind'], string> = {
-    video: 'Video',
-    image: 'Image',
-    pulse: 'Beat pulse',
-    dark: 'Dark screen',
-    text: 'Text'
+  function add(t: Template): void {
+    if (!t.make) return
+    addLayer(t.make())
+    menuOpen = false
+    project.panel = 'Properties'
   }
 
   function thumbStyle(layer: Layer): string {
-    const el = mediaElements.get(layer.id)
-    if (layer.kind === 'image' && el) return `background:url(${el.src}) center/cover`
-    if (layer.kind === 'video') return 'background:linear-gradient(135deg,#3ff0ff55,#9b5cff88)'
-    if (layer.kind === 'pulse')
-      return `background:radial-gradient(circle,transparent 38%,${layer.props.color} 44%,transparent 62%)`
-    if (layer.kind === 'dark') return `background:${layer.props.color};opacity:.8`
-    return 'background:#222'
+    const asset = layerAsset(layer)
+    if (asset?.thumb) return `background:url(${asset.thumb}) center/cover`
+    switch (layer.kind) {
+      case 'blank':
+        return 'background:repeating-conic-gradient(#2a2448 0 25%, #181430 0 50%) 0 0 / 8px 8px'
+      case 'pulse':
+        return `background:radial-gradient(circle,transparent 38%,${layer.props.color} 44%,transparent 62%)`
+      case 'dark':
+        return `background:${layer.props.color};opacity:${0.4 + Number(layer.props.opacity) * 0.6}`
+      case 'shape':
+        return `background:radial-gradient(circle,${layer.props.fillColor} 0 40%,transparent 42%)`
+      case 'overlay':
+        return 'background:#1b1b1b'
+      default:
+        return 'background:#222'
+    }
   }
 
-  function remove(layer: Layer): void {
-    forgetLayerMedia(layer)
-    removeLayer(layer.id)
+  // ---- Drag to reorder ----
+  let dragId = $state<string | null>(null)
+  let overId = $state<string | null>(null)
+
+  function onDrop(target: Layer): void {
+    if (!dragId || dragId === target.id) return
+    const from = project.layers.findIndex((l) => l.id === dragId)
+    const to = project.layers.findIndex((l) => l.id === target.id)
+    const [moved] = project.layers.splice(from, 1)
+    project.layers.splice(to, 0, moved)
+    dragId = overId = null
   }
 </script>
 
+<svelte:window onclick={() => (menuOpen = false)} />
+
 <h4 class="section-title">
   Layers
-  <button class="add" onclick={() => addLayer(makeLayer('pulse', 'Pulse ring'))}>
-    <Icon path={ICONS.plus} size={12} /> Add layer
-  </button>
+  <span class="menu-wrap">
+    <button
+      class="add"
+      onclick={(e) => {
+        e.stopPropagation()
+        // The menu floats above the panels, opening upward from the button.
+        const r = e.currentTarget.getBoundingClientRect()
+        menuPos = { right: window.innerWidth - r.right, bottom: window.innerHeight - r.top + 6 }
+        menuOpen = !menuOpen
+      }}
+    >
+      <Icon path={ICONS.plus} size={12} /> Add layer
+    </button>
+    {#if menuOpen}
+      <div class="menu" role="menu" style="right:{menuPos.right}px;bottom:{menuPos.bottom}px">
+        {#each menuItems as t (t.id)}
+          <button role="menuitem" onclick={() => add(t)} title={t.description}>
+            <span class="swatch" style="background:{t.art}"></span>
+            <span class="label">
+              {t.name}
+              <small>{t.description}</small>
+            </span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </span>
 </h4>
 
 {#each project.layers as layer, i (layer.id)}
@@ -49,13 +96,33 @@
     class="layer"
     class:sel={project.selectedId === layer.id}
     class:hidden={!layer.visible}
+    class:over={overId === layer.id && dragId !== layer.id}
+    class:dragging={dragId === layer.id}
     role="button"
     tabindex="0"
+    draggable="true"
+    ondragstart={(e) => {
+      dragId = layer.id
+      e.dataTransfer?.setData('application/x-layer', layer.id)
+    }}
+    ondragover={(e) => {
+      if (!dragId) return
+      e.preventDefault()
+      e.stopPropagation()
+      overId = layer.id
+    }}
+    ondrop={(e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      onDrop(layer)
+    }}
+    ondragend={() => (dragId = overId = null)}
     onclick={() => (project.selectedId = layer.id)}
     onkeydown={(e) => e.key === 'Enter' && (project.selectedId = layer.id)}
   >
+    <span class="grip" title="Drag to reorder"><Icon path={ICONS.grip} size={14} /></span>
     <div class="thumb" style={thumbStyle(layer)}>
-      {#if layer.kind === 'text'}Aa{:else if layer.kind === 'video'}▶{/if}
+      {#if layer.kind === 'text'}Aa{:else if layer.kind === 'overlay'}REC{/if}
     </div>
     <div class="info">
       <input
@@ -81,7 +148,7 @@
       >
         <Icon path={ICONS.down} size={14} />
       </button>
-      <button title="Delete layer" onclick={(e) => (e.stopPropagation(), remove(layer))}>
+      <button title="Delete layer" onclick={(e) => (e.stopPropagation(), removeLayer(layer.id))}>
         <Icon path={ICONS.trash} size={14} />
       </button>
     </div>
@@ -94,6 +161,10 @@
     </button>
   </div>
 {/each}
+
+{#if project.layers.length === 0}
+  <p class="empty">No layers yet. Click “Add layer” to start.</p>
+{/if}
 
 {#if project.audio}
   <div class="layer audio">
@@ -117,14 +188,23 @@
   type="file"
   accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"
   hidden
-  onchange={(e) => {
-    const files = e.currentTarget.files
-    if (files) void importFiles(files)
-    e.currentTarget.value = ''
+  onchange={async (e) => {
+    const input = e.currentTarget
+    const files = input.files
+    if (files) {
+      const [asset] = await importFiles(files)
+      // Replace: make the new file the song even if one is already loaded.
+      if (asset?.kind === 'audio' && project.audio?.assetId !== asset.id) await useAsSong(asset)
+    }
+    input.value = ''
   }}
 />
 
 <style>
+  .menu-wrap {
+    position: relative;
+  }
+
   .add {
     display: inline-flex;
     align-items: center;
@@ -137,11 +217,64 @@
     font-size: 12px;
   }
 
-  .layer {
+  .menu {
+    position: fixed;
+    width: 290px;
+    max-height: 420px;
+    overflow-y: auto;
+    background: var(--panel-3);
+    border: 1px solid var(--purple);
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    padding: 6px;
+    z-index: 40;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .menu button {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 8px;
+    width: 100%;
+    background: none;
+    border: 0;
+    padding: 7px 8px;
+    border-radius: 6px;
+    text-align: left;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .menu button:hover {
+    background: rgba(255, 47, 166, 0.15);
+  }
+
+  .swatch {
+    width: 34px;
+    height: 24px;
+    border-radius: 4px;
+    flex: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .label {
+    display: flex;
+    flex-direction: column;
+    font-weight: 600;
+  }
+
+  .label small {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .layer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 2px;
     border-radius: var(--radius);
     border: 1px solid transparent;
     margin-bottom: 3px;
@@ -157,9 +290,29 @@
     border-color: rgba(255, 47, 166, 0.6);
   }
 
+  .layer.over {
+    box-shadow: inset 0 2px 0 var(--cyan);
+  }
+
+  .layer.dragging {
+    opacity: 0.4;
+  }
+
   .layer.hidden .thumb,
   .layer.hidden .info {
     opacity: 0.4;
+  }
+
+  .grip {
+    color: var(--muted);
+    cursor: grab;
+    display: grid;
+    place-items: center;
+    opacity: 0.5;
+  }
+
+  .layer:hover .grip {
+    opacity: 1;
   }
 
   .layer.audio {
@@ -167,7 +320,7 @@
     border-top: 1px dashed var(--line);
     border-radius: 0;
     margin-top: 6px;
-    padding-top: 10px;
+    padding: 10px 8px 6px;
   }
 
   .thumb {
@@ -177,7 +330,7 @@
     flex: none;
     display: grid;
     place-items: center;
-    font-size: 10px;
+    font-size: 9px;
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.12);
   }
@@ -210,6 +363,10 @@
     color: var(--muted);
   }
 
+  .empty {
+    color: var(--muted);
+  }
+
   .actions {
     display: none;
     gap: 2px;
@@ -234,6 +391,10 @@
   .eye:hover {
     color: var(--text);
     background: var(--panel-3);
+  }
+
+  .actions button:disabled {
+    opacity: 0.3;
   }
 
   .song-btn {
@@ -269,9 +430,5 @@
 
   .add-song:hover {
     border-color: var(--cyan);
-  }
-
-  .actions button:disabled {
-    opacity: 0.3;
   }
 </style>

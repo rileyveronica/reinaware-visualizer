@@ -3,7 +3,7 @@
   import { TOOL_INFO } from '../lib/icons'
 
   const groups: Tool[][] = [
-    ['move', 'select', 'lasso'],
+    ['move', 'select'],
     ['brush', 'eraser', 'line', 'shape', 'text'],
     ['neon', 'eyedropper', 'zoom']
   ]

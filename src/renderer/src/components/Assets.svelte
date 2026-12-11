@@ -1,30 +1,92 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
-  import { formatTime, project } from '../lib/project.svelte'
-  import { importFiles } from '../lib/media'
+  import { formatTime, project, selectedLayer, type Asset } from '../lib/project.svelte'
+  import { addAssetLayer, importFiles, removeAsset, useAsSong, useAssetInLayer } from '../lib/media'
 
   let input: HTMLInputElement
-  const media = $derived(project.layers.filter((l) => l.kind === 'video' || l.kind === 'image'))
+  const visual = $derived(project.assets.filter((a) => a.kind !== 'audio'))
+  const songs = $derived(project.assets.filter((a) => a.kind === 'audio'))
+  const target = $derived.by(() => {
+    const l = selectedLayer()
+    return l && (l.kind === 'blank' || l.kind === 'media') ? l : undefined
+  })
+
+  function use(asset: Asset): void {
+    if (target) useAssetInLayer(target, asset)
+    else addAssetLayer(asset)
+    project.panel = 'Properties'
+  }
 </script>
 
-<h4 class="section-title">Project media</h4>
+<h4 class="section-title">
+  Assets
+  <button class="link" onclick={() => input.click()}>
+    <Icon path={ICONS.import} size={12} /> Import
+  </button>
+</h4>
 
-{#if project.audio}
-  <div class="item">
-    <span class="tag song">Song</span>{project.audio.name} · {formatTime(project.duration, false)}
+{#if project.assets.length === 0}
+  <div class="empty">
+    <p><strong>Import images, videos and songs</strong> to use in your layers.</p>
+    <p>Drag files onto the window, or:</p>
+    <button class="btn primary" onclick={() => input.click()}>
+      <Icon path={ICONS.import} /> Import files
+    </button>
   </div>
-{/if}
-{#each media as layer (layer.id)}
-  <div class="item">
-    <span class="tag">{layer.kind === 'video' ? 'Video' : 'Image'}</span>{layer.name}
+{:else}
+  <p class="tip">
+    {#if target}
+      Click to put it in <b>{target.name}</b>, or drag it onto the canvas.
+    {:else}
+      Click to add as a new layer, or drag it onto the canvas.
+    {/if}
+  </p>
+  <div class="grid">
+    {#each visual as asset (asset.id)}
+      <div class="asset">
+        <button
+          class="thumb"
+          draggable="true"
+          title={asset.name}
+          ondragstart={(e) => e.dataTransfer?.setData('application/x-asset', asset.id)}
+          onclick={() => use(asset)}
+        >
+          <img src={asset.thumb} alt="" />
+          <span class="tag">
+            {asset.kind === 'video' ? `▶ ${formatTime(asset.duration, false)}` : 'Image'}
+          </span>
+        </button>
+        <div class="meta">
+          <span class="name">{asset.name}</span>
+          <button class="x" title="Remove from Assets" onclick={() => removeAsset(asset.id)}>
+            <Icon path={ICONS.trash} size={12} />
+          </button>
+        </div>
+      </div>
+    {/each}
   </div>
-{/each}
-{#if !project.audio && media.length === 0}
-  <p class="empty">Nothing imported yet. Drag files onto the window, or:</p>
+
+  {#if songs.length}
+    <h4 class="section-title songs-title">Songs</h4>
+    {#each songs as song (song.id)}
+      <div class="song" class:current={project.audio?.assetId === song.id}>
+        <span class="note">♪</span>
+        <span class="name">{song.name}</span>
+        <span class="dur">{formatTime(song.duration, false)}</span>
+        {#if project.audio?.assetId === song.id}
+          <span class="badge">Song</span>
+        {:else}
+          <button class="use" onclick={() => useAsSong(song)}>Use</button>
+        {/if}
+        <button class="x" title="Remove from Assets" onclick={() => removeAsset(song.id)}>
+          <Icon path={ICONS.trash} size={12} />
+        </button>
+      </div>
+    {/each}
+  {/if}
 {/if}
 
-<button class="btn" onclick={() => input.click()}><Icon path={ICONS.import} /> Import files</button>
 <input
   bind:this={input}
   type="file"
@@ -39,34 +101,155 @@
 />
 
 <style>
-  .item {
-    padding: 7px 0;
-    border-bottom: 1px solid var(--line);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .tag {
-    display: inline-block;
-    font-size: 10px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    margin-right: 8px;
-    background: rgba(155, 92, 255, 0.25);
-    color: #cdb8ff;
-  }
-
-  .tag.song {
-    background: rgba(63, 240, 255, 0.18);
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: 0;
     color: var(--cyan);
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 12px;
   }
 
   .empty {
     color: var(--muted);
   }
 
-  .btn {
-    margin-top: 12px;
+  .empty strong {
+    color: var(--text);
+  }
+
+  .tip {
+    color: var(--muted);
+    margin: -4px 0 10px;
+    font-size: 12px;
+  }
+
+  .tip b {
+    color: var(--pink);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .asset {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .asset:hover {
+    border-color: var(--pink);
+  }
+
+  .thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 78px;
+    padding: 0;
+    border: 0;
+    background: repeating-conic-gradient(#2a2448 0 25%, #181430 0 50%) 0 0 / 12px 12px;
+    cursor: pointer;
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+
+  .tag {
+    position: absolute;
+    left: 5px;
+    bottom: 5px;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 8px;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .x {
+    background: none;
+    border: 0;
+    color: var(--muted);
+    padding: 3px;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+  }
+
+  .x:hover {
+    color: var(--text);
+    background: var(--panel-3);
+  }
+
+  .songs-title {
+    margin-top: 18px;
+  }
+
+  .song {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .song.current .name {
+    color: var(--cyan);
+  }
+
+  .note {
+    color: var(--cyan);
+  }
+
+  .dur {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(63, 240, 255, 0.18);
+    color: var(--cyan);
+  }
+
+  .use {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .use:hover {
+    border-color: var(--cyan);
   }
 </style>

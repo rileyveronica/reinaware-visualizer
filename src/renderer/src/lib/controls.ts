@@ -1,36 +1,28 @@
 // Which controls the Properties panel shows for each kind of layer.
-import type { LayerKind } from './project.svelte'
+import type { Layer, LayerKind } from './project.svelte'
 
-export type Control =
-  | {
-      type: 'slider'
-      key: string
-      label: string
-      min: number
-      max: number
-      step: number
-      percent?: boolean
-      unit?: string
-    }
-  | { type: 'color'; key: string; label: string }
-  | {
-      type: 'segment'
-      key: string
-      label: string
-      options: { label: string; value: string | number }[]
-    }
-  | { type: 'select'; key: string; label: string; options: { label: string; value: string }[] }
-  | { type: 'text'; key: string; label: string }
+type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
+
+export type Control = Base &
+  (
+    | { type: 'slider'; min: number; max: number; step: number; percent?: boolean; unit?: string }
+    | { type: 'color' }
+    | { type: 'segment'; options: { label: string; value: string | number }[] }
+    | { type: 'select'; options: { label: string; value: string }[] }
+    | { type: 'text' }
+    | { type: 'font' }
+  )
 
 const blend: Control = {
   type: 'select',
   key: 'blend',
   label: 'Blend mode',
   options: [
+    { label: 'Normal', value: 'source-over' },
     { label: 'Screen', value: 'screen' },
     { label: 'Add (lighter)', value: 'lighter' },
-    { label: 'Normal', value: 'source-over' },
-    { label: 'Overlay', value: 'overlay' }
+    { label: 'Overlay', value: 'overlay' },
+    { label: 'Multiply', value: 'multiply' }
   ]
 }
 
@@ -44,17 +36,70 @@ const opacity: Control = {
   percent: true
 }
 
-const fit: Control = {
-  type: 'segment',
-  key: 'fit',
-  label: 'Fit',
-  options: [
-    { label: 'Fill', value: 'cover' },
-    { label: 'Fit', value: 'contain' }
-  ]
-}
+/** Every visible layer can pulse on the beat. */
+const pulse: Control[] = [
+  {
+    type: 'slider',
+    key: 'pulse',
+    label: 'Pulse on beat',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    percent: true
+  },
+  {
+    type: 'segment',
+    key: 'every',
+    label: 'Pulse timing',
+    showIf: (l) => Number(l.props.pulse) > 0,
+    options: [
+      { label: 'Every beat', value: 1 },
+      { label: 'Half time', value: 2 },
+      { label: 'Every bar', value: 4 }
+    ]
+  }
+]
+
+const isFree = (l: Layer): boolean => l.props.fit === 'free'
+const isVideo = (l: Layer): boolean => String(l.props.assetId).length > 0 && l.props.isVideo === 1
 
 export const CONTROLS: Record<LayerKind, Control[]> = {
+  blank: [opacity, ...pulse],
+  media: [
+    {
+      type: 'segment',
+      key: 'fit',
+      label: 'Placement',
+      options: [
+        { label: 'Free', value: 'free' },
+        { label: 'Fill frame', value: 'cover' },
+        { label: 'Fit frame', value: 'contain' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'scale',
+      label: 'Size',
+      min: 0.05,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: isFree
+    },
+    ...pulse,
+    opacity,
+    blend,
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Video speed',
+      min: 0.25,
+      max: 2,
+      step: 0.05,
+      unit: '×',
+      showIf: isVideo
+    }
+  ],
   pulse: [
     {
       type: 'segment',
@@ -73,58 +118,142 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       min: 0.05,
       max: 1,
       step: 0.01,
-      percent: true
+      percent: true,
+      showIf: (l) => l.props.shape === 'ring'
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
-    {
-      type: 'slider',
-      key: 'strength',
-      label: 'Pulse strength',
-      min: 0,
-      max: 1,
-      step: 0.01,
-      percent: true
-    },
-    {
-      type: 'segment',
-      key: 'every',
-      label: 'Pulse on',
-      options: [
-        { label: 'Every beat', value: 1 },
-        { label: 'Half time', value: 2 },
-        { label: 'Every bar', value: 4 }
-      ]
-    },
+    ...pulse,
     { type: 'color', key: 'color', label: 'Color' },
     blend,
     opacity
   ],
   text: [
     { type: 'text', key: 'text', label: 'Text' },
-    { type: 'slider', key: 'size', label: 'Size', min: 0.02, max: 0.2, step: 0.001, percent: true },
-    { type: 'color', key: 'color', label: 'Color' },
-    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
-    { type: 'color', key: 'glowColor', label: 'Glow color' },
-    opacity
-  ],
-  dark: [
+    { type: 'font', key: 'font', label: 'Font' },
     {
       type: 'slider',
-      key: 'opacity',
-      label: 'Darkness',
-      min: 0,
-      max: 1,
+      key: 'size',
+      label: 'Size',
+      min: 0.02,
+      max: 0.25,
+      step: 0.001,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'spacing',
+      label: 'Letter spacing',
+      min: -0.05,
+      max: 0.5,
       step: 0.01,
       percent: true
     },
-    { type: 'color', key: 'color', label: 'Tint' }
-  ],
-  video: [
-    fit,
-    { type: 'slider', key: 'speed', label: 'Speed', min: 0.25, max: 2, step: 0.05, unit: '×' },
+    { type: 'color', key: 'color', label: 'Font color' },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'glowColor',
+      label: 'Glow color',
+      showIf: (l) => Number(l.props.glow) > 0
+    },
+    { type: 'slider', key: 'outline', label: 'Outline', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'outlineColor',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.outline) > 0
+    },
+    ...pulse,
     opacity
   ],
-  image: [fit, opacity]
+  shape: [
+    {
+      type: 'select',
+      key: 'shape',
+      label: 'Shape',
+      options: [
+        { label: 'Circle', value: 'circle' },
+        { label: 'Square', value: 'square' },
+        { label: 'Triangle', value: 'triangle' },
+        { label: '5-point star', value: 'star' },
+        { label: 'Diamond', value: 'diamond' },
+        { label: 'Hexagon', value: 'hexagon' },
+        { label: 'Octagon', value: 'octagon' },
+        { label: 'Heart', value: 'heart' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'fill',
+      label: 'Fill',
+      options: [
+        { label: 'Filled', value: 1 },
+        { label: 'Outline only', value: 0 }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'fillColor',
+      label: 'Fill color',
+      showIf: (l) => Number(l.props.fill) === 1
+    },
+    { type: 'slider', key: 'stroke', label: 'Outline', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'strokeColor',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.stroke) > 0
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'slider', key: 'w', label: 'Width', min: 0.02, max: 1.5, step: 0.01, percent: true },
+    { type: 'slider', key: 'h', label: 'Height', min: 0.02, max: 1.5, step: 0.01, percent: true },
+    { type: 'slider', key: 'rotation', label: 'Rotation', min: -180, max: 180, step: 1, unit: '°' },
+    ...pulse,
+    opacity,
+    blend
+  ],
+  dark: [
+    { type: 'slider', key: 'opacity', label: 'Opacity', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'color', key: 'color', label: 'Color' }
+  ],
+  overlay: [
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Camera viewfinder', value: 'viewfinder' },
+        { label: 'Film', value: 'film' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Viewfinder color',
+      showIf: (l) => l.props.style === 'viewfinder'
+    },
+    {
+      type: 'slider',
+      key: 'grain',
+      label: 'Grain',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style === 'film'
+    },
+    {
+      type: 'slider',
+      key: 'flicker',
+      label: 'Flicker & scratches',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style === 'film'
+    },
+    opacity
+  ]
 }
 
 export const SWATCHES = [
