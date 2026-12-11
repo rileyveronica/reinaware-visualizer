@@ -160,6 +160,19 @@
     ctx.restore()
   }
 
+  // ---- Outline / line thickness (top bar) ----
+  let thickness = $state(Number(localStorage.getItem('lineThickness')) || 0.25)
+
+  /** Sets the thickness for new outlines and lines, and for the selected one. */
+  function setThickness(v: number): void {
+    thickness = v
+    localStorage.setItem('lineThickness', String(v))
+    const l = selectedLayer()
+    if (l?.kind === 'shape' && (l.props.shape === 'line' || Number(l.props.fill) === 0)) {
+      l.props.stroke = v
+    }
+  }
+
   // ---- Preview speed ----
   // Lighter preview renders at half resolution. It only affects the preview, never the export.
   let light = $state(localStorage.getItem('lightPreview') === '1')
@@ -475,7 +488,7 @@
         makeLayer('shape', 'Line', {
           shape: 'line',
           fill: 0,
-          stroke: 0.25,
+          stroke: thickness,
           strokeColor: project.brushColor,
           glow: 0.8,
           x: p.x / size.width,
@@ -505,7 +518,7 @@
         makeLayer('shape', SHAPE_LABEL[project.shapeType] ?? 'Shape', {
           shape: project.shapeType,
           fill: project.shapeFilled ? 1 : 0,
-          stroke: project.shapeFilled ? 0 : 0.5,
+          stroke: project.shapeFilled ? 0 : thickness,
           fillColor: project.brushColor,
           strokeColor: project.brushColor,
           x: p.x / size.width,
@@ -708,6 +721,18 @@
         {/if}
       </span>
     {:else if project.tool === 'line'}
+      <label class="size" title="How thick outlines and lines are">
+        Thickness
+        <input
+          type="range"
+          min="0.03"
+          max="1"
+          step="0.01"
+          value={thickness}
+          oninput={(e) => setThickness(Number(e.currentTarget.value))}
+          style="--fill:{((thickness - 0.03) / 0.97) * 100}%"
+        />
+      </label>
       <div class="swatches">
         {#each SWATCHES.slice(0, 7) as s (s)}
           <button
@@ -746,6 +771,20 @@
           Outline
         </button>
       </div>
+      {#if !project.shapeFilled}
+        <label class="size" title="How thick outlines and lines are">
+          Thickness
+          <input
+            type="range"
+            min="0.03"
+            max="1"
+            step="0.01"
+            value={thickness}
+            oninput={(e) => setThickness(Number(e.currentTarget.value))}
+            style="--fill:{((thickness - 0.03) / 0.97) * 100}%"
+          />
+        </label>
+      {/if}
       <div class="swatches">
         {#each SWATCHES.slice(0, 7) as s (s)}
           <button
@@ -978,6 +1017,18 @@
   .shape-btn.on {
     border-color: var(--pink);
     background: rgba(255, 47, 166, 0.15);
+  }
+
+  /* Controls in the top bar keep their size; only the hint text trims itself. */
+  .options > :global(*) {
+    flex-shrink: 0;
+  }
+
+  .options > .note {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .seg {
