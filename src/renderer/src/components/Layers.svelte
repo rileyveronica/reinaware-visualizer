@@ -22,6 +22,8 @@
     if (!t.make) return
     addLayer(t.make())
     menuOpen = false
+    // Effects can be dragged and resized right away; empty layers keep the current tool (e.g. Brush).
+    if (t.id !== 'blank' && t.id !== 'opacity') project.tool = 'move'
     project.panel = 'Properties'
   }
 

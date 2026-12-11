@@ -531,7 +531,14 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
     return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
   }
   if (layer.kind === 'math') {
-    const r = (num(layer, 'size') * base) / 2
+    // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
+    const reach =
+      layer.props.layout === 'tunnel'
+        ? 1.5
+        : layer.props.curve === 'lissajous' || layer.props.curve === 'spiro'
+          ? 1.2
+          : 1.05
+    const r = (num(layer, 'size') * base * reach) / 2
     return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
   }
   if (layer.kind === 'shape') {

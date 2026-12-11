@@ -29,7 +29,8 @@
 
   const size = $derived(FORMATS[project.format])
   const selected = $derived(selectedLayer())
-  const empty = $derived(!project.audio && !project.layers.some((l) => l.kind === 'media'))
+  // The drop hint shows only on a truly empty project, so it never covers effects.
+  const empty = $derived(!project.audio && project.layers.every((l) => l.kind === 'blank'))
 
   const SHAPE_LABEL: Record<string, string> = {
     circle: 'Circle',
@@ -87,7 +88,7 @@
       ctx.restore()
     }
     const layer = selectedLayer()
-    if (!layer || project.playing || painting) return
+    if (!layer || painting) return
     const box = layerBox(layer, size.width, size.height)
     if (!box) return
     ctx.save()
@@ -171,7 +172,7 @@
     y: number
   }): { layer: Layer; box: Box; corner: number } | null {
     const layer = selectedLayer()
-    if (!layer || project.playing) return null
+    if (!layer) return null
     const box = layerBox(layer, size.width, size.height)
     if (!box) return null
     const reach = 10 * screenScale()
@@ -736,6 +737,7 @@
   }
 
   .hint {
+    pointer-events: none;
     position: absolute;
     left: 50%;
     top: 6%;
