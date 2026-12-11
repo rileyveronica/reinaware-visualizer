@@ -8,6 +8,9 @@ video come from you.
 - Layers like Photoshop: images, videos, text, shapes, lines, opacity layers; merge layers
 - Effects library with live thumbnails: beat pulses, math shapes (Desmos-style curves),
   heart particles, overlays
+- Neon tunnels: square, rectangle, triangle, hexagon, octagon, star, any polygon, with twist
+- Sacred geometry: Seed, Flower and Fruit of Life, Metatron's Cube, Vesica Piscis,
+  Merkaba, Torus, Sri Yantra, Tree of Life, Golden spiral
 - Filters for images and videos: Neon, B&W, Duotone, Glitch, VHS, Rainbow
 - Eraser with soft or hard edges; move, resize and rotate on the canvas
 - Song waveform, BPM and tap tempo; everything can pulse on the beat

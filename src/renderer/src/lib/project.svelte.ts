@@ -136,6 +136,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
   },
   math: {
     layout: 'ring',
+    twist: 0,
     curve: 'flower',
     copies: 7,
     petals: 3,

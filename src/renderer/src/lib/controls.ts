@@ -324,7 +324,19 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Spirograph', value: 'spiro' },
         { label: 'Lissajous', value: 'lissajous' },
         { label: 'Star polygon', value: 'star' },
-        { label: 'Heart curve', value: 'heart' }
+        { label: 'Heart curve', value: 'heart' },
+        { label: 'Polygon (square, hexagon…)', value: 'polygon' },
+        { label: 'Star outline', value: 'starburst' },
+        { label: 'Sacred: Seed of Life', value: 'seed' },
+        { label: 'Sacred: Flower of Life', value: 'flowerlife' },
+        { label: 'Sacred: Fruit of Life', value: 'fruit' },
+        { label: "Sacred: Metatron's Cube", value: 'metatron' },
+        { label: 'Sacred: Vesica Piscis', value: 'vesica' },
+        { label: 'Sacred: Merkaba', value: 'merkaba' },
+        { label: 'Sacred: Torus', value: 'torus' },
+        { label: 'Sacred: Sri Yantra', value: 'sriyantra' },
+        { label: 'Sacred: Tree of Life', value: 'treeoflife' },
+        { label: 'Sacred: Golden spiral', value: 'golden' }
       ]
     },
     {
@@ -352,14 +364,81 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     { type: 'slider', key: 'copies', label: 'Copies', min: 1, max: 24, step: 1 },
     {
       type: 'slider',
+      key: 'twist',
+      label: 'Twist',
+      min: -1,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.layout === 'tunnel'
+    },
+    {
+      type: 'slider',
       key: 'petals',
       label: 'Petals / lobes',
       min: 1,
       max: 12,
       step: 1,
-      showIf: (l) => l.props.curve !== 'flower' && l.props.curve !== 'heart'
+      showIf: (l) => ['rose', 'spiro', 'lissajous', 'star'].includes(String(l.props.curve))
     },
-    { type: 'slider', key: 'shape', label: 'Shape', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'petals',
+      label: 'Sides',
+      min: 3,
+      max: 12,
+      step: 1,
+      showIf: (l) => l.props.curve === 'polygon'
+    },
+    {
+      type: 'slider',
+      key: 'petals',
+      label: 'Points',
+      min: 3,
+      max: 12,
+      step: 1,
+      showIf: (l) => l.props.curve === 'starburst'
+    },
+    {
+      type: 'slider',
+      key: 'petals',
+      label: 'Circles',
+      min: 2,
+      max: 12,
+      step: 1,
+      showIf: (l) => l.props.curve === 'torus'
+    },
+    {
+      type: 'slider',
+      key: 'shape',
+      label: 'Shape',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) =>
+        ['flower', 'rose', 'spiro', 'lissajous', 'star'].includes(String(l.props.curve))
+    },
+    {
+      type: 'slider',
+      key: 'shape',
+      label: 'Stretch (wide ↔ tall)',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.curve === 'polygon'
+    },
+    {
+      type: 'slider',
+      key: 'shape',
+      label: 'Point depth',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.curve === 'starburst'
+    },
     { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 1.4, step: 0.01, percent: true },
     {
       type: 'slider',
