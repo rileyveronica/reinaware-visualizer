@@ -118,22 +118,23 @@
 
   function onKey(e: KeyboardEvent): void {
     if (!syncing) return
-    const keys: Record<string, () => void> = {
-      Space: tap,
-      Enter: tap,
-      ArrowDown: tap,
-      Backspace: undoTap,
-      KeyG: gap,
-      Escape: stopSync
-    }
-    const fn = keys[e.code]
-    if (!fn) return
+    // Only the TAP button times lines. Space still plays and pauses as usual.
+    // Delete/Backspace are ignored here so they can't remove the layer mid-sync.
+    if (e.code === 'Escape') stopSync()
+    else if (e.code !== 'Backspace' && e.code !== 'Delete') return
     e.preventDefault()
     e.stopImmediatePropagation()
-    if (!e.repeat) fn()
   }
 
-  // Capture phase, so Space taps instead of pausing the song.
+  /** Buttons in the sync panel give focus back, so Space never "clicks" them. */
+  function press(fn: () => void): (e: Event) => void {
+    return (e) => {
+      ;(e.currentTarget as HTMLElement).blur()
+      fn()
+    }
+  }
+
+  // Capture phase, so these keys are handled before the app's shortcuts.
   window.addEventListener('keydown', onKey, true)
   onDestroy(() => {
     window.removeEventListener('keydown', onKey, true)
@@ -221,14 +222,22 @@
     <p class="was">{prevText || ' '}</p>
     <p class="label">Tap when this line starts:</p>
     <p class="next">{nextText || 'Done!'}</p>
-    <button class="tap" onclick={tap}>TAP</button>
-    <p class="keys">
-      <b>Space</b> tap · <b>⌫</b> undo tap · <b>G</b> pause (line ends) · <b>Esc</b> stop
-    </p>
+    <!-- Taps on press (not release) for tighter timing, and never takes keyboard focus. -->
+    <button
+      class="tap"
+      tabindex="-1"
+      onpointerdown={(e) => {
+        e.preventDefault()
+        if (e.button === 0) tap()
+      }}
+    >
+      TAP
+    </button>
+    <p class="keys">Click <b>TAP</b> as each line starts. <b>Space</b> plays and pauses.</p>
     <div class="row">
-      <button class="btn" onclick={gap}>Pause here</button>
-      <button class="btn" onclick={undoTap}>Undo tap</button>
-      <button class="btn" onclick={stopSync}>Stop</button>
+      <button class="btn" onclick={press(gap)}>Pause here</button>
+      <button class="btn" onclick={press(undoTap)}>Undo tap</button>
+      <button class="btn" onclick={press(stopSync)}>Stop</button>
     </div>
   </div>
 {:else}
@@ -256,7 +265,7 @@
       {/if}
     </div>
     <p class="tip">
-      Plays the song: tap <b>Space</b> as each line starts. You can also drag the marks on the timeline.
+      Plays the song: click <b>TAP</b> as each line starts. You can also drag the marks on the timeline.
     </p>
   </div>
 
