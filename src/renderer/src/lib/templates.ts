@@ -37,6 +37,14 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('text', 'Text', { text: 'Your text here', y: 0.5, size: 0.08 })
   },
   {
+    id: 'lyrics',
+    group: 'Layers',
+    name: 'Lyrics',
+    description: 'Paste your lyrics, then tap along to time each line to the singing',
+    art: 'linear-gradient(90deg, #ff2fa6 0 45%, #ffffff55 45%) center 60% / 70% 6px no-repeat, linear-gradient(90deg, #ffffff33, #ffffff33) center 40% / 50% 4px no-repeat, #120f22',
+    make: () => makeLayer('lyrics', 'Lyrics')
+  },
+  {
     id: 'shape',
     group: 'Layers',
     name: 'Shape',

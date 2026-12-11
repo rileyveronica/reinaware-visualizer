@@ -464,6 +464,11 @@ export function togglePlay(): void {
   else play()
 }
 
+/** The song's exact position right now (more precise than the last drawn frame). */
+export function songTime(): number {
+  return project.audio && project.playing ? audio.currentTime : project.time
+}
+
 export function seek(t: number): void {
   project.time = Math.min(Math.max(0, t), project.duration)
   if (project.audio) audio.currentTime = project.time

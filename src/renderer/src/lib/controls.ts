@@ -198,6 +198,37 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity
   ],
+  lyrics: [
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Across', value: 'across' },
+        { label: 'Roll up', value: 'scroll' },
+        { label: 'Karaoke', value: 'karaoke' },
+        { label: 'One line', value: 'line' }
+      ]
+    },
+    { type: 'font', key: 'font', label: 'Font' },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.02, max: 0.2, step: 0.001, percent: true },
+    { type: 'color', key: 'color', label: 'Words color' },
+    {
+      type: 'color',
+      key: 'highlight',
+      label: 'Sung words color',
+      showIf: (l) => l.props.style !== 'line'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'glowColor',
+      label: 'Glow color',
+      showIf: (l) => Number(l.props.glow) > 0
+    },
+    ...pulse,
+    opacity
+  ],
   shape: [
     {
       type: 'select',

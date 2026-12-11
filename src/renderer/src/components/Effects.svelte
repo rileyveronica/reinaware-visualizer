@@ -8,7 +8,8 @@
   const groups = ['Layers', 'Hearts', 'Math shapes', 'Effects', 'Overlays'] as const
 
   // Blank and opacity layers look empty when rendered, so they keep their drawn art.
-  const usesArt = (t: Template): boolean => !t.make || t.id === 'blank' || t.id === 'opacity'
+  const usesArt = (t: Template): boolean =>
+    !t.make || t.id === 'blank' || t.id === 'opacity' || t.id === 'lyrics'
 
   function add(t: Template): void {
     if (!t.make) return

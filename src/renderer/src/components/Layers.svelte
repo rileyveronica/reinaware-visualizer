@@ -165,7 +165,7 @@
   >
     <span class="grip" title="Drag to reorder"><Icon path={ICONS.grip} size={14} /></span>
     <div class="thumb" style={thumbStyle(layer)}>
-      {#if layer.kind === 'text'}Aa{:else if layer.kind === 'overlay'}REC{/if}
+      {#if layer.kind === 'text'}Aa{:else if layer.kind === 'lyrics'}♫{:else if layer.kind === 'overlay'}REC{/if}
     </div>
     <div class="info">
       <input

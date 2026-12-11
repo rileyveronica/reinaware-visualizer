@@ -1,6 +1,35 @@
 <script lang="ts">
   import { formatTime, layerEnd, project, type Layer } from '../lib/project.svelte'
   import { seek } from '../lib/media'
+  import { linesOf, setLines } from '../lib/lyrics'
+
+  /** Each timed lyric line, as a mark on its layer's row that can be dragged. */
+  function lyricMarks(layer: Layer): { index: number; time: number; text: string }[] {
+    return linesOf(layer)
+      .map((l, index) => ({ index, time: l.time, text: l.text }))
+      .filter((m): m is { index: number; time: number; text: string } => m.time !== null)
+  }
+
+  let markDrag: { layer: Layer; index: number; x0: number; time0: number } | null = null
+
+  function startMarkDrag(e: PointerEvent, layer: Layer, index: number, time: number): void {
+    e.stopPropagation()
+    project.selectedId = layer.id
+    markDrag = { layer, index, x0: e.clientX, time0: time }
+  }
+
+  function dragMark(e: PointerEvent): void {
+    if (!markDrag) return
+    const { layer, index, x0, time0 } = markDrag
+    const all = linesOf(layer)
+    // Stay between the lines before and after, so the order never changes.
+    const prev = all.slice(0, index).findLast((l) => l.time !== null)?.time ?? 0
+    const next = all.slice(index + 1).find((l) => l.time !== null)?.time ?? project.duration
+    const t = time0 + (e.clientX - x0) / pxPerSec
+    all[index] = { ...all[index], time: Math.min(Math.max(prev + 0.05, t), next - 0.05) }
+    setLines(layer, all)
+    seek(all[index].time!)
+  }
 
   let width = $state(800)
   let beatCanvas: HTMLCanvasElement
@@ -27,7 +56,8 @@
     shape: 'rgba(255,210,63,.22)',
     overlay: 'rgba(61,255,139,.16)',
     math: 'rgba(63,240,255,.26)',
-    hearts: 'rgba(255,47,166,.3)'
+    hearts: 'rgba(255,47,166,.3)',
+    lyrics: 'rgba(255,255,255,.16)'
   }
 
   // Beat grid
@@ -98,6 +128,7 @@
 
   function onMove(e: PointerEvent): void {
     if (scrubbing) seek(timeAt(e.clientX))
+    dragMark(e)
     if (!clipDrag) return
     const d = (e.clientX - clipDrag.x0) / pxPerSec
     const { layer, start0, end0 } = clipDrag
@@ -116,6 +147,7 @@
   function onUp(): void {
     scrubbing = false
     clipDrag = null
+    markDrag = null
   }
 </script>
 
@@ -169,6 +201,18 @@
             onpointerdown={(e) => startClipDrag(e, layer, 'end')}
           ></i>
         </div>
+        {#if layer.kind === 'lyrics'}
+          {#each lyricMarks(layer) as m (m.index)}
+            <i
+              class="mark"
+              class:pause={!m.text}
+              style="left:{m.time * pxPerSec}px"
+              title="{m.text || '(pause)'} · drag to change when it starts"
+              role="presentation"
+              onpointerdown={(e) => startMarkDrag(e, layer, m.index, m.time)}
+            ></i>
+          {/each}
+        {/if}
       </div>
     {/each}
 
@@ -185,6 +229,32 @@
 </footer>
 
 <style>
+  .mark {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: var(--pink);
+    cursor: ew-resize;
+    z-index: 2;
+  }
+
+  .mark::after {
+    content: '';
+    position: absolute;
+    inset: 0 -4px;
+  }
+
+  .mark.pause {
+    background: var(--muted);
+  }
+
+  .mark:hover {
+    background: #fff;
+  }
+
   footer {
     grid-area: timeline;
     display: grid;

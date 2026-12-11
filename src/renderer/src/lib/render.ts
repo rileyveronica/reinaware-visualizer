@@ -14,6 +14,7 @@ import { cssFont } from './fonts'
 import { drawMathShape } from './mathshapes'
 import { drawHearts } from './hearts'
 import { applyFilter, filterOf } from './filters'
+import { drawLyrics, lyricsBox } from './lyrics'
 
 export interface Box {
   x: number
@@ -542,6 +543,7 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
       h: px * 1.4
     }
   }
+  if (layer.kind === 'lyrics') return lyricsBox(layer, w, h)
   if (layer.kind === 'hearts' && (layer.props.mode === 'burst' || layer.props.mode === 'orbit')) {
     const r = base * 0.3
     return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
@@ -689,6 +691,9 @@ export function drawLayer(
         break
       case 'hearts':
         drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'lyrics':
+        drawLyrics(ctx, layer, w, h, t)
         break
       case 'overlay':
         if (str(layer, 'style') === 'film') drawFilm(ctx, layer, w, h, t)

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
+  import LyricsEditor from './LyricsEditor.svelte'
   import { ICONS } from '../lib/icons'
   import { CONTROLS, SWATCHES } from '../lib/controls'
   import { FONTS } from '../lib/fonts'
@@ -144,6 +145,10 @@
         }}
       />
     </div>
+  {/if}
+
+  {#if layer.kind === 'lyrics'}
+    {#key layer.id}<LyricsEditor {layer} />{/key}
   {/if}
 
   {#if layer.kind === 'media' && !picking}
