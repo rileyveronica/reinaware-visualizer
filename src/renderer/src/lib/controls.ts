@@ -179,13 +179,15 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Diamond', value: 'diamond' },
         { label: 'Hexagon', value: 'hexagon' },
         { label: 'Octagon', value: 'octagon' },
-        { label: 'Heart', value: 'heart' }
+        { label: 'Heart', value: 'heart' },
+        { label: 'Line', value: 'line' }
       ]
     },
     {
       type: 'segment',
       key: 'fill',
       label: 'Fill',
+      showIf: (l) => l.props.shape !== 'line',
       options: [
         { label: 'Filled', value: 1 },
         { label: 'Outline only', value: 0 }
@@ -195,18 +197,43 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       type: 'color',
       key: 'fillColor',
       label: 'Fill color',
-      showIf: (l) => Number(l.props.fill) === 1
+      showIf: (l) => Number(l.props.fill) === 1 && l.props.shape !== 'line'
     },
-    { type: 'slider', key: 'stroke', label: 'Outline', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'stroke',
+      label: 'Outline / line thickness',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
     {
       type: 'color',
       key: 'strokeColor',
-      label: 'Outline color',
+      label: 'Outline / line color',
       showIf: (l) => Number(l.props.stroke) > 0
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
-    { type: 'slider', key: 'w', label: 'Width', min: 0.02, max: 1.5, step: 0.01, percent: true },
-    { type: 'slider', key: 'h', label: 'Height', min: 0.02, max: 1.5, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'w',
+      label: 'Width / length',
+      min: 0.02,
+      max: 1.5,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'h',
+      label: 'Height',
+      min: 0.02,
+      max: 1.5,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.shape !== 'line'
+    },
     { type: 'slider', key: 'rotation', label: 'Rotation', min: -180, max: 180, step: 1, unit: '°' },
     ...pulse,
     opacity,

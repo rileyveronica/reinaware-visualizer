@@ -9,8 +9,9 @@
   ]
 
   function pick(tool: Tool): void {
-    project.tool = tool
-    if (!TOOL_INFO[tool].ready) toast(`${TOOL_INFO[tool].label} is coming in a later version`)
+    // Tools that aren't ready yet only explain themselves; the current tool stays.
+    if (TOOL_INFO[tool].ready) project.tool = tool
+    else toast(`${TOOL_INFO[tool].label} is coming in a later version`)
   }
 </script>
 

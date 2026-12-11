@@ -31,8 +31,8 @@
     } else {
       const tool = TOOLS.find((t) => TOOL_INFO[t].key === e.key.toUpperCase())
       if (tool) {
-        project.tool = tool
-        if (!TOOL_INFO[tool].ready) toast(`${TOOL_INFO[tool].label} is coming in a later version`)
+        if (TOOL_INFO[tool].ready) project.tool = tool
+        else toast(`${TOOL_INFO[tool].label} is coming in a later version`)
       }
     }
   }

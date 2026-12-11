@@ -11,9 +11,9 @@ export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string;
     },
     select: { label: 'Select', key: 'M', ready: false, path: 'M4 4h16v16H4z' },
     brush: {
-      label: 'Brush: paint on empty layers, or paint back what you erased',
+      label: 'Brush',
       key: 'B',
-      ready: true,
+      ready: false,
       path: 'M18 3l3 3-10 10-3-3zM8 13c-3 0-4 2-4 4 0 1-1 2-2 2 3 2 8 1 8-3'
     },
     eraser: {
@@ -22,14 +22,24 @@ export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string;
       ready: true,
       path: 'M16 3l5 5-11 11H5l-3-3zM9 10l5 5'
     },
-    line: { label: 'Neon line', key: 'N', ready: false, path: 'M4 20 20 4' },
+    line: {
+      label: 'Line: drag to draw a neon line',
+      key: 'N',
+      ready: true,
+      path: 'M4 20 20 4'
+    },
     shape: {
       label: 'Shape: drag on the canvas to draw',
       key: 'U',
       ready: true,
       path: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z'
     },
-    text: { label: 'Text', key: 'T', ready: false, path: 'M5 5h14M12 5v14M9 19h6' },
+    text: {
+      label: 'Text: click on the canvas to add words',
+      key: 'T',
+      ready: true,
+      path: 'M5 5h14M12 5v14M9 19h6'
+    },
     neon: { label: 'Neon-ify', key: 'G', ready: false, path: 'M13 2 4 14h7l-1 8 9-12h-7z' },
     eyedropper: {
       label: 'Eyedropper',

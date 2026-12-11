@@ -236,6 +236,10 @@ export function shapePath(
     case 'octagon':
       polygon(ctx, 8, rx, ry, Math.PI / 8)
       break
+    case 'line':
+      ctx.moveTo(-rx, 0)
+      ctx.lineTo(rx, 0)
+      break
     case 'heart': {
       const top = -ry * 0.45
       ctx.moveTo(0, ry)
@@ -289,6 +293,7 @@ function drawShape(
     ctx.shadowBlur = base * 0.05 * glow
     ctx.lineWidth = stroke * base * 0.03
     ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
     ctx.stroke()
   }
 }
@@ -540,6 +545,17 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
           : 1.05
     const r = (num(layer, 'size') * base * reach) / 2
     return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
+  }
+  if (layer.kind === 'shape' && str(layer, 'shape') === 'line') {
+    // A rotated line: box around both ends, padded so short or flat lines are easy to grab.
+    const half = (num(layer, 'w') * w) / 2
+    const a = (num(layer, 'rotation') * Math.PI) / 180
+    const pad = base * 0.02 + num(layer, 'stroke') * base * 0.015
+    const dx = Math.abs(Math.cos(a) * half) + pad
+    const dy = Math.abs(Math.sin(a) * half) + pad
+    const cx = num(layer, 'x') * w
+    const cy = num(layer, 'y') * h
+    return { x: cx - dx, y: cy - dy, w: dx * 2, h: dy * 2 }
   }
   if (layer.kind === 'shape') {
     const bw = num(layer, 'w') * w

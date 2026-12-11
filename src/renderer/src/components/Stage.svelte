@@ -231,6 +231,7 @@
       }
     | { mode: 'paint'; layer: Layer }
     | { mode: 'shape'; layer: Layer; sx: number; sy: number }
+    | { mode: 'line'; layer: Layer; sx: number; sy: number }
   let drag: Drag | null = null
   let lastPoint = { x: 0, y: 0 }
 
@@ -324,6 +325,35 @@
       lastPoint = p
       drag = { mode: 'paint', layer }
       strokeOn(layer, p, p)
+    } else if (tool === 'line') {
+      const added = addLayer(
+        makeLayer('shape', 'Line', {
+          shape: 'line',
+          fill: 0,
+          stroke: 0.25,
+          strokeColor: project.brushColor,
+          glow: 0.8,
+          x: p.x / size.width,
+          y: p.y / size.height,
+          w: 0.001,
+          h: 0.02,
+          rotation: 0
+        })
+      )
+      if (!added) return
+      drag = { mode: 'line', layer: selectedLayer()!, sx: p.x, sy: p.y }
+    } else if (tool === 'text') {
+      // Drop a text layer where clicked, then jump to its text box so typing replaces it.
+      if (!addLayer(makeLayer('text', 'Text', { x: p.x / size.width, y: p.y / size.height })))
+        return
+      project.panel = 'Properties'
+      project.tool = 'move'
+      setTimeout(() => {
+        const input = document.querySelector<HTMLInputElement>('.prop input.text')
+        input?.focus()
+        input?.select()
+      }, 60)
+      return
     } else if (tool === 'shape') {
       const added = addLayer(
         makeLayer('shape', SHAPE_LABEL[project.shapeType] ?? 'Shape', {
@@ -366,6 +396,20 @@
     } else if (drag.mode === 'paint') {
       strokeOn(drag.layer, lastPoint, p)
       lastPoint = p
+    } else if (drag.mode === 'line') {
+      let dx = p.x - drag.sx
+      let dy = p.y - drag.sy
+      if (e.shiftKey) {
+        // Snap to 45° steps.
+        const len = Math.hypot(dx, dy)
+        const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4)
+        dx = Math.cos(a) * len
+        dy = Math.sin(a) * len
+      }
+      drag.layer.props.w = Math.hypot(dx, dy) / size.width
+      drag.layer.props.rotation = (Math.atan2(dy, dx) * 180) / Math.PI
+      drag.layer.props.x = (drag.sx + dx / 2) / size.width
+      drag.layer.props.y = (drag.sy + dy / 2) / size.height
     } else {
       let w = Math.abs(p.x - drag.sx)
       let h = Math.abs(p.y - drag.sy)
@@ -380,6 +424,11 @@
   }
 
   function onPointerUp(): void {
+    if (drag?.mode === 'line' && Number(drag.layer.props.w) * size.width < 10) {
+      // A click without dragging places a default-length horizontal line.
+      drag.layer.props.w = 0.25
+      drag.layer.props.rotation = 0
+    }
     if (drag?.mode === 'shape') {
       // A click without dragging places a default-size shape.
       const l = drag.layer
@@ -487,6 +536,21 @@
           Painting back erased parts of <b>{selected.name}</b>
         {/if}
       </span>
+    {:else if project.tool === 'line'}
+      <div class="swatches">
+        {#each SWATCHES.slice(0, 7) as s (s)}
+          <button
+            class="sw"
+            class:on={project.brushColor === s}
+            style="background:{s}"
+            aria-label="Line color {s}"
+            onclick={() => (project.brushColor = s)}
+          ></button>
+        {/each}
+      </div>
+      <span class="note">Drag on the canvas to draw a line · hold Shift for straight angles</span>
+    {:else if project.tool === 'text'}
+      <span class="note">Click on the canvas where you want the words, then type them</span>
     {:else if project.tool === 'shape'}
       <div class="shapes">
         {#each SHAPES as s (s)}

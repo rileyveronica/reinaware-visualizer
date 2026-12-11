@@ -55,7 +55,7 @@
     <div class="picker">
       <p>
         {#if layer.kind === 'blank'}
-          <b>Put an image or video on this layer</b>, or pick the Brush tool to paint on it.
+          <b>Put an image or video on this layer.</b>
         {:else}
           <b>Choose a different image or video</b>
         {/if}
