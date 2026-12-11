@@ -78,7 +78,9 @@
           <span class="tag">
             {asset.kind === 'video' ? `▶ ${formatTime(asset.duration, false)}` : 'Image'}
           </span>
-          {#if asset.kind === 'video' && isLarge(asset)}
+          {#if asset.missing}
+            <span class="tag big" title="This file was moved or deleted">Missing file</span>
+          {:else if asset.kind === 'video' && isLarge(asset)}
             <span class="tag big" title="Larger than 1080p: uses 2 video slots">4K · 2 slots</span>
           {/if}
         </button>

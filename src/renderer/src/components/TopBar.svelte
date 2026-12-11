@@ -3,6 +3,7 @@
   import { ICONS } from '../lib/icons'
   import { FORMATS, project, toast, type Format } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
+  import { doc, openProject, save } from '../lib/projectfile.svelte'
 
   let fileInput: HTMLInputElement
   let fullscreen = $state(false)
@@ -14,6 +15,7 @@
 <header>
   <div class="logo">REINAWARE <b>VISUALIZER</b></div>
   <input class="name" bind:value={project.name} aria-label="Project name" spellcheck="false" />
+  {#if doc.dirty}<span class="dot" title="Unsaved changes">●</span>{/if}
   <span class="meta">
     {FORMATS[project.format].width}×{FORMATS[project.format].height}
   </span>
@@ -32,6 +34,8 @@
 
   <div class="spacer"></div>
 
+  <button class="btn" title="Open a project (⌘O)" onclick={() => void openProject()}>Open</button>
+  <button class="btn" title="Save the project (⌘S)" onclick={() => void save()}>Save</button>
   <button class="btn" onclick={() => fileInput.click()}>
     <Icon path={ICONS.import} /> Import
   </button>
@@ -65,6 +69,12 @@
 </header>
 
 <style>
+  .dot {
+    color: var(--pink);
+    font-size: 10px;
+    margin-left: -6px;
+  }
+
   header {
     grid-area: top;
     display: flex;

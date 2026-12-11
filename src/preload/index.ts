@@ -8,7 +8,31 @@ const api = {
     ipcRenderer.on('fullscreen-changed', (_event, value: boolean) => callback(value))
   },
   /** Real path of a dropped or picked file, needed later for ffmpeg export. */
-  getPathForFile: (file: File): string => webUtils.getPathForFile(file)
+  getPathForFile: (file: File): string => webUtils.getPathForFile(file),
+
+  // ---- Project files ----
+  /** File menu and window events: new, open, save, save-as, close. */
+  onMenu: (callback: (action: string) => void): void => {
+    ipcRenderer.on('menu', (_event, action: string) => callback(action))
+  },
+  saveDialog: (suggested: string): Promise<string | null> =>
+    ipcRenderer.invoke('project:save-dialog', suggested),
+  openDialog: (): Promise<string | null> => ipcRenderer.invoke('project:open-dialog'),
+  writeProject: (path: string, text: string): Promise<void> =>
+    ipcRenderer.invoke('project:write', path, text),
+  readProject: (path: string): Promise<string> => ipcRenderer.invoke('project:read', path),
+  askSave: (name: string): Promise<'save' | 'discard' | 'cancel'> =>
+    ipcRenderer.invoke('project:ask-save', name),
+  setDirty: (dirty: boolean): void => ipcRenderer.send('project:dirty', dirty),
+  closeNow: (): void => ipcRenderer.send('window:close-now'),
+  mediaExists: (path: string): Promise<boolean> => ipcRenderer.invoke('media:exists', path),
+  findNear: (projectPath: string, oldPath: string): Promise<string | null> =>
+    ipcRenderer.invoke('media:find-near', projectPath, oldPath),
+  locateMedia: (name: string, oldPath: string): Promise<string | null> =>
+    ipcRenderer.invoke('media:locate', name, oldPath),
+  writeRecovery: (text: string): Promise<void> => ipcRenderer.invoke('recovery:write', text),
+  readRecovery: (): Promise<string | null> => ipcRenderer.invoke('recovery:read'),
+  clearRecovery: (): Promise<void> => ipcRenderer.invoke('recovery:clear')
 }
 
 export type Api = typeof api

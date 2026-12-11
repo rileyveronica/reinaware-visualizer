@@ -28,6 +28,8 @@ export interface Asset {
   width: number
   height: number
   duration: number
+  /** Saved in a project, but the file couldn't be found when it was opened. */
+  missing?: boolean
 }
 
 export interface AudioTrack {
@@ -61,6 +63,14 @@ export type Tool = (typeof TOOLS)[number]
 let nextId = 1
 export function newId(prefix = 'layer'): string {
   return `${prefix}-${nextId++}`
+}
+
+/** After opening a project, make sure new ids never repeat ones already in it. */
+export function reserveIds(ids: string[]): void {
+  for (const id of ids) {
+    const n = Number(/-(\d+)$/.exec(id)?.[1])
+    if (n >= nextId) nextId = n + 1
+  }
 }
 
 /** Pulse-on-beat settings shared by every visible layer kind. */

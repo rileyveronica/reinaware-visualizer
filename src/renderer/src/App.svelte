@@ -8,8 +8,42 @@
   import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
   import { preloadFonts } from './lib/fonts'
+  import { onMount, untrack } from 'svelte'
+  import {
+    discardRecovery,
+    doc,
+    findRecovery,
+    fingerprint,
+    handleMenu,
+    noteChange,
+    restoreRecovery,
+    startTracking
+  } from './lib/projectfile.svelte'
 
   void preloadFonts()
+
+  // ---- Project file: unsaved changes, menu, recovery ----
+  let recovery = $state<{ name: string; savedAt: string } | null>(null)
+
+  onMount(() => {
+    startTracking()
+    window.api.onMenu((action) => void handleMenu(action))
+    void findRecovery().then((r) => (recovery = r))
+  })
+
+  // Any change to the project re-runs this and updates the unsaved-changes state.
+  $effect(() => {
+    fingerprint()
+    untrack(noteChange)
+  })
+
+  $effect(() => {
+    document.title = `${project.name}${doc.dirty ? ' •' : ''} · ReinaWare Visualizer`
+  })
+
+  function when(iso: string): string {
+    return new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  }
 
   let dragging = $state(false)
 
@@ -82,6 +116,34 @@
   {#if project.toast}
     <div class="toast">{project.toast}</div>
   {/if}
+  {#if recovery}
+    <div class="recovery" role="alertdialog" aria-label="Restore unsaved work">
+      <div>
+        <strong>Restore unsaved work?</strong>
+        <span>
+          “{recovery.name}” from {when(recovery.savedAt)} wasn't saved before the app closed.
+        </span>
+      </div>
+      <button
+        class="btn primary"
+        onclick={() => {
+          recovery = null
+          void restoreRecovery()
+        }}
+      >
+        Restore
+      </button>
+      <button
+        class="btn"
+        onclick={() => {
+          recovery = null
+          discardRecovery()
+        }}
+      >
+        Discard
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -109,6 +171,35 @@
     color: var(--cyan);
     pointer-events: none;
     z-index: 20;
+  }
+
+  .recovery {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    background: var(--panel-3);
+    border: 1px solid var(--cyan);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    z-index: 40;
+    font-size: 13px;
+  }
+
+  .recovery div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-right: 8px;
+  }
+
+  .recovery span {
+    color: var(--muted);
+    font-size: 12px;
   }
 
   .toast {

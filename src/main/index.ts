@@ -2,6 +2,9 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { guardClose, registerMediaScheme, setUpFiles } from './files'
+
+registerMediaScheme()
 
 function createWindow(): void {
   // Create the browser window.
@@ -20,6 +23,8 @@ function createWindow(): void {
       sandbox: false
     }
   })
+
+  guardClose(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -55,6 +60,8 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
+
+  setUpFiles()
 
   ipcMain.on('toggle-fullscreen', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)

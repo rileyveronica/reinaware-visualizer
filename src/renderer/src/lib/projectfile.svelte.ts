@@ -1,0 +1,361 @@
+// Saving and opening projects (.reinaware files), unsaved-change tracking, and auto-recovery.
+//
+// A project file is JSON. It stores the layers, settings, erased areas and paint, and
+// *links* to media files on disk (videos aren't copied, so files stay small). Images
+// that only exist inside the app, like merged layers, are stored in the file itself.
+import {
+  FORMATS,
+  makeLayer,
+  project,
+  reserveIds,
+  toast,
+  type Asset,
+  type Format,
+  type Layer
+} from './project.svelte'
+import {
+  forgetAllMedia,
+  imageAsDataUrl,
+  loadAssetFromPath,
+  loadEmbeddedImage,
+  sourcePaths,
+  useAsSong
+} from './media'
+import { exportSheets, importSheets } from './masks'
+import { clearMulti } from './selection.svelte'
+
+const VERSION = 1
+
+interface SavedAsset {
+  id: string
+  kind: Asset['kind']
+  name: string
+  /** Where the file is on disk; empty for images stored in the project itself. */
+  path: string
+  /** PNG data URL, for images that don't exist on disk (merged layers). */
+  data?: string
+  thumb: string
+  width: number
+  height: number
+  duration: number
+}
+
+interface ProjectFile {
+  app: 'ReinaWare Visualizer'
+  version: number
+  savedAt: string
+  name: string
+  format: Format
+  bpm: number
+  firstBeat: number
+  songId: string | null
+  layers: Layer[]
+  assets: SavedAsset[]
+  masks: Record<string, string>
+  paints: Record<string, string>
+  /** Recovery copies only: the project file this work belongs to, if it had been saved. */
+  projectPath?: string
+}
+
+/** The open project file and whether it has unsaved changes. */
+export const doc = $state({
+  path: '',
+  dirty: false,
+  /** Set while opening a file, so loading doesn't count as a change. */
+  busy: false
+})
+
+// ---- Writing --------------------------------------------------------------------------
+
+function serialize(): ProjectFile {
+  const sheets = exportSheets()
+  const assets: SavedAsset[] = project.assets.map((a) => {
+    const path = sourcePaths.get(a.id) ?? ''
+    const saved: SavedAsset = {
+      id: a.id,
+      kind: a.kind,
+      name: a.name,
+      path,
+      thumb: a.thumb,
+      width: a.width,
+      height: a.height,
+      duration: a.duration
+    }
+    if (!path && a.kind === 'image') saved.data = imageAsDataUrl(a.id) ?? undefined
+    return saved
+  })
+  return {
+    app: 'ReinaWare Visualizer',
+    version: VERSION,
+    savedAt: new Date().toISOString(),
+    name: project.name,
+    format: project.format,
+    bpm: project.bpm,
+    firstBeat: project.firstBeat,
+    songId: project.audio?.assetId ?? null,
+    layers: $state.snapshot(project.layers) as Layer[],
+    assets,
+    masks: sheets.masks,
+    paints: sheets.paints
+  }
+}
+
+/** Everything that counts as "the project", for spotting unsaved changes (cheap to compute). */
+export function fingerprint(): string {
+  return JSON.stringify([
+    project.name,
+    project.format,
+    project.bpm,
+    project.firstBeat,
+    project.audio?.assetId ?? null,
+    project.layers,
+    project.assets.map((a) => a.id),
+    project.maskVersion
+  ])
+}
+
+let savedFingerprint = ''
+
+function markSaved(): void {
+  savedFingerprint = fingerprint()
+  doc.dirty = false
+  window.api.setDirty(false)
+}
+
+/** Called by the app whenever the project changes. */
+export function noteChange(): void {
+  if (doc.busy) return
+  const dirty = fingerprint() !== savedFingerprint
+  if (dirty !== doc.dirty) {
+    doc.dirty = dirty
+    window.api.setDirty(dirty)
+  }
+  if (dirty) scheduleRecovery()
+}
+
+/** Save to the current file, or ask where if it hasn't been saved yet. Returns false if cancelled. */
+export async function save(): Promise<boolean> {
+  if (!doc.path) return saveAs()
+  try {
+    await window.api.writeProject(doc.path, JSON.stringify(serialize()))
+  } catch (err) {
+    toast(`Couldn't save: ${(err as Error).message}`)
+    return false
+  }
+  markSaved()
+  void window.api.clearRecovery()
+  toast(`Saved ${fileName(doc.path)}`)
+  return true
+}
+
+export async function saveAs(): Promise<boolean> {
+  const path = await window.api.saveDialog(project.name)
+  if (!path) return false
+  doc.path = path
+  return save()
+}
+
+function fileName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path
+}
+
+// ---- Reading --------------------------------------------------------------------------
+
+/** Ask to save unsaved changes first. Returns false if the user cancelled. */
+async function okToLeave(): Promise<boolean> {
+  if (!doc.dirty) return true
+  const answer = await window.api.askSave(project.name)
+  if (answer === 'cancel') return false
+  if (answer === 'save') return save()
+  return true
+}
+
+function resetTo(layers: Layer[]): void {
+  clearMulti()
+  forgetAllMedia()
+  project.playing = false
+  project.time = 0
+  project.layers = layers
+  project.selectedId = layers[0]?.id ?? null
+}
+
+export async function newProject(): Promise<void> {
+  if (!(await okToLeave())) return
+  doc.busy = true
+  resetTo([makeLayer('blank', 'Layer 1')])
+  await importSheets({})
+  project.name = 'Untitled visualizer'
+  project.format = '16:9'
+  project.bpm = 120
+  project.firstBeat = 0
+  doc.path = ''
+  doc.busy = false
+  markSaved()
+  void window.api.clearRecovery()
+}
+
+export async function openProject(): Promise<void> {
+  if (!(await okToLeave())) return
+  const path = await window.api.openDialog()
+  if (path) await openPath(path)
+}
+
+/** Open a project file by its path (no questions asked). */
+export async function openPath(path: string): Promise<void> {
+  let data: ProjectFile
+  try {
+    data = JSON.parse(await window.api.readProject(path))
+  } catch {
+    toast("That file couldn't be read as a ReinaWare project")
+    return
+  }
+  await load(data, path)
+  markSaved()
+  void window.api.clearRecovery()
+}
+
+/** Find a moved media file: next to the project first, then ask the user. */
+async function findFile(asset: SavedAsset, projectPath: string): Promise<string | null> {
+  if (await window.api.mediaExists(asset.path)) return asset.path
+  if (projectPath) {
+    const near = await window.api.findNear(projectPath, asset.path)
+    if (near) return near
+  }
+  return window.api.locateMedia(asset.name, asset.path)
+}
+
+async function load(data: ProjectFile, path: string): Promise<void> {
+  if (data.app !== 'ReinaWare Visualizer' || !Array.isArray(data.layers)) {
+    toast("That file isn't a ReinaWare project")
+    return
+  }
+  if (data.version > VERSION) {
+    toast('This project was saved by a newer version of the app. Some things may not load.')
+  }
+  doc.busy = true
+  try {
+    resetTo([])
+    project.name = data.name
+    project.format = data.format in FORMATS ? data.format : '16:9'
+    project.bpm = data.bpm || 120
+    project.firstBeat = data.firstBeat || 0
+
+    const missing: string[] = []
+    for (const saved of data.assets ?? []) {
+      let asset: Asset | null = null
+      try {
+        if (saved.data) asset = await loadEmbeddedImage(saved.id, saved.name, saved.data)
+        else if (saved.path) {
+          const found = await findFile(saved, path)
+          if (found) asset = await loadAssetFromPath(saved.id, saved.kind, found)
+        }
+      } catch {
+        asset = null
+      }
+      if (!asset) {
+        // Keep it listed (with its thumbnail and path) so it can be found or replaced later.
+        missing.push(saved.name)
+        sourcePaths.set(saved.id, saved.path)
+        asset = { ...saved, url: '', missing: true }
+      }
+      project.assets.push(asset)
+    }
+
+    project.layers = data.layers
+    reserveIds([...data.layers.map((l) => l.id), ...project.assets.map((a) => a.id)])
+    project.selectedId = null
+    await importSheets(data)
+
+    const song = project.assets.find((a) => a.id === data.songId && !a.missing)
+    if (song) await useAsSong(song)
+    // useAsSong names the project after the song; keep the saved name instead.
+    project.name = data.name
+
+    doc.path = path
+    toast(
+      missing.length
+        ? `Opened, but these files are missing: ${missing.join(', ')}`
+        : `Opened ${fileName(path) || project.name}`
+    )
+  } finally {
+    doc.busy = false
+  }
+}
+
+// ---- Auto-recovery -------------------------------------------------------------------
+// While there are unsaved changes, a copy is written to the app's own folder every few
+// seconds. If the app closes unexpectedly, the next launch offers to bring it back.
+
+let recoveryTimer: ReturnType<typeof setTimeout> | undefined
+
+function scheduleRecovery(): void {
+  clearTimeout(recoveryTimer)
+  recoveryTimer = setTimeout(() => {
+    if (!doc.dirty) return
+    const data = serialize()
+    data.projectPath = doc.path
+    void window.api.writeRecovery(JSON.stringify(data))
+  }, 3000)
+}
+
+/** A recovery copy from last time, if there is one worth offering. */
+export async function findRecovery(): Promise<{ name: string; savedAt: string } | null> {
+  const text = await window.api.readRecovery()
+  if (!text) return null
+  try {
+    const data = JSON.parse(text) as ProjectFile
+    return { name: data.name, savedAt: data.savedAt }
+  } catch {
+    return null
+  }
+}
+
+export async function restoreRecovery(): Promise<void> {
+  const text = await window.api.readRecovery()
+  if (!text) return
+  const data = JSON.parse(text) as ProjectFile
+  await load(data, data.projectPath ?? '')
+  doc.path = data.projectPath ?? ''
+  // Restored work hasn't been saved to its project file yet.
+  savedFingerprint = ''
+  noteChange()
+}
+
+export function discardRecovery(): void {
+  void window.api.clearRecovery()
+}
+
+/** The starting state counts as saved, so a fresh window isn't "unsaved". */
+export function startTracking(): void {
+  markSaved()
+}
+
+/** Menu and window actions from the main process. */
+export async function handleMenu(action: string): Promise<void> {
+  if (action === 'new') await newProject()
+  else if (action === 'open') await openProject()
+  else if (action === 'save') await save()
+  else if (action === 'save-as') await saveAs()
+  else if (action === 'close') {
+    if (await okToLeave()) {
+      void window.api.clearRecovery()
+      window.api.closeNow()
+    }
+  }
+}
+
+// Test builds only (VITE_TEST_HOOKS=1): lets automated tests save and open without the
+// native file dialogs. Normal builds leave this out entirely.
+if (import.meta.env.VITE_TEST_HOOKS === '1') {
+  Object.assign(window, {
+    __rw: {
+      doc,
+      saveTo: async (path: string) => {
+        doc.path = path
+        return save()
+      },
+      openPath,
+      newProject
+    }
+  })
+}
