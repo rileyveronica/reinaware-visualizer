@@ -7,7 +7,7 @@ export interface Template {
   description: string
   /** CSS background for the preview tile. */
   art: string
-  group: 'Layers' | 'Math shapes' | 'Effects' | 'Overlays'
+  group: 'Layers' | 'Hearts' | 'Math shapes' | 'Effects' | 'Overlays'
   make?: () => Layer
 }
 
@@ -119,11 +119,11 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
-    id: 'math-hearts',
-    group: 'Math shapes',
+    id: 'hearts-ring',
+    group: 'Hearts',
     name: 'Heart ring',
-    description: 'A ring of neon heart curves',
-    art: 'radial-gradient(circle at 35% 40%, #ff2fa6 0 18%, transparent 19%), radial-gradient(circle at 65% 40%, #ff2fa6 0 18%, transparent 19%), #0a0814',
+    description: 'A spinning ring of neon heart curves',
+    art: 'radial-gradient(circle at 38% 42%, #ff2fa6 0 16%, transparent 17%), radial-gradient(circle at 62% 42%, #ff2fa6 0 16%, transparent 17%), conic-gradient(from 135deg at 50% 70%, #ff2fa6 0 25%, transparent 25%), #0a0814',
     make: () =>
       makeLayer('math', 'Heart ring', {
         curve: 'heart',
@@ -132,6 +132,167 @@ export const TEMPLATES: Template[] = [
         color: '#ff2fa6',
         color2: '#9b5cff',
         motion: 'spin'
+      })
+  },
+  {
+    id: 'hearts-tunnel',
+    group: 'Hearts',
+    name: 'Heart tunnel',
+    description: 'Fly through endless neon hearts',
+    art: 'repeating-radial-gradient(circle at 50% 50%, #ff2fa6 0 2px, transparent 2px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Heart tunnel', {
+        layout: 'tunnel',
+        curve: 'heart',
+        copies: 14,
+        size: 1,
+        motion: 'static',
+        colors: 'rainbow',
+        glow: 0.8
+      })
+  },
+  {
+    id: 'hearts-nested',
+    group: 'Hearts',
+    name: 'Nested hearts',
+    description: 'Hearts inside hearts, breathing with the beat',
+    art: 'repeating-radial-gradient(circle at 50% 50%, #ff6ec7 0 2px, transparent 2px 7px), #1a0716',
+    make: () =>
+      makeLayer('math', 'Nested hearts', {
+        layout: 'nested',
+        curve: 'heart',
+        copies: 7,
+        motion: 'bloom',
+        colors: 'two',
+        color: '#ff2fa6',
+        color2: '#ff9a3c',
+        pulse: 0.5,
+        speed: 0.6
+      })
+  },
+  {
+    id: 'hearts-spiral',
+    group: 'Hearts',
+    name: 'Heart spiral',
+    description: 'A galaxy of hearts spinning out from the middle',
+    art: 'conic-gradient(from 0deg, #ff2fa6, transparent 30%, #9b5cff 50%, transparent 80%, #ff2fa6), #0a0814',
+    make: () =>
+      makeLayer('math', 'Heart spiral', {
+        layout: 'spiral',
+        curve: 'heart',
+        copies: 24,
+        size: 0.9,
+        motion: 'spin',
+        colors: 'rainbow',
+        speed: 0.7
+      })
+  },
+  {
+    id: 'hearts-draw',
+    group: 'Hearts',
+    name: 'Heart drawing',
+    description: 'One big heart that draws itself in neon',
+    art: 'radial-gradient(circle at 38% 42%, #3ff0ff 0 16%, transparent 17%), radial-gradient(circle at 62% 42%, #3ff0ff 0 16%, transparent 17%), conic-gradient(from 135deg at 50% 70%, #3ff0ff 0 25%, transparent 25%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Heart drawing', {
+        curve: 'heart',
+        copies: 1,
+        size: 0.75,
+        motion: 'draw',
+        colors: 'single',
+        color: '#ff2fa6',
+        thickness: 0.5,
+        glow: 1
+      })
+  },
+  {
+    id: 'hearts-beat',
+    group: 'Hearts',
+    name: 'Beating heart',
+    description: 'A big glowing heart that thumps on every beat',
+    art: 'radial-gradient(circle at 38% 42%, #e0218a 0 16%, transparent 17%), radial-gradient(circle at 62% 42%, #e0218a 0 16%, transparent 17%), conic-gradient(from 135deg at 50% 70%, #e0218a 0 25%, transparent 25%), #16040f',
+    make: () =>
+      makeLayer('shape', 'Beating heart', {
+        shape: 'heart',
+        w: 0.22,
+        h: 0.4,
+        fill: 1,
+        fillColor: '#e0218a',
+        stroke: 0.3,
+        strokeColor: '#ffc2e2',
+        glow: 0.8,
+        pulse: 0.8
+      })
+  },
+  {
+    id: 'hearts-float',
+    group: 'Hearts',
+    name: 'Floating hearts',
+    description: 'Pink hearts drifting up like balloons',
+    art: 'radial-gradient(circle at 25% 70%, #ff6ec7 0 6%, transparent 7%), radial-gradient(circle at 70% 40%, #ff2fa6 0 9%, transparent 10%), radial-gradient(circle at 45% 20%, #ffc2e2 0 5%, transparent 6%), #1a0716',
+    make: () => makeLayer('hearts', 'Floating hearts', { mode: 'float', style: 'glossy' })
+  },
+  {
+    id: 'hearts-rain',
+    group: 'Hearts',
+    name: 'Heart rain',
+    description: 'Lots of little hearts falling and tumbling',
+    art: 'radial-gradient(circle at 20% 20%, #ff2fa6 0 4%, transparent 5%), radial-gradient(circle at 60% 50%, #ff9bd2 0 4%, transparent 5%), radial-gradient(circle at 80% 15%, #c71585 0 4%, transparent 5%), radial-gradient(circle at 35% 80%, #ff6ec7 0 4%, transparent 5%), #0a0814',
+    make: () =>
+      makeLayer('hearts', 'Heart rain', { mode: 'rain', count: 70, size: 0.3, speed: 1.6 })
+  },
+  {
+    id: 'hearts-burst',
+    group: 'Hearts',
+    name: 'Heart burst',
+    description: 'A pop of hearts flying out on every beat',
+    art: 'repeating-conic-gradient(from 0deg at 50% 50%, #ff2fa6 0 4deg, transparent 4deg 30deg), #0a0814',
+    make: () =>
+      makeLayer('hearts', 'Heart burst', {
+        mode: 'burst',
+        count: 12,
+        size: 0.4,
+        style: 'neon',
+        colors: 'rainbow',
+        blend: 'screen',
+        glow: 0.8,
+        pulse: 0
+      })
+  },
+  {
+    id: 'hearts-orbit',
+    group: 'Hearts',
+    name: 'Orbiting hearts',
+    description: 'Rings of hearts circling the middle (put your art in the center)',
+    art: 'radial-gradient(circle at 50% 50%, transparent 30%, #ff2fa6 31% 33%, transparent 34% 50%, #9b5cff 51% 53%, transparent 54%), #0a0814',
+    make: () =>
+      makeLayer('hearts', 'Orbiting hearts', {
+        mode: 'orbit',
+        count: 24,
+        size: 0.35,
+        vary: 0.2,
+        style: 'neon',
+        colors: 'two',
+        color: '#ff2fa6',
+        color2: '#3ff0ff',
+        blend: 'screen',
+        glow: 0.8
+      })
+  },
+  {
+    id: 'hearts-confetti',
+    group: 'Hearts',
+    name: 'Heart confetti',
+    description: 'Rainbow heart confetti for the big drop',
+    art: 'radial-gradient(circle at 20% 30%, #ffd23f 0 4%, transparent 5%), radial-gradient(circle at 70% 25%, #3ff0ff 0 4%, transparent 5%), radial-gradient(circle at 45% 65%, #3dff8b 0 4%, transparent 5%), radial-gradient(circle at 80% 75%, #ff2fa6 0 4%, transparent 5%), #0a0814',
+    make: () =>
+      makeLayer('hearts', 'Heart confetti', {
+        mode: 'rain',
+        count: 120,
+        size: 0.22,
+        vary: 0.4,
+        speed: 2.4,
+        colors: 'rainbow'
       })
   },
   {

@@ -214,6 +214,17 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
   ],
   math: [
     {
+      type: 'segment',
+      key: 'layout',
+      label: 'Layout',
+      options: [
+        { label: 'Ring', value: 'ring' },
+        { label: 'Nested', value: 'nested' },
+        { label: 'Tunnel', value: 'tunnel' },
+        { label: 'Spiral', value: 'spiral' }
+      ]
+    },
+    {
       type: 'select',
       key: 'curve',
       label: 'Curve',
@@ -281,6 +292,78 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       ]
     },
     { type: 'color', key: 'color', label: 'Color', showIf: (l) => l.props.colors !== 'rainbow' },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Second color',
+      showIf: (l) => l.props.colors === 'two'
+    },
+    ...pulse,
+    opacity,
+    blend
+  ],
+  hearts: [
+    {
+      type: 'segment',
+      key: 'mode',
+      label: 'Movement',
+      options: [
+        { label: 'Float up', value: 'float' },
+        { label: 'Rain', value: 'rain' },
+        { label: 'Burst', value: 'burst' },
+        { label: 'Orbit', value: 'orbit' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Solid', value: 'solid' },
+        { label: 'Glossy', value: 'glossy' },
+        { label: 'Neon', value: 'neon' }
+      ]
+    },
+    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 120, step: 1 },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.1, max: 2, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'vary',
+      label: 'Size variety',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 4, step: 0.05, unit: '×' },
+    {
+      type: 'slider',
+      key: 'spread',
+      label: 'Orbit size',
+      min: 0.3,
+      max: 2.5,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.mode === 'orbit'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Pinks', value: 'pinks' },
+        { label: 'Rainbow', value: 'rainbow' },
+        { label: 'One', value: 'single' },
+        { label: 'Two', value: 'two' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Color',
+      showIf: (l) => l.props.colors === 'single' || l.props.colors === 'two'
+    },
     {
       type: 'color',
       key: 'color2',

@@ -130,10 +130,34 @@ export function drawMathShape(
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
 
+  const lay = String(layer.props.layout || 'ring')
+  const opacity = n(layer, 'opacity')
+
   for (let i = 0; i < copies; i++) {
     let scale = radius * pulse
+    let angle = spin + (i * spread) / copies
+    let offset = 0 // distance pushed out from the center, after rotating
+    ctx.globalAlpha = opacity
+    if (lay === 'nested') {
+      // Copies inside each other, smallest in the middle.
+      scale *= (i + 1) / copies
+      angle = spin * (i % 2 === 0 ? 1 : -1)
+    } else if (lay === 'tunnel') {
+      // Copies grow out from the center forever, like flying through them.
+      const f = (i / copies + T * 0.12) % 1
+      scale *= 1.5 * f ** 1.6
+      angle = spin
+      ctx.globalAlpha = opacity * Math.min(1, f * 5) * Math.min(1, (1 - f) * 6)
+    } else if (lay === 'spiral') {
+      const f = (i + 1) / copies
+      angle = spin + i * 0.62
+      offset = radius * pulse * (0.12 + 0.88 * f)
+      scale *= 0.2 * (0.35 + 0.65 * f)
+    } else if (type === 'heart' && copies > 1) {
+      scale *= 0.45
+      offset = radius * pulse * 0.55
+    }
     if (motion === 'bloom') scale *= 0.55 + 0.45 * Math.sin(T * 1.2 - (i / copies) * Math.PI * 2)
-    if (type === 'heart' && copies > 1) scale *= 0.45
 
     // Draw-on: each copy traces itself in, one after another, then the cycle repeats.
     let visible = pts.length
@@ -144,11 +168,10 @@ export function drawMathShape(
       if (visible < 2) continue
     }
 
-    const angle = spin + (i * spread) / copies + (type === 'heart' && copies > 1 ? 0 : 0)
     const color = colorFor(layer, i, copies, T)
     ctx.save()
     ctx.rotate(angle)
-    if (type === 'heart' && copies > 1) ctx.translate(0, -radius * pulse * 0.55)
+    if (offset) ctx.translate(0, -offset)
     ctx.beginPath()
     let penDown = false
     for (let j = 0; j < visible; j++) {

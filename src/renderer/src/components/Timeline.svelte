@@ -26,7 +26,8 @@
     text: 'rgba(255,255,255,.14)',
     shape: 'rgba(255,210,63,.22)',
     overlay: 'rgba(61,255,139,.16)',
-    math: 'rgba(63,240,255,.26)'
+    math: 'rgba(63,240,255,.26)',
+    hearts: 'rgba(255,47,166,.3)'
   }
 
   // Beat grid

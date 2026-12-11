@@ -12,6 +12,7 @@ import { mediaElements } from './media'
 import { masks, paints } from './masks'
 import { cssFont } from './fonts'
 import { drawMathShape } from './mathshapes'
+import { drawHearts } from './hearts'
 
 export interface Box {
   x: number
@@ -525,6 +526,10 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
       h: px * 1.4
     }
   }
+  if (layer.kind === 'hearts' && (layer.props.mode === 'burst' || layer.props.mode === 'orbit')) {
+    const r = base * 0.3
+    return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
+  }
   if (layer.kind === 'math') {
     const r = (num(layer, 'size') * base) / 2
     return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
@@ -616,6 +621,9 @@ function drawLayer(
         break
       case 'math':
         drawMathShape(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'hearts':
+        drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'overlay':
         if (str(layer, 'style') === 'film') drawFilm(ctx, layer, w, h, t)
