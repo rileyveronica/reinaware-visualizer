@@ -548,7 +548,10 @@
           ></button>
         {/each}
       </div>
-      <span class="note">Drag on the canvas to draw a line · hold Shift for straight angles</span>
+      <span class="note">
+        Drag on the canvas to draw a line · hold Shift for straight angles · press Delete to remove
+        the selected line
+      </span>
     {:else if project.tool === 'text'}
       <span class="note">Click on the canvas where you want the words, then type them</span>
     {:else if project.tool === 'shape'}
@@ -583,7 +586,10 @@
           ></button>
         {/each}
       </div>
-      <span class="note">Drag on the canvas to draw · hold Shift for equal sides</span>
+      <span class="note">
+        Drag on the canvas to draw · hold Shift for equal sides · press Delete to remove the
+        selected shape
+      </span>
     {:else}
       <span class="note">
         Drag images, shapes, text and rings to move them. Drop files or assets on the canvas to add
