@@ -16,6 +16,9 @@
   )
   const visualAssets = $derived(project.assets.filter((a) => a.kind !== 'audio'))
   let picking = $state(false)
+  /** Lyrics layers split their settings into two tabs. */
+  let lyricsTab = $state<'words' | 'style'>('words')
+  const shownControls = $derived(layer?.kind === 'lyrics' && lyricsTab === 'words' ? [] : controls)
   let input = $state<HTMLInputElement>()
 
   // Re-read mask state whenever a stroke happens.
@@ -148,7 +151,28 @@
   {/if}
 
   {#if layer.kind === 'lyrics'}
-    {#key layer.id}<LyricsEditor {layer} />{/key}
+    <div class="seg subtabs" role="tablist" aria-label="Lyrics settings">
+      <button
+        role="tab"
+        aria-selected={lyricsTab === 'words'}
+        class:on={lyricsTab === 'words'}
+        onclick={() => (lyricsTab = 'words')}
+      >
+        Words & timing
+      </button>
+      <button
+        role="tab"
+        aria-selected={lyricsTab === 'style'}
+        class:on={lyricsTab === 'style'}
+        onclick={() => (lyricsTab = 'style')}
+      >
+        Style & font
+      </button>
+    </div>
+    <!-- Kept alive while hidden, so a tap-sync in progress isn't interrupted. -->
+    <div hidden={lyricsTab !== 'words'}>
+      {#key layer.id}<LyricsEditor {layer} />{/key}
+    </div>
   {/if}
 
   {#if layer.kind === 'media' && !picking}
@@ -160,7 +184,7 @@
     </div>
   {/if}
 
-  {#each controls as c (c.key)}
+  {#each shownControls as c (c.key)}
     <div class="prop">
       {#if c.type === 'slider'}
         {@const v = Number(layer.props[c.key])}
@@ -460,6 +484,15 @@
     inset: 0;
     opacity: 0;
     cursor: pointer;
+  }
+
+  .subtabs {
+    margin-bottom: 14px;
+  }
+
+  .seg.subtabs button {
+    padding: 8px 2px;
+    font-size: 13px;
   }
 
   .seg {
