@@ -1,8 +1,17 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
-const api = {}
+const api = {
+  toggleFullscreen: (): void => ipcRenderer.send('toggle-fullscreen'),
+  onFullscreenChanged: (callback: (isFullscreen: boolean) => void): void => {
+    ipcRenderer.on('fullscreen-changed', (_event, value: boolean) => callback(value))
+  },
+  /** Real path of a dropped or picked file, needed later for ffmpeg export. */
+  getPathForFile: (file: File): string => webUtils.getPathForFile(file)
+}
+
+export type Api = typeof api
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise

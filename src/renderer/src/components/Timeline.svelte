@@ -1,0 +1,341 @@
+<script lang="ts">
+  import { formatTime, layerEnd, project, type Layer } from '../lib/project.svelte'
+  import { seek } from '../lib/media'
+
+  let width = $state(800)
+  let beatCanvas: HTMLCanvasElement
+  let waveCanvas: HTMLCanvasElement = $state()!
+  let tracksEl: HTMLDivElement
+
+  const pxPerSec = $derived(width / Math.max(project.duration, 0.001))
+
+  // Ruler ticks: pick a step that leaves ~80px between labels.
+  const ticks = $derived.by(() => {
+    const steps = [1, 2, 5, 10, 15, 20, 30, 60, 120]
+    const step = steps.find((s) => s * pxPerSec >= 80) ?? 300
+    const out: number[] = []
+    for (let t = 0; t <= project.duration; t += step) out.push(t)
+    return out
+  })
+
+  const COLORS: Record<Layer['kind'], string> = {
+    video: 'rgba(63,240,255,.16)',
+    image: 'rgba(63,240,255,.16)',
+    pulse: 'rgba(255,47,166,.32)',
+    dark: 'rgba(155,92,255,.22)',
+    text: 'rgba(255,255,255,.12)'
+  }
+
+  // Beat grid
+  $effect(() => {
+    const bpm = project.bpm
+    const first = project.firstBeat
+    const h = tracksEl?.scrollHeight ?? 200
+    if (!beatCanvas) return
+    beatCanvas.width = width
+    beatCanvas.height = h
+    const ctx = beatCanvas.getContext('2d')!
+    ctx.clearRect(0, 0, width, h)
+    const beat = 60 / bpm
+    let n = 0
+    // When beats are packed tightly, only draw the bar lines (every 4th beat).
+    const barsOnly = beat * pxPerSec < 6
+    for (let t = first; t <= project.duration; t += beat, n++) {
+      if (barsOnly && n % 4 !== 0) continue
+      const x = Math.round(t * pxPerSec) + 0.5
+      ctx.fillStyle = n % 4 === 0 ? 'rgba(255,47,166,.28)' : 'rgba(255,47,166,.1)'
+      ctx.fillRect(x, 0, 1, h)
+    }
+    void project.layers.length
+  })
+
+  // Waveform
+  $effect(() => {
+    const peaks = project.audio?.peaks
+    if (!waveCanvas || !peaks) return
+    const h = 30
+    waveCanvas.width = width
+    waveCanvas.height = h
+    const ctx = waveCanvas.getContext('2d')!
+    ctx.clearRect(0, 0, width, h)
+    ctx.fillStyle = 'rgba(63,240,255,.8)'
+    for (let x = 0; x < width; x += 2) {
+      const p = peaks[Math.floor((x / width) * peaks.length)] ?? 0
+      const bar = Math.max(1, p * h)
+      ctx.fillRect(x, (h - bar) / 2, 1.5, bar)
+    }
+  })
+
+  // ---- Scrubbing ----
+  let scrubbing = false
+  function timeAt(clientX: number): number {
+    const r = tracksEl.getBoundingClientRect()
+    return ((clientX - r.left) / r.width) * project.duration
+  }
+  function startScrub(e: PointerEvent): void {
+    scrubbing = true
+    seek(timeAt(e.clientX))
+  }
+
+  // ---- Dragging clips ----
+  let clipDrag: {
+    layer: Layer
+    mode: 'move' | 'start' | 'end'
+    x0: number
+    start0: number
+    end0: number
+  } | null = null
+
+  function startClipDrag(e: PointerEvent, layer: Layer, mode: 'move' | 'start' | 'end'): void {
+    e.stopPropagation()
+    project.selectedId = layer.id
+    clipDrag = { layer, mode, x0: e.clientX, start0: layer.start, end0: layerEnd(layer) }
+  }
+
+  function onMove(e: PointerEvent): void {
+    if (scrubbing) seek(timeAt(e.clientX))
+    if (!clipDrag) return
+    const d = (e.clientX - clipDrag.x0) / pxPerSec
+    const { layer, start0, end0 } = clipDrag
+    const len = end0 - start0
+    if (clipDrag.mode === 'move') {
+      const s = Math.min(Math.max(0, start0 + d), project.duration - len)
+      layer.start = s
+      layer.end = s + len
+    } else if (clipDrag.mode === 'start') {
+      layer.start = Math.min(Math.max(0, start0 + d), end0 - 0.5)
+    } else {
+      layer.end = Math.max(Math.min(project.duration, end0 + d), start0 + 0.5)
+    }
+  }
+
+  function onUp(): void {
+    scrubbing = false
+    clipDrag = null
+  }
+</script>
+
+<svelte:window onpointermove={onMove} onpointerup={onUp} />
+
+<footer>
+  <div class="names">
+    <div class="ruler-pad"></div>
+    {#each project.layers as layer (layer.id)}
+      <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
+    {/each}
+    <div class="name">♪ {project.audio ? 'Song' : 'No song yet'}</div>
+  </div>
+
+  <div class="tracks" bind:this={tracksEl} bind:clientWidth={width}>
+    <canvas class="beats" bind:this={beatCanvas}></canvas>
+
+    <div
+      class="ruler"
+      role="slider"
+      aria-label="Timeline"
+      aria-valuenow={project.time}
+      tabindex="-1"
+      onpointerdown={startScrub}
+    >
+      {#each ticks as t (t)}
+        <span style="left:{t * pxPerSec}px">{formatTime(t, false)}</span>
+      {/each}
+    </div>
+
+    {#each project.layers as layer (layer.id)}
+      <div class="row" role="presentation" onpointerdown={startScrub}>
+        <div
+          class="clip"
+          class:sel={project.selectedId === layer.id}
+          class:off={!layer.visible}
+          style="left:{layer.start * pxPerSec}px;width:{(layerEnd(layer) - layer.start) *
+            pxPerSec}px;background:{COLORS[layer.kind]}"
+          role="presentation"
+          onpointerdown={(e) => startClipDrag(e, layer, 'move')}
+        >
+          <i
+            class="edge l"
+            role="presentation"
+            onpointerdown={(e) => startClipDrag(e, layer, 'start')}
+          ></i>
+          <span>{layer.name}</span>
+          <i
+            class="edge r"
+            role="presentation"
+            onpointerdown={(e) => startClipDrag(e, layer, 'end')}
+          ></i>
+        </div>
+      </div>
+    {/each}
+
+    <div class="row audio" role="presentation" onpointerdown={startScrub}>
+      {#if project.audio}
+        <canvas class="wave" bind:this={waveCanvas}></canvas>
+      {:else}
+        <span class="hint">Drop a song (WAV, MP3, AIFF) to see its waveform and sync to it</span>
+      {/if}
+    </div>
+
+    <div class="playhead" style="left:{project.time * pxPerSec}px"></div>
+  </div>
+</footer>
+
+<style>
+  footer {
+    grid-area: timeline;
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .ruler-pad,
+  .ruler {
+    height: 26px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    z-index: 2;
+  }
+
+  .name,
+  .row {
+    height: 36px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .name.sel {
+    color: var(--text);
+  }
+
+  .tracks {
+    position: relative;
+    margin-right: 14px;
+  }
+
+  .beats {
+    position: absolute;
+    left: 0;
+    top: 26px;
+    pointer-events: none;
+  }
+
+  .ruler {
+    cursor: ew-resize;
+  }
+
+  .ruler span {
+    position: absolute;
+    top: 6px;
+    font-size: 10.5px;
+    color: var(--muted);
+    padding-left: 5px;
+    border-left: 1px solid var(--line);
+    height: 20px;
+  }
+
+  .row {
+    position: relative;
+  }
+
+  .clip {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: grab;
+  }
+
+  .clip span {
+    padding: 0 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+
+  .clip.sel {
+    border-color: var(--pink);
+  }
+
+  .clip.off {
+    opacity: 0.35;
+  }
+
+  .edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    cursor: ew-resize;
+  }
+
+  .edge.l {
+    left: 0;
+  }
+
+  .edge.r {
+    right: 0;
+  }
+
+  .clip.sel .edge {
+    background: rgba(255, 47, 166, 0.5);
+  }
+
+  .audio {
+    display: flex;
+    align-items: center;
+  }
+
+  .wave {
+    width: 100%;
+    height: 30px;
+    pointer-events: none;
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+    padding-left: 10px;
+  }
+
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+    box-shadow: 0 0 8px #fff;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .playhead::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -6px;
+    border: 7px solid transparent;
+    border-top-color: #fff;
+  }
+</style>

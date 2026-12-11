@@ -1,0 +1,131 @@
+<script lang="ts">
+  import Icon from './Icon.svelte'
+  import { ICONS } from '../lib/icons'
+  import { FORMATS, project, toast, type Format } from '../lib/project.svelte'
+  import { importFiles } from '../lib/media'
+
+  let fileInput: HTMLInputElement
+  let fullscreen = $state(false)
+  window.api.onFullscreenChanged((value) => (fullscreen = value))
+
+  const formats = Object.keys(FORMATS) as Format[]
+</script>
+
+<header>
+  <div class="logo">REINAWARE <b>VISUALIZER</b></div>
+  <input class="name" bind:value={project.name} aria-label="Project name" spellcheck="false" />
+  <span class="meta">
+    {FORMATS[project.format].width}×{FORMATS[project.format].height}
+  </span>
+
+  <div class="formats" role="group" aria-label="Video format">
+    {#each formats as f (f)}
+      <button
+        class:on={project.format === f}
+        title={FORMATS[f].label}
+        onclick={() => (project.format = f)}
+      >
+        {f}
+      </button>
+    {/each}
+  </div>
+
+  <div class="spacer"></div>
+
+  <button class="btn" onclick={() => fileInput.click()}>
+    <Icon path={ICONS.import} /> Import
+  </button>
+  <input
+    bind:this={fileInput}
+    type="file"
+    multiple
+    accept="video/*,audio/*,image/*"
+    hidden
+    onchange={(e) => {
+      const files = e.currentTarget.files
+      if (files) void importFiles(files)
+      e.currentTarget.value = ''
+    }}
+  />
+  <button class="btn" disabled title="Coming soon">Undo</button>
+  <button class="btn" disabled title="Coming soon">Redo</button>
+  <button
+    class="btn icon"
+    title={fullscreen ? 'Exit full screen' : 'Full screen'}
+    onclick={() => window.api.toggleFullscreen()}
+  >
+    <Icon path={ICONS.fullscreen} />
+  </button>
+  <button class="btn primary" onclick={() => toast('Export to MP4 is the next feature to build')}>
+    Export video
+  </button>
+</header>
+
+<style>
+  header {
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .logo {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #e9fdff;
+    text-shadow: 0 0 8px var(--cyan);
+    white-space: nowrap;
+  }
+
+  .logo b {
+    color: var(--pink);
+    text-shadow: 0 0 8px var(--pink);
+  }
+
+  .name {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-weight: 600;
+    width: 220px;
+    user-select: text;
+  }
+
+  .name:hover,
+  .name:focus {
+    border-color: var(--line);
+    outline: none;
+    background: var(--panel-2);
+  }
+
+  .meta {
+    color: var(--muted);
+  }
+
+  .formats {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .formats button {
+    background: var(--panel-2);
+    border: 0;
+    padding: 5px 10px;
+    color: var(--muted);
+  }
+
+  .formats button.on {
+    background: rgba(63, 240, 255, 0.15);
+    color: var(--cyan);
+  }
+
+  .spacer {
+    flex: 1;
+  }
+</style>
