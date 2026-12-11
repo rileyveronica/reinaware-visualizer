@@ -4,7 +4,7 @@
   "description": "Free, open source music visualizer maker",
   "main": "./out/main/index.js",
   "author": "ReinaWare",
-  "homepage": "https://github.com/OWNER/reinaware-visualizer",
+  "homepage": "https://github.com/rileyveronica/reinaware-visualizer",
   "scripts": {
     "format": "prettier --plugin prettier-plugin-svelte --write .",
     "lint": "eslint --cache .",
@@ -45,6 +45,6 @@
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/reinaware-visualizer.git"
+    "url": "https://github.com/rileyveronica/reinaware-visualizer.git"
   }
 }
