@@ -1,0 +1,72 @@
+// Inline SVG icon paths (24×24, stroked). Kept here so components stay readable.
+import type { Tool } from './project.svelte'
+
+export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string; ready: boolean }> =
+  {
+    move: {
+      label: 'Move',
+      key: 'V',
+      ready: true,
+      path: 'M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3'
+    },
+    select: { label: 'Select', key: 'M', ready: false, path: 'M4 4h16v16H4z' },
+    brush: {
+      label: 'Brush',
+      key: 'B',
+      ready: false,
+      path: 'M18 3l3 3-10 10-3-3zM8 13c-3 0-4 2-4 4 0 1-1 2-2 2 3 2 8 1 8-3'
+    },
+    eraser: {
+      label: 'Eraser: erase parts of a layer to see below',
+      key: 'E',
+      ready: true,
+      path: 'M16 3l5 5-11 11H5l-3-3zM9 10l5 5'
+    },
+    line: {
+      label: 'Line: drag to draw a neon line',
+      key: 'N',
+      ready: true,
+      path: 'M4 20 20 4'
+    },
+    shape: {
+      label: 'Shape: drag on the canvas to draw',
+      key: 'U',
+      ready: true,
+      path: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z'
+    },
+    text: {
+      label: 'Text: click on the canvas to add words',
+      key: 'T',
+      ready: true,
+      path: 'M5 5h14M12 5v14M9 19h6'
+    },
+    neon: { label: 'Neon-ify', key: 'G', ready: false, path: 'M13 2 4 14h7l-1 8 9-12h-7z' },
+    eyedropper: {
+      label: 'Eyedropper',
+      key: 'I',
+      ready: false,
+      path: 'M19 5l-1-1a2 2 0 0 0-3 0l-3 3 5 5 3-3a2 2 0 0 0 0-3zM12 7l-8 8v4h4l8-8'
+    },
+    zoom: {
+      label: 'Zoom',
+      key: 'Z',
+      ready: false,
+      path: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6'
+    }
+  }
+
+export const ICONS = {
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  eyeOff:
+    'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7c1.9 0 3.6-.6 5-1.4',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  up: 'M6 15l6-6 6 6',
+  down: 'M6 9l6 6 6-6',
+  play: 'M7 4v16l13-8z',
+  pause: 'M7 4h4v16H7zM13 4h4v16h-4z',
+  start: 'M6 4v16M20 4 9 12l11 8z',
+  fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  import: 'M12 3v12M7 10l5 5 5-5M4 17v3h16v-3',
+  plus: 'M12 5v14M5 12h14',
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'
+}

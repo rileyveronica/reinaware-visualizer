@@ -1,0 +1,397 @@
+// The Assets library (imported files), the song, the playback clock and video sync.
+import {
+  addLayer,
+  assetById,
+  FORMATS,
+  makeLayer,
+  newId,
+  project,
+  toast,
+  type Asset,
+  type Layer
+} from './project.svelte'
+import { clearMask } from './masks'
+
+/** Loaded media elements by asset id, kept outside reactive state. */
+export const mediaElements = new Map<string, HTMLVideoElement | HTMLImageElement>()
+
+/** File paths on disk by asset id. Needed later for ffmpeg export. */
+export const sourcePaths = new Map<string, string>()
+
+const audio = new Audio()
+audio.preload = 'auto'
+
+function stripExtension(name: string): string {
+  return name.replace(/\.[^.]+$/, '')
+}
+
+function pathFor(file: File): string {
+  try {
+    return window.api.getPathForFile(file)
+  } catch {
+    return ''
+  }
+}
+
+function thumbnail(el: CanvasImageSource, w: number, h: number): string {
+  const c = document.createElement('canvas')
+  const scale = 240 / Math.max(w, h)
+  c.width = Math.max(1, Math.round(w * scale))
+  c.height = Math.max(1, Math.round(h * scale))
+  c.getContext('2d')!.drawImage(el, 0, 0, c.width, c.height)
+  // PNG keeps transparency (e.g. a heart cut-out); JPEG is smaller for videos.
+  return c.toDataURL(el instanceof HTMLImageElement ? 'image/png' : 'image/jpeg', 0.8)
+}
+
+async function computePeaks(buffer: ArrayBuffer, buckets = 2400): Promise<number[]> {
+  const ctx = new AudioContext()
+  try {
+    const decoded = await ctx.decodeAudioData(buffer)
+    const data = decoded.getChannelData(0)
+    const size = Math.max(1, Math.floor(data.length / buckets))
+    const peaks: number[] = []
+    for (let i = 0; i < buckets; i++) {
+      let max = 0
+      const end = Math.min(data.length, (i + 1) * size)
+      for (let j = i * size; j < end; j += 4) {
+        const v = Math.abs(data[j])
+        if (v > max) max = v
+      }
+      peaks.push(max)
+    }
+    const top = Math.max(...peaks, 0.0001)
+    return peaks.map((p) => p / top)
+  } finally {
+    void ctx.close()
+  }
+}
+
+/** Decoded peaks per audio asset, so switching songs back and forth is instant. */
+const peaksCache = new Map<string, number[]>()
+const audioFiles = new Map<string, File>()
+
+async function loadVideo(file: File): Promise<Asset> {
+  const video = document.createElement('video')
+  video.src = URL.createObjectURL(file)
+  video.muted = true
+  video.loop = true
+  video.playsInline = true
+  video.preload = 'auto'
+  await new Promise<void>((resolve, reject) => {
+    video.onloadeddata = (): void => resolve()
+    video.onerror = (): void => reject(new Error('Could not play this video file'))
+  })
+  // Grab a preview frame a little way in (the first frame is often black).
+  await new Promise<void>((resolve) => {
+    video.onseeked = (): void => resolve()
+    video.currentTime = Math.min(1, video.duration / 3)
+  })
+  const asset: Asset = {
+    id: newId('asset'),
+    kind: 'video',
+    name: stripExtension(file.name),
+    url: video.src,
+    thumb: thumbnail(video, video.videoWidth, video.videoHeight),
+    width: video.videoWidth,
+    height: video.videoHeight,
+    duration: video.duration
+  }
+  video.onseeked = null
+  video.currentTime = 0
+  mediaElements.set(asset.id, video)
+  return asset
+}
+
+async function loadImage(file: File): Promise<Asset> {
+  const img = new Image()
+  img.src = URL.createObjectURL(file)
+  await img.decode()
+  const asset: Asset = {
+    id: newId('asset'),
+    kind: 'image',
+    name: stripExtension(file.name),
+    url: img.src,
+    thumb: thumbnail(img, img.naturalWidth, img.naturalHeight),
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+    duration: 0
+  }
+  mediaElements.set(asset.id, img)
+  return asset
+}
+
+async function loadAudio(file: File): Promise<Asset> {
+  if (/\.aiff?$/i.test(file.name)) {
+    throw new Error("AIFF isn't supported yet. Bounce a WAV or MP3 from Logic instead")
+  }
+  const probe = new Audio(URL.createObjectURL(file))
+  await new Promise<void>((resolve, reject) => {
+    probe.onloadedmetadata = (): void => resolve()
+    probe.onerror = (): void => reject(new Error('Could not read this audio file'))
+  })
+  const asset: Asset = {
+    id: newId('asset'),
+    kind: 'audio',
+    name: file.name,
+    url: probe.src,
+    thumb: '',
+    width: 0,
+    height: 0,
+    duration: probe.duration
+  }
+  audioFiles.set(asset.id, file)
+  return asset
+}
+
+/** Import files into the Assets library. The first song imported becomes the project's song. */
+export async function importFiles(files: FileList | File[]): Promise<Asset[]> {
+  const added: Asset[] = []
+  for (const file of Array.from(files)) {
+    try {
+      let asset: Asset
+      if (file.type.startsWith('audio/') || /\.(wav|mp3|m4a|flac|ogg|aiff?)$/i.test(file.name))
+        asset = await loadAudio(file)
+      else if (file.type.startsWith('video/')) asset = await loadVideo(file)
+      else if (file.type.startsWith('image/')) asset = await loadImage(file)
+      else {
+        toast(`Can't use ${file.name} yet: try a video, image or audio file`)
+        continue
+      }
+      sourcePaths.set(asset.id, pathFor(file))
+      project.assets.push(asset)
+      added.push(asset)
+      if (asset.kind === 'audio' && !project.audio) await useAsSong(asset)
+      else toast(`Added to Assets: ${file.name}`)
+    } catch (err) {
+      toast(`${file.name}: ${(err as Error).message}`)
+    }
+  }
+  return added
+}
+
+// ---- Using assets in layers --------------------------------------------------
+
+/** Size an image or video so it fits nicely the first time it's placed. */
+function defaultScale(asset: Asset): number {
+  const frame = FORMATS[project.format]
+  // `scale` is the layer's height as a fraction of the canvas height.
+  const fitH = Math.min(1, (frame.width / frame.height) * (asset.height / asset.width))
+  return Math.min(0.5, fitH)
+}
+
+/** Put an image or video into a layer (turning an empty layer into a media layer). */
+// ---- Video limit ----
+// Each video decodes live during preview. 1080p uses one slot, anything bigger
+// (1440p, 4K) uses two, so four 1080p videos or two 4K videos fit at a time.
+export const VIDEO_SLOTS = 4
+
+export function videoSlots(asset: Asset): number {
+  return asset.width * asset.height > 1920 * 1080 * 1.2 ? 2 : 1
+}
+
+export function isLarge(asset: Asset): boolean {
+  return videoSlots(asset) > 1
+}
+
+/** Slots used by videos in layers, not counting `except` (a layer about to change). */
+export function videoSlotsUsed(except?: Layer): number {
+  let used = 0
+  for (const l of project.layers) {
+    if (l === except || l.kind !== 'media') continue
+    const a = assetById(String(l.props.assetId))
+    if (a?.kind === 'video') used += videoSlots(a)
+  }
+  return used
+}
+
+/** Whether a video fits in the remaining slots; explains why not if it doesn't. */
+export function canUseVideo(asset: Asset, replacing?: Layer): boolean {
+  if (asset.kind !== 'video') return true
+  if (videoSlotsUsed(replacing) + videoSlots(asset) <= VIDEO_SLOTS) return true
+  toast(
+    isLarge(asset)
+      ? 'No room for another 4K video: the limit is two 4K or four 1080p videos at a time. Remove a video layer, or use a 1080p version (4K counts as two).'
+      : 'That is the most videos the preview can play smoothly: four 1080p, or two 4K. Remove a video layer to add this one.'
+  )
+  return false
+}
+
+export function useAssetInLayer(layer: Layer, asset: Asset, at?: { x: number; y: number }): void {
+  if (asset.kind === 'audio') {
+    void useAsSong(asset)
+    return
+  }
+  if (!canUseVideo(asset, layer)) return
+  const wasMedia = layer.kind === 'media'
+  const fillsFrame =
+    asset.kind === 'video' &&
+    !at &&
+    !project.layers.some((l) => l !== layer && l.kind === 'media' && l.props.fit === 'cover')
+  const keep = wasMedia ? layer.props : {}
+  layer.kind = 'media'
+  layer.props = {
+    ...makeLayer('media', '').props,
+    ...keep,
+    assetId: asset.id,
+    isVideo: asset.kind === 'video' ? 1 : 0,
+    fit: fillsFrame ? 'cover' : 'free',
+    // Effect loops (sparkles, light leaks) usually sit on black: Screen hides the black.
+    blend: asset.kind === 'video' && !fillsFrame ? 'screen' : 'source-over',
+    scale: defaultScale(asset),
+    x: at?.x ?? 0.5,
+    y: at?.y ?? 0.5
+  }
+  if (!wasMedia || layer.name === 'Empty layer') layer.name = asset.name
+  clearMask(layer.id)
+  project.selectedId = layer.id
+  syncVideos(true)
+}
+
+/** Add an asset as a new layer above the selected one. */
+export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void {
+  if (asset.kind === 'audio') {
+    void useAsSong(asset)
+    return
+  }
+  if (!canUseVideo(asset)) return
+  const layer = makeLayer('blank', asset.name)
+  if (!addLayer(layer)) return
+  // Work on the reactive copy now stored in project.layers.
+  useAssetInLayer(
+    project.layers.find((l) => l.id === layer.id)!,
+    asset,
+    at
+  )
+}
+
+export function removeAsset(id: string): void {
+  const asset = assetById(id)
+  if (!asset) return
+  for (const layer of project.layers) {
+    if (layer.kind === 'media' && layer.props.assetId === id) {
+      layer.kind = 'blank'
+      layer.props = makeLayer('blank', '').props
+    }
+  }
+  if (project.audio?.assetId === id) removeAudio()
+  const el = mediaElements.get(id)
+  if (el instanceof HTMLVideoElement) el.pause()
+  URL.revokeObjectURL(asset.url)
+  mediaElements.delete(id)
+  sourcePaths.delete(id)
+  audioFiles.delete(id)
+  peaksCache.delete(id)
+  project.assets = project.assets.filter((a) => a.id !== id)
+}
+
+// ---- The song -------------------------------------------------------------------
+
+export async function useAsSong(asset: Asset): Promise<void> {
+  pause()
+  audio.src = asset.url
+  await new Promise<void>((resolve, reject) => {
+    audio.onloadedmetadata = (): void => resolve()
+    audio.onerror = (): void => reject(new Error('Could not read this audio file'))
+  })
+  let peaks = peaksCache.get(asset.id)
+  if (!peaks) {
+    const file = audioFiles.get(asset.id)
+    peaks = file ? await computePeaks(await file.arrayBuffer()) : []
+    peaksCache.set(asset.id, peaks)
+  }
+  project.audio = { assetId: asset.id, name: asset.name, peaks }
+  project.duration = audio.duration
+  project.name = stripExtension(asset.name)
+  seek(0)
+  toast(`Song: ${asset.name}`)
+}
+
+/** Remove the song. Playback falls back to a 30-second timer. */
+export function removeAudio(): void {
+  pause()
+  audio.removeAttribute('src')
+  audio.load()
+  project.audio = null
+  project.duration = 30
+  seek(Math.min(project.time, project.duration))
+}
+
+// ---- Playback clock -------------------------------------------------------
+// With a song loaded, the <audio> element is the master clock. Without one,
+// a simple timer drives playback so effects can still be previewed.
+
+let lastTick = 0
+
+export function syncVideos(force = false): void {
+  const synced = new Set<string>()
+  for (const layer of project.layers) {
+    if (layer.kind !== 'media') continue
+    const id = String(layer.props.assetId)
+    const el = mediaElements.get(id)
+    if (!(el instanceof HTMLVideoElement) || synced.has(id)) continue
+    synced.add(id)
+    el.playbackRate = Number(layer.props.speed) || 1
+    const local = Math.max(0, (project.time - layer.start) * el.playbackRate)
+    const target = el.duration > 0 ? local % el.duration : 0
+    if (force || Math.abs(el.currentTime - target) > 0.25) el.currentTime = target
+    if (project.playing && el.paused) void el.play()
+    if (!project.playing && !el.paused) el.pause()
+  }
+}
+
+function tick(now: number): void {
+  if (!project.playing) return
+  if (project.audio) {
+    project.time = audio.currentTime
+    if (audio.ended) pause()
+  } else {
+    project.time += (now - lastTick) / 1000
+    if (project.time >= project.duration) project.time = 0
+  }
+  lastTick = now
+  syncVideos()
+  requestAnimationFrame(tick)
+}
+
+export function play(): void {
+  if (project.playing) return
+  project.playing = true
+  if (project.audio) {
+    if (project.time >= project.duration - 0.05) seek(0)
+    audio.currentTime = project.time
+    void audio.play()
+  }
+  lastTick = performance.now()
+  syncVideos(true)
+  requestAnimationFrame(tick)
+}
+
+export function pause(): void {
+  project.playing = false
+  audio.pause()
+  syncVideos()
+}
+
+export function togglePlay(): void {
+  if (project.playing) pause()
+  else play()
+}
+
+export function seek(t: number): void {
+  project.time = Math.min(Math.max(0, t), project.duration)
+  if (project.audio) audio.currentTime = project.time
+  syncVideos(true)
+}
+
+// ---- Tap tempo -------------------------------------------------------------
+let taps: number[] = []
+export function tapTempo(): void {
+  const now = performance.now()
+  taps = taps.filter((t) => now - t < 2500)
+  taps.push(now)
+  if (taps.length >= 3) {
+    const gaps = taps.slice(1).map((t, i) => t - taps[i])
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length
+    project.bpm = Math.round(60000 / avg)
+  }
+}

@@ -1,0 +1,162 @@
+// Per-layer masks for the eraser and brush. White = visible, transparent = erased.
+// Masks are stored at the image's own resolution (capped), so they stay put when
+// the layer is moved or resized.
+import { project } from './project.svelte'
+
+const MAX_SIDE = 2048
+
+/**
+ * Draw one segment. Hard edges use a plain stroke; soft edges stamp feathered dabs
+ * (a radial gradient from solid to clear) along the segment, like Photoshop's brush.
+ */
+function segment(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  r: number,
+  color: string
+): void {
+  const soft = project.brushSoftness
+  if (soft < 0.02) {
+    ctx.strokeStyle = color
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = r * 2
+    ctx.beginPath()
+    ctx.moveTo(x0, y0)
+    ctx.lineTo(x1, y1)
+    ctx.stroke()
+    return
+  }
+  const dist = Math.hypot(x1 - x0, y1 - y0)
+  const spacing = Math.max(1, r * 0.2)
+  const steps = Math.max(1, Math.ceil(dist / spacing))
+  // Fainter dabs as softness rises, so overlapping dabs build up smoothly.
+  const alpha = 1 - soft * 0.75
+  for (let i = 0; i <= steps; i++) {
+    if (i === 0 && dist > 0) continue
+    const x = x0 + ((x1 - x0) * i) / steps
+    const y = y0 + ((y1 - y0) * i) / steps
+    const g = ctx.createRadialGradient(x, y, r * (1 - soft) * 0.98, x, y, r)
+    g.addColorStop(0, color)
+    g.addColorStop(1, withAlpha(color, 0))
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x, y, r * (1 - soft), 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+function withAlpha(color: string, a: number): string {
+  // Hex color -> rgba, for the transparent end of soft dabs.
+  const m = /^#([0-9a-f]{6})$/i.exec(color)
+  if (!m) return color
+  const v = parseInt(m[1], 16)
+  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`
+}
+export const masks = new Map<string, HTMLCanvasElement>()
+
+export function hasMask(layerId: string): boolean {
+  return masks.has(layerId)
+}
+
+function ensureMask(layerId: string, width: number, height: number): HTMLCanvasElement {
+  let mask = masks.get(layerId)
+  if (!mask) {
+    const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
+    mask = document.createElement('canvas')
+    mask.width = Math.max(1, Math.round(width * scale))
+    mask.height = Math.max(1, Math.round(height * scale))
+    const ctx = mask.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, mask.width, mask.height)
+    masks.set(layerId, mask)
+  }
+  return mask
+}
+
+/**
+ * Paint a stroke segment on a layer's mask. Points are in 0..1 image coordinates;
+ * `radius` is a fraction of the image width.
+ */
+export function paintMask(
+  layerId: string,
+  imageWidth: number,
+  imageHeight: number,
+  from: { u: number; v: number },
+  to: { u: number; v: number },
+  radius: number,
+  erase: boolean
+): void {
+  const mask = ensureMask(layerId, imageWidth, imageHeight)
+  const ctx = mask.getContext('2d')!
+  ctx.save()
+  ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over'
+  segment(
+    ctx,
+    from.u * mask.width,
+    from.v * mask.height,
+    to.u * mask.width,
+    to.v * mask.height,
+    radius * mask.width,
+    '#ffffff'
+  )
+  ctx.restore()
+  project.maskVersion++
+}
+
+export function clearMask(layerId: string): void {
+  masks.delete(layerId)
+  project.maskVersion++
+}
+
+// ---- Paint on blank layers -------------------------------------------------------
+// A blank layer is a transparent sheet: the brush paints color on it, the eraser removes it.
+
+export const paints = new Map<string, HTMLCanvasElement>()
+
+export function paintStroke(
+  layerId: string,
+  width: number,
+  height: number,
+  from: { u: number; v: number },
+  to: { u: number; v: number },
+  radius: number,
+  color: string,
+  erase: boolean
+): void {
+  let sheet = paints.get(layerId)
+  if (!sheet) {
+    if (erase) return
+    sheet = document.createElement('canvas')
+    sheet.width = width
+    sheet.height = height
+    paints.set(layerId, sheet)
+  }
+  const ctx = sheet.getContext('2d')!
+  ctx.save()
+  ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over'
+  segment(
+    ctx,
+    from.u * sheet.width,
+    from.v * sheet.height,
+    to.u * sheet.width,
+    to.v * sheet.height,
+    radius * sheet.width,
+    erase ? '#ffffff' : color
+  )
+  ctx.restore()
+  project.maskVersion++
+}
+
+export function clearPaint(layerId: string): void {
+  paints.delete(layerId)
+  project.maskVersion++
+}

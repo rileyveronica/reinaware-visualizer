@@ -1,0 +1,96 @@
+<script lang="ts">
+  import { project, toast, type Tool } from '../lib/project.svelte'
+  import { TOOL_INFO } from '../lib/icons'
+
+  const groups: Tool[][] = [
+    ['move', 'select'],
+    ['brush', 'eraser', 'line', 'shape', 'text'],
+    ['neon', 'eyedropper', 'zoom']
+  ]
+
+  function pick(tool: Tool): void {
+    // Tools that aren't ready yet only explain themselves; the current tool stays.
+    if (TOOL_INFO[tool].ready) project.tool = tool
+    else toast(`${TOOL_INFO[tool].label} is coming in a later version`)
+  }
+</script>
+
+<nav aria-label="Tools">
+  {#each groups as group, gi (gi)}
+    {#if gi > 0}<div class="sep"></div>{/if}
+    {#each group as tool (tool)}
+      <button
+        class="tool"
+        class:on={project.tool === tool}
+        class:soon={!TOOL_INFO[tool].ready}
+        title="{TOOL_INFO[tool].label} ({TOOL_INFO[tool].key}){TOOL_INFO[tool].ready
+          ? ''
+          : ' · coming soon'}"
+        aria-label={TOOL_INFO[tool].label}
+        onclick={() => pick(tool)}
+      >
+        <svg viewBox="0 0 24 24"><path d={TOOL_INFO[tool].path} /></svg>
+      </button>
+    {/each}
+  {/each}
+</nav>
+
+<style>
+  nav {
+    grid-area: tools;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    gap: 4px;
+  }
+
+  .tool {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .tool:hover {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+
+  .tool.soon {
+    opacity: 0.55;
+  }
+
+  .tool.on {
+    opacity: 1;
+    background: rgba(255, 47, 166, 0.15);
+    color: var(--pink);
+    box-shadow: inset 0 0 0 1px rgba(255, 47, 166, 0.6);
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sep {
+    width: 28px;
+    height: 1px;
+    background: var(--line);
+    margin: 6px 0;
+  }
+</style>

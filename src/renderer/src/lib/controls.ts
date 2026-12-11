@@ -1,0 +1,489 @@
+// Which controls the Properties panel shows for each kind of layer.
+import type { Layer, LayerKind } from './project.svelte'
+
+type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
+
+export type Control = Base &
+  (
+    | { type: 'slider'; min: number; max: number; step: number; percent?: boolean; unit?: string }
+    | { type: 'color' }
+    | { type: 'segment'; options: { label: string; value: string | number }[] }
+    | { type: 'select'; options: { label: string; value: string }[] }
+    | { type: 'text' }
+    | { type: 'font' }
+    | { type: 'filter' }
+  )
+
+const blend: Control = {
+  type: 'select',
+  key: 'blend',
+  label: 'Blend mode',
+  options: [
+    { label: 'Normal', value: 'source-over' },
+    { label: 'Screen', value: 'screen' },
+    { label: 'Add (lighter)', value: 'lighter' },
+    { label: 'Overlay', value: 'overlay' },
+    { label: 'Multiply', value: 'multiply' }
+  ]
+}
+
+const opacity: Control = {
+  type: 'slider',
+  key: 'opacity',
+  label: 'Opacity',
+  min: 0,
+  max: 1,
+  step: 0.01,
+  percent: true
+}
+
+/** Every visible layer can pulse on the beat. */
+const pulse: Control[] = [
+  {
+    type: 'slider',
+    key: 'pulse',
+    label: 'Pulse on beat',
+    min: 0,
+    max: 1,
+    step: 0.01,
+    percent: true
+  },
+  {
+    type: 'segment',
+    key: 'every',
+    label: 'Pulse timing',
+    showIf: (l) => Number(l.props.pulse) > 0,
+    options: [
+      { label: 'Every beat', value: 1 },
+      { label: 'Half time', value: 2 },
+      { label: 'Every bar', value: 4 }
+    ]
+  }
+]
+
+const isFree = (l: Layer): boolean => l.props.fit === 'free'
+const isVideo = (l: Layer): boolean => String(l.props.assetId).length > 0 && l.props.isVideo === 1
+
+const hasFilter = (l: Layer): boolean => !!l.props.filter && l.props.filter !== 'none'
+
+export const CONTROLS: Record<LayerKind, Control[]> = {
+  blank: [opacity, ...pulse],
+  media: [
+    {
+      type: 'segment',
+      key: 'fit',
+      label: 'Placement',
+      options: [
+        { label: 'Free', value: 'free' },
+        { label: 'Fill frame', value: 'cover' },
+        { label: 'Fit frame', value: 'contain' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'scale',
+      label: 'Size',
+      min: 0.05,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: isFree
+    },
+    { type: 'filter', key: 'filter', label: 'Filter' },
+    {
+      type: 'slider',
+      key: 'filterAmount',
+      label: 'Filter strength',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: hasFilter
+    },
+    {
+      type: 'color',
+      key: 'filterColor1',
+      label: 'Shadow color',
+      showIf: (l) => l.props.filter === 'duotone'
+    },
+    {
+      type: 'color',
+      key: 'filterColor2',
+      label: 'Highlight color',
+      showIf: (l) => l.props.filter === 'duotone'
+    },
+    {
+      type: 'color',
+      key: 'filterColor2',
+      label: 'Neon color for gray edges',
+      showIf: (l) => l.props.filter === 'neon'
+    },
+    ...pulse,
+    opacity,
+    blend,
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Video speed',
+      min: 0.25,
+      max: 2,
+      step: 0.05,
+      unit: '×',
+      showIf: isVideo
+    }
+  ],
+  pulse: [
+    {
+      type: 'segment',
+      key: 'shape',
+      label: 'Shape',
+      options: [
+        { label: 'Ring', value: 'ring' },
+        { label: 'Glow orb', value: 'orb' }
+      ]
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 1.2, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Thickness',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.shape === 'ring'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    { type: 'color', key: 'color', label: 'Color' },
+    blend,
+    opacity
+  ],
+  text: [
+    { type: 'text', key: 'text', label: 'Text' },
+    { type: 'font', key: 'font', label: 'Font' },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Size',
+      min: 0.02,
+      max: 0.25,
+      step: 0.001,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'spacing',
+      label: 'Letter spacing',
+      min: -0.05,
+      max: 0.5,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'color', key: 'color', label: 'Font color' },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'glowColor',
+      label: 'Glow color',
+      showIf: (l) => Number(l.props.glow) > 0
+    },
+    { type: 'slider', key: 'outline', label: 'Outline', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'outlineColor',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.outline) > 0
+    },
+    ...pulse,
+    opacity
+  ],
+  shape: [
+    {
+      type: 'select',
+      key: 'shape',
+      label: 'Shape',
+      options: [
+        { label: 'Circle', value: 'circle' },
+        { label: 'Square', value: 'square' },
+        { label: 'Triangle', value: 'triangle' },
+        { label: '5-point star', value: 'star' },
+        { label: 'Diamond', value: 'diamond' },
+        { label: 'Hexagon', value: 'hexagon' },
+        { label: 'Octagon', value: 'octagon' },
+        { label: 'Heart', value: 'heart' },
+        { label: 'Line', value: 'line' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'fill',
+      label: 'Fill',
+      showIf: (l) => l.props.shape !== 'line',
+      options: [
+        { label: 'Filled', value: 1 },
+        { label: 'Outline only', value: 0 }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'fillColor',
+      label: 'Fill color',
+      showIf: (l) => Number(l.props.fill) === 1 && l.props.shape !== 'line'
+    },
+    {
+      type: 'slider',
+      key: 'stroke',
+      label: 'Outline / line thickness',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'color',
+      key: 'strokeColor',
+      label: 'Outline / line color',
+      showIf: (l) => Number(l.props.stroke) > 0
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'w',
+      label: 'Width / length',
+      min: 0.02,
+      max: 1.5,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'h',
+      label: 'Height',
+      min: 0.02,
+      max: 1.5,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.shape !== 'line'
+    },
+    { type: 'slider', key: 'rotation', label: 'Rotation', min: -180, max: 180, step: 1, unit: '°' },
+    ...pulse,
+    opacity,
+    blend
+  ],
+  math: [
+    {
+      type: 'segment',
+      key: 'layout',
+      label: 'Layout',
+      options: [
+        { label: 'Ring', value: 'ring' },
+        { label: 'Nested', value: 'nested' },
+        { label: 'Tunnel', value: 'tunnel' },
+        { label: 'Spiral', value: 'spiral' }
+      ]
+    },
+    {
+      type: 'select',
+      key: 'curve',
+      label: 'Curve',
+      options: [
+        { label: 'Ellipse flower', value: 'flower' },
+        { label: 'Rose (r = cos kθ)', value: 'rose' },
+        { label: 'Spirograph', value: 'spiro' },
+        { label: 'Lissajous', value: 'lissajous' },
+        { label: 'Star polygon', value: 'star' },
+        { label: 'Heart curve', value: 'heart' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Spin', value: 'spin' },
+        { label: 'Bloom', value: 'bloom' },
+        { label: 'Morph', value: 'morph' },
+        { label: 'Draw', value: 'draw' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'copies', label: 'Copies', min: 1, max: 24, step: 1 },
+    {
+      type: 'slider',
+      key: 'petals',
+      label: 'Petals / lobes',
+      min: 1,
+      max: 12,
+      step: 1,
+      showIf: (l) => l.props.curve !== 'flower' && l.props.curve !== 'heart'
+    },
+    { type: 'slider', key: 'shape', label: 'Shape', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 1.4, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line',
+      min: 0.05,
+      max: 1.5,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Neon glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Rainbow', value: 'rainbow' },
+        { label: 'One color', value: 'single' },
+        { label: 'Two colors', value: 'two' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Color', showIf: (l) => l.props.colors !== 'rainbow' },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Second color',
+      showIf: (l) => l.props.colors === 'two'
+    },
+    ...pulse,
+    opacity,
+    blend
+  ],
+  hearts: [
+    {
+      type: 'segment',
+      key: 'mode',
+      label: 'Movement',
+      options: [
+        { label: 'Float up', value: 'float' },
+        { label: 'Rain', value: 'rain' },
+        { label: 'Burst', value: 'burst' },
+        { label: 'Orbit', value: 'orbit' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Solid', value: 'solid' },
+        { label: 'Glossy', value: 'glossy' },
+        { label: 'Neon', value: 'neon' }
+      ]
+    },
+    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 120, step: 1 },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.1, max: 2, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'vary',
+      label: 'Size variety',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 4, step: 0.05, unit: '×' },
+    {
+      type: 'slider',
+      key: 'spread',
+      label: 'Orbit size',
+      min: 0.3,
+      max: 2.5,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.mode === 'orbit'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Pinks', value: 'pinks' },
+        { label: 'Rainbow', value: 'rainbow' },
+        { label: 'One', value: 'single' },
+        { label: 'Two', value: 'two' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Color',
+      showIf: (l) => l.props.colors === 'single' || l.props.colors === 'two'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Second color',
+      showIf: (l) => l.props.colors === 'two'
+    },
+    ...pulse,
+    opacity,
+    blend
+  ],
+  dark: [
+    { type: 'slider', key: 'opacity', label: 'Opacity', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'color', key: 'color', label: 'Color' }
+  ],
+  overlay: [
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Camera viewfinder', value: 'viewfinder' },
+        { label: 'Film', value: 'film' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Viewfinder color',
+      showIf: (l) => l.props.style === 'viewfinder'
+    },
+    {
+      type: 'slider',
+      key: 'grain',
+      label: 'Grain',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style === 'film'
+    },
+    {
+      type: 'slider',
+      key: 'flicker',
+      label: 'Flicker & scratches',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style === 'film'
+    },
+    opacity
+  ]
+}
+
+export const SWATCHES = [
+  '#ff2fa6',
+  '#3ff0ff',
+  '#9b5cff',
+  '#ffd23f',
+  '#3dff8b',
+  '#ff5a36',
+  '#ffffff',
+  '#000000'
+]

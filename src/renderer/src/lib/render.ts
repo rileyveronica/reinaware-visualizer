@@ -1,0 +1,701 @@
+// Draws one frame of the project. The live preview uses this now; export will
+// render frames with the same code so the preview and the video always match.
+import {
+  beatEnvelope,
+  formatTime,
+  isActive,
+  layerAsset,
+  project,
+  type Layer
+} from './project.svelte'
+import { mediaElements } from './media'
+import { masks, paints } from './masks'
+import { cssFont } from './fonts'
+import { drawMathShape } from './mathshapes'
+import { drawHearts } from './hearts'
+import { applyFilter, filterOf } from './filters'
+
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+function num(layer: Layer, key: string): number {
+  return Number(layer.props[key])
+}
+
+function str(layer: Layer, key: string): string {
+  return String(layer.props[key])
+}
+
+function pulseScale(layer: Layer, t: number): number {
+  const amount = num(layer, 'pulse') || 0
+  if (!amount) return 1
+  return 1 + amount * 0.3 * beatEnvelope(t, num(layer, 'every'))
+}
+
+// ---- Image and video layers ---------------------------------------------------
+
+/** Where an image/video layer is drawn, before any beat pulse. */
+export function mediaRect(layer: Layer, w: number, h: number): Box | null {
+  const asset = layerAsset(layer)
+  if (!asset || !asset.width || !asset.height) return null
+  const fit = str(layer, 'fit')
+  if (fit === 'cover' || fit === 'contain') {
+    const s =
+      fit === 'cover'
+        ? Math.max(w / asset.width, h / asset.height)
+        : Math.min(w / asset.width, h / asset.height)
+    const dw = asset.width * s
+    const dh = asset.height * s
+    return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh }
+  }
+  const dh = num(layer, 'scale') * h
+  const dw = dh * (asset.width / asset.height)
+  return { x: num(layer, 'x') * w - dw / 2, y: num(layer, 'y') * h - dh / 2, w: dw, h: dh }
+}
+
+let scratch: HTMLCanvasElement | null = null
+
+function drawMediaLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  const asset = layerAsset(layer)
+  const el = asset && mediaElements.get(asset.id)
+  const rect = mediaRect(layer, w, h)
+  if (!el || !rect) return
+  const s = pulseScale(layer, t)
+  const dw = rect.w * s
+  const dh = rect.h * s
+  const dx = rect.x + rect.w / 2 - dw / 2
+  const dy = rect.y + rect.h / 2 - dh / 2
+  ctx.globalAlpha = num(layer, 'opacity')
+  ctx.globalCompositeOperation = (str(layer, 'blend') || 'source-over') as GlobalCompositeOperation
+
+  const mask = masks.get(layer.id)
+  const filter = filterOf(layer)
+  const filtered = filter.filter !== 'none'
+  if (!mask && !filtered) {
+    ctx.drawImage(el, dx, dy, dw, dh)
+    return
+  }
+  // Apply the eraser mask (and filter) on a scratch canvas, then draw the result.
+  // Filters run at up to 1920px, which keeps video smooth; the result is scaled to fit.
+  const limit = filtered ? 1920 : 4096
+  const fit = Math.min(1, limit / Math.max(dw, dh))
+  const sw = Math.max(1, Math.ceil(dw * fit))
+  const sh = Math.max(1, Math.ceil(dh * fit))
+  scratch ??= document.createElement('canvas')
+  if (scratch.width !== sw || scratch.height !== sh) {
+    scratch.width = sw
+    scratch.height = sh
+  }
+  const sc = scratch.getContext('2d')!
+  sc.clearRect(0, 0, sw, sh)
+  sc.globalCompositeOperation = 'source-over'
+  sc.drawImage(el, 0, 0, sw, sh)
+  if (mask) {
+    sc.globalCompositeOperation = 'destination-in'
+    sc.drawImage(mask, 0, 0, sw, sh)
+  }
+  const out = filtered ? applyFilter(scratch, filter, t, beatEnvelope(t, 1)) : scratch
+  ctx.drawImage(out, 0, 0, sw, sh, dx, dy, dw, dh)
+}
+
+// ---- Beat pulse ring / orb -------------------------------------------------------
+
+function drawPulse(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  const env = beatEnvelope(t, num(layer, 'every'))
+  const base = Math.min(w, h)
+  const cx = num(layer, 'x') * w
+  const cy = num(layer, 'y') * h
+  const r = ((num(layer, 'size') * base) / 2) * (1 + num(layer, 'pulse') * 0.35 * env)
+  const color = str(layer, 'color')
+  const glow = num(layer, 'glow')
+
+  ctx.globalCompositeOperation = str(layer, 'blend') as GlobalCompositeOperation
+  ctx.globalAlpha = num(layer, 'opacity') * (0.75 + 0.25 * env)
+
+  if (str(layer, 'shape') === 'orb') {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, color)
+    g.addColorStop(0.35 + 0.2 * env, color + 'aa')
+    g.addColorStop(1, color + '00')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+    return
+  }
+
+  const lineWidth = Math.max(1, num(layer, 'thickness') * base * 0.03)
+  ctx.strokeStyle = color
+  ctx.lineWidth = lineWidth
+  ctx.shadowColor = color
+  // Two passes: a wide soft glow, then a crisp core.
+  ctx.shadowBlur = base * 0.06 * glow * (0.6 + 0.6 * env)
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.shadowBlur = base * 0.015 * glow
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = lineWidth * 0.35
+  ctx.globalAlpha *= 0.8
+  ctx.stroke()
+}
+
+// ---- Text ----------------------------------------------------------------------------
+
+const measureCtx = document.createElement('canvas').getContext('2d')!
+
+function textMetrics(layer: Layer, w: number, h: number, scale = 1): { px: number; width: number } {
+  const px = num(layer, 'size') * Math.min(w, h) * scale
+  measureCtx.font = cssFont(str(layer, 'font'), px)
+  measureCtx.letterSpacing = `${num(layer, 'spacing') * px}px`
+  return { px, width: measureCtx.measureText(str(layer, 'text')).width }
+}
+
+function drawText(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  const { px } = textMetrics(layer, w, h, pulseScale(layer, t))
+  const text = str(layer, 'text')
+  const x = num(layer, 'x') * w
+  const y = num(layer, 'y') * h
+  ctx.globalAlpha = num(layer, 'opacity')
+  ctx.font = cssFont(str(layer, 'font'), px)
+  ctx.letterSpacing = `${num(layer, 'spacing') * px}px`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+
+  const outline = num(layer, 'outline')
+  if (outline > 0) {
+    ctx.strokeStyle = str(layer, 'outlineColor')
+    ctx.lineWidth = outline * px * 0.15
+    ctx.strokeText(text, x, y)
+  }
+  ctx.fillStyle = str(layer, 'color')
+  ctx.shadowColor = str(layer, 'glowColor')
+  ctx.shadowBlur = px * 0.6 * num(layer, 'glow')
+  ctx.fillText(text, x, y)
+  if (num(layer, 'glow') > 0.3) ctx.fillText(text, x, y)
+}
+
+// ---- Shapes ----------------------------------------------------------------------
+
+function polygon(
+  ctx: CanvasRenderingContext2D,
+  sides: number,
+  rx: number,
+  ry: number,
+  rot = -Math.PI / 2
+): void {
+  for (let i = 0; i < sides; i++) {
+    const a = rot + (i * Math.PI * 2) / sides
+    const x = Math.cos(a) * rx
+    const y = Math.sin(a) * ry
+    if (i === 0) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+}
+
+/** Trace a shape centered on (0, 0) with half-size (rx, ry). */
+export function shapePath(
+  ctx: CanvasRenderingContext2D,
+  type: string,
+  rx: number,
+  ry: number
+): void {
+  ctx.beginPath()
+  switch (type) {
+    case 'circle':
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
+      break
+    case 'square':
+      ctx.rect(-rx, -ry, rx * 2, ry * 2)
+      break
+    case 'triangle':
+      ctx.moveTo(0, -ry)
+      ctx.lineTo(rx, ry)
+      ctx.lineTo(-rx, ry)
+      ctx.closePath()
+      break
+    case 'diamond':
+      polygon(ctx, 4, rx, ry)
+      break
+    case 'hexagon':
+      polygon(ctx, 6, rx, ry, 0)
+      break
+    case 'octagon':
+      polygon(ctx, 8, rx, ry, Math.PI / 8)
+      break
+    case 'line':
+      ctx.moveTo(-rx, 0)
+      ctx.lineTo(rx, 0)
+      break
+    case 'heart': {
+      const top = -ry * 0.45
+      ctx.moveTo(0, ry)
+      ctx.bezierCurveTo(-rx * 1.3, ry * 0.15, -rx * 0.95, -ry * 1.15, 0, top)
+      ctx.bezierCurveTo(rx * 0.95, -ry * 1.15, rx * 1.3, ry * 0.15, 0, ry)
+      ctx.closePath()
+      break
+    }
+    default: {
+      // 5-pointed star
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5
+        const r = i % 2 === 0 ? 1 : 0.42
+        const x = Math.cos(a) * rx * r
+        const y = Math.sin(a) * ry * r
+        if (i === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.closePath()
+    }
+  }
+}
+
+function drawShape(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  const s = pulseScale(layer, t)
+  const rx = (num(layer, 'w') * w * s) / 2
+  const ry = (num(layer, 'h') * h * s) / 2
+  const base = Math.min(w, h)
+  ctx.translate(num(layer, 'x') * w, num(layer, 'y') * h)
+  ctx.rotate((num(layer, 'rotation') * Math.PI) / 180)
+  ctx.globalAlpha = num(layer, 'opacity')
+  ctx.globalCompositeOperation = (str(layer, 'blend') || 'source-over') as GlobalCompositeOperation
+  shapePath(ctx, str(layer, 'shape'), rx, ry)
+  const glow = num(layer, 'glow')
+  if (num(layer, 'fill')) {
+    ctx.fillStyle = str(layer, 'fillColor')
+    ctx.shadowColor = str(layer, 'fillColor')
+    ctx.shadowBlur = base * 0.05 * glow
+    ctx.fill()
+  }
+  const stroke = num(layer, 'stroke')
+  if (stroke > 0) {
+    ctx.strokeStyle = str(layer, 'strokeColor')
+    ctx.shadowColor = str(layer, 'strokeColor')
+    ctx.shadowBlur = base * 0.05 * glow
+    ctx.lineWidth = stroke * base * 0.03
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.stroke()
+  }
+}
+
+// ---- Overlays -----------------------------------------------------------------------
+
+function rng(seed: number): () => number {
+  let s = seed | 0 || 1
+  return () => {
+    s = (s * 1664525 + 1013904223) | 0
+    return ((s >>> 0) % 100000) / 100000
+  }
+}
+
+let noise: HTMLCanvasElement | null = null
+function noiseTile(): HTMLCanvasElement {
+  if (noise) return noise
+  noise = document.createElement('canvas')
+  noise.width = noise.height = 256
+  const nctx = noise.getContext('2d')!
+  const img = nctx.createImageData(256, 256)
+  const r = rng(7)
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.floor(r() * 255)
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+    img.data[i + 3] = 255
+  }
+  nctx.putImageData(img, 0, 0)
+  return noise
+}
+
+function timecode(t: number): string {
+  const fps = 30
+  const total = Math.floor(t * fps)
+  const ff = total % fps
+  const ss = Math.floor(total / fps) % 60
+  const mm = Math.floor(total / fps / 60) % 60
+  const hh = Math.floor(total / fps / 3600)
+  return [hh, mm, ss, ff].map((n) => n.toString().padStart(2, '0')).join(':')
+}
+
+function drawViewfinder(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  const s = Math.min(w, h)
+  const m = s * 0.06
+  const len = s * 0.09
+  const color = str(layer, 'color')
+  ctx.globalAlpha = num(layer, 'opacity')
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.lineWidth = Math.max(2, s * 0.004)
+  ctx.shadowColor = 'rgba(0,0,0,.6)'
+  ctx.shadowBlur = s * 0.006
+
+  // Corner brackets
+  ctx.beginPath()
+  for (const [x, y, dx, dy] of [
+    [m, m, 1, 1],
+    [w - m, m, -1, 1],
+    [m, h - m, 1, -1],
+    [w - m, h - m, -1, -1]
+  ]) {
+    ctx.moveTo(x, y + dy * len)
+    ctx.lineTo(x, y)
+    ctx.lineTo(x + dx * len, y)
+  }
+  ctx.stroke()
+
+  const fs = s * 0.042
+  ctx.font = `${fs}px "VT323", ui-monospace, monospace`
+  ctx.textBaseline = 'middle'
+
+  // Blinking REC dot and timecode
+  const top = m + fs * 0.9
+  if (Math.floor(t * 1.5) % 2 === 0) {
+    ctx.save()
+    ctx.fillStyle = '#ff2b2b'
+    ctx.beginPath()
+    ctx.arc(m + fs * 0.9, top, fs * 0.32, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  ctx.textAlign = 'left'
+  ctx.fillText('REC', m + fs * 1.5, top)
+  ctx.fillText(timecode(t), m + fs * 3.6, top)
+
+  // Battery
+  const bw = fs * 1.6
+  const bh = fs * 0.75
+  const bx = w - m - fs * 0.8 - bw
+  const by = top - bh / 2
+  ctx.strokeRect(bx, by, bw, bh)
+  ctx.fillRect(bx + bw, by + bh * 0.3, bh * 0.18, bh * 0.4)
+  for (let i = 0; i < 3; i++)
+    ctx.fillRect(bx + bh * 0.18 + i * bw * 0.3, by + bh * 0.2, bw * 0.22, bh * 0.6)
+
+  // Bottom info
+  const bottom = h - m - fs * 0.9
+  ctx.textAlign = 'right'
+  ctx.fillText('4K  60', w - m - fs * 0.8, bottom)
+  ctx.textAlign = 'left'
+  ctx.fillText('ISO 800', m + fs * 0.8, bottom)
+
+  // Exposure scale
+  const scaleW = s * 0.36
+  const sx = w / 2 - scaleW / 2
+  ctx.beginPath()
+  for (let i = 0; i <= 20; i++) {
+    const x = sx + (scaleW * i) / 20
+    const tall = i % 5 === 0 ? fs * 0.5 : fs * 0.25
+    ctx.moveTo(x, bottom - tall / 2)
+    ctx.lineTo(x, bottom + tall / 2)
+  }
+  ctx.stroke()
+
+  // Center cross
+  const c = s * 0.02
+  ctx.beginPath()
+  ctx.moveTo(w / 2 - c, h / 2)
+  ctx.lineTo(w / 2 + c, h / 2)
+  ctx.moveTo(w / 2, h / 2 - c)
+  ctx.lineTo(w / 2, h / 2 + c)
+  ctx.stroke()
+}
+
+function drawFilm(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  const s = Math.min(w, h)
+  const frame = Math.floor(t * 24)
+  const r = rng(frame * 9973 + 1)
+  const opacity = num(layer, 'opacity')
+  const grain = num(layer, 'grain')
+  const flicker = num(layer, 'flicker')
+
+  // Warm tint and flicker
+  ctx.globalAlpha = opacity
+  ctx.globalCompositeOperation = 'soft-light'
+  ctx.fillStyle = `rgba(255, 190, 120, ${0.25 + flicker * 0.2 * r()})`
+  ctx.fillRect(0, 0, w, h)
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.fillStyle = `rgba(0,0,0,${flicker * 0.12 * r()})`
+  ctx.fillRect(0, 0, w, h)
+
+  // Vignette
+  const v = ctx.createRadialGradient(w / 2, h / 2, s * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6)
+  v.addColorStop(0, 'rgba(0,0,0,0)')
+  v.addColorStop(1, `rgba(0,0,0,${0.75 * opacity})`)
+  ctx.fillStyle = v
+  ctx.fillRect(0, 0, w, h)
+
+  // Grain
+  if (grain > 0) {
+    const tile = noiseTile()
+    ctx.save()
+    ctx.globalAlpha = grain * 0.35 * opacity
+    ctx.globalCompositeOperation = 'overlay'
+    const pattern = ctx.createPattern(tile, 'repeat')!
+    pattern.setTransform(new DOMMatrix().translate(r() * 256, r() * 256))
+    ctx.fillStyle = pattern
+    ctx.fillRect(0, 0, w, h)
+    ctx.restore()
+  }
+
+  // Occasional scratches and dust
+  ctx.globalAlpha = opacity * 0.6
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'
+  ctx.lineWidth = Math.max(1, s * 0.0015)
+  if (r() < 0.35 * (flicker + 0.2)) {
+    const x = r() * w
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x + (r() - 0.5) * s * 0.03, h)
+    ctx.stroke()
+  }
+  ctx.fillStyle = 'rgba(20,20,20,.8)'
+  for (let i = 0; i < 4; i++) {
+    if (r() < 0.5) {
+      ctx.beginPath()
+      ctx.arc(r() * w, r() * h, r() * s * 0.004 + 1, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
+  // Sprocket strips on both sides, rolling slowly
+  ctx.globalAlpha = opacity
+  const band = s * 0.07
+  const hole = { w: band * 0.42, h: band * 0.55 }
+  const gap = band * 0.95
+  const offset = (t * band * 4) % gap
+  ctx.fillStyle = '#0b0906'
+  ctx.fillRect(0, 0, band, h)
+  ctx.fillRect(w - band, 0, band, h)
+  ctx.fillStyle = 'rgba(235, 225, 205, .85)'
+  for (let y = -gap + offset; y < h + gap; y += gap) {
+    for (const x of [band / 2 - hole.w / 2, w - band / 2 - hole.w / 2]) {
+      ctx.beginPath()
+      ctx.roundRect(x, y, hole.w, hole.h, hole.w * 0.2)
+      ctx.fill()
+    }
+  }
+}
+
+// ---- Selection boxes for the Move tool ------------------------------------------
+
+/** Where a movable layer sits on the canvas, in canvas pixels. */
+export function layerBox(layer: Layer, w: number, h: number): Box | null {
+  const base = Math.min(w, h)
+  if (layer.kind === 'pulse') {
+    const r = (num(layer, 'size') * base) / 2
+    const pad = r * 0.2
+    return {
+      x: num(layer, 'x') * w - r - pad,
+      y: num(layer, 'y') * h - r - pad,
+      w: (r + pad) * 2,
+      h: (r + pad) * 2
+    }
+  }
+  if (layer.kind === 'text') {
+    const { px, width } = textMetrics(layer, w, h)
+    const bw = Math.max(px, width) + px * 0.4
+    return {
+      x: num(layer, 'x') * w - bw / 2,
+      y: num(layer, 'y') * h - px * 0.7,
+      w: bw,
+      h: px * 1.4
+    }
+  }
+  if (layer.kind === 'hearts' && (layer.props.mode === 'burst' || layer.props.mode === 'orbit')) {
+    const r = base * 0.3
+    return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
+  }
+  if (layer.kind === 'math') {
+    // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
+    const reach =
+      layer.props.layout === 'tunnel'
+        ? 1.5
+        : layer.props.curve === 'lissajous' || layer.props.curve === 'spiro'
+          ? 1.2
+          : 1.05
+    const r = (num(layer, 'size') * base * reach) / 2
+    return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
+  }
+  if (layer.kind === 'shape' && str(layer, 'shape') === 'line') {
+    // A rotated line: box around both ends, padded so short or flat lines are easy to grab.
+    const half = (num(layer, 'w') * w) / 2
+    const a = (num(layer, 'rotation') * Math.PI) / 180
+    const pad = base * 0.02 + num(layer, 'stroke') * base * 0.015
+    const dx = Math.abs(Math.cos(a) * half) + pad
+    const dy = Math.abs(Math.sin(a) * half) + pad
+    const cx = num(layer, 'x') * w
+    const cy = num(layer, 'y') * h
+    return { x: cx - dx, y: cy - dy, w: dx * 2, h: dy * 2 }
+  }
+  if (layer.kind === 'shape') {
+    const bw = num(layer, 'w') * w
+    const bh = num(layer, 'h') * h
+    return { x: num(layer, 'x') * w - bw / 2, y: num(layer, 'y') * h - bh / 2, w: bw, h: bh }
+  }
+  if (layer.kind === 'media' && str(layer, 'fit') === 'free') return mediaRect(layer, w, h)
+  return null
+}
+
+// ---- The frame ----------------------------------------------------------------------
+
+export function renderFrame(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  t: number,
+  /** An effect being previewed, drawn on top of every layer. */
+  extra?: { layer: Layer; t: number }
+): void {
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.globalAlpha = 1
+  ctx.shadowBlur = 0
+  ctx.fillStyle = '#000'
+  ctx.fillRect(0, 0, w, h)
+
+  drawLayers(ctx, project.layers, w, h, t)
+  if (extra) {
+    ctx.save()
+    drawLayer(ctx, extra.layer, w, h, extra.t)
+    ctx.restore()
+  }
+}
+
+let frameScratch: HTMLCanvasElement | null = null
+
+/** Draw layers (given top-first, like the Layers panel) from the bottom up, with their erased parts. */
+function drawLayers(
+  ctx: CanvasRenderingContext2D,
+  layers: Layer[],
+  w: number,
+  h: number,
+  t: number
+): void {
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const layer = layers[i]
+    if (!isActive(layer, t)) continue
+    const mask = layer.kind !== 'media' ? masks.get(layer.id) : undefined
+    if (mask) {
+      // Erased parts: draw the layer on its own canvas, cut it with the mask, then composite.
+      frameScratch ??= document.createElement('canvas')
+      if (frameScratch.width !== w || frameScratch.height !== h) {
+        frameScratch.width = w
+        frameScratch.height = h
+      }
+      const fc = frameScratch.getContext('2d')!
+      fc.clearRect(0, 0, w, h)
+      fc.save()
+      drawLayer(fc, layer, w, h, t)
+      fc.restore()
+      fc.save()
+      fc.globalCompositeOperation = 'destination-in'
+      fc.drawImage(mask, 0, 0, w, h)
+      fc.restore()
+      ctx.drawImage(frameScratch, 0, 0)
+      continue
+    }
+    ctx.save()
+    drawLayer(ctx, layer, w, h, t)
+    ctx.restore()
+  }
+}
+
+/** Draw just these layers onto a new transparent canvas (used by Merge). */
+export function renderLayers(layers: Layer[], w: number, h: number, t: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  drawLayers(canvas.getContext('2d')!, layers, w, h, t)
+  return canvas
+}
+
+export function drawLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number
+): void {
+  {
+    switch (layer.kind) {
+      case 'blank': {
+        const sheet = paints.get(layer.id)
+        if (sheet) {
+          ctx.globalAlpha = Number(layer.props.opacity ?? 1)
+          const s = pulseScale(layer, t)
+          ctx.drawImage(sheet, (w - w * s) / 2, (h - h * s) / 2, w * s, h * s)
+        }
+        break
+      }
+      case 'media':
+        drawMediaLayer(ctx, layer, w, h, t)
+        break
+      case 'dark':
+        ctx.globalAlpha = num(layer, 'opacity')
+        ctx.fillStyle = str(layer, 'color')
+        ctx.fillRect(0, 0, w, h)
+        break
+      case 'pulse':
+        drawPulse(ctx, layer, w, h, t)
+        break
+      case 'text':
+        drawText(ctx, layer, w, h, t)
+        break
+      case 'shape':
+        drawShape(ctx, layer, w, h, t)
+        break
+      case 'math':
+        drawMathShape(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'hearts':
+        drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'overlay':
+        if (str(layer, 'style') === 'film') drawFilm(ctx, layer, w, h, t)
+        else drawViewfinder(ctx, layer, w, h, t)
+        break
+    }
+  }
+}
+
+export { formatTime }

@@ -22,7 +22,25 @@
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
-    "@electron-toolkit/utils": "^4.0.0"
+    "@electron-toolkit/utils": "^4.0.0",
+    "@fontsource/audiowide": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/lobster": "^5.3.1",
+    "@fontsource/monoton": "^5.3.1",
+    "@fontsource/neonderthaw": "^5.3.1",
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/quicksand": "^5.3.1",
+    "@fontsource/righteous": "^5.3.1",
+    "@fontsource/rubik-glitch": "^5.3.1",
+    "@fontsource/syne": "^5.3.1",
+    "@fontsource/tilt-neon": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config-prettier": "^3.0.1",
