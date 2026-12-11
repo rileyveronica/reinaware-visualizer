@@ -97,13 +97,12 @@
     ctx.strokeRect(box.x, box.y, box.w, box.h)
     ctx.setLineDash([])
     ctx.fillStyle = '#fff'
-    for (const [x, y] of [
-      [box.x, box.y],
-      [box.x + box.w, box.y],
-      [box.x, box.y + box.h],
-      [box.x + box.w, box.y + box.h]
-    ]) {
-      ctx.fillRect(x - 6, y - 6, 12, 12)
+    const hs = 5 * screenScale()
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'
+    ctx.lineWidth = screenScale()
+    for (const [x, y] of corners(box)) {
+      ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2)
+      ctx.strokeRect(x - hs, y - hs, hs * 2, hs * 2)
     }
     ctx.restore()
   }
@@ -135,8 +134,66 @@
   })
 
   // ---- Pointer tools ----
+  type Box = { x: number; y: number; w: number; h: number }
+
+  /** Canvas pixels per screen pixel (the canvas is drawn smaller than 1920 wide). */
+  function screenScale(): number {
+    const r = overlay?.getBoundingClientRect()
+    return r && r.width ? size.width / r.width : 1
+  }
+
+  function corners(b: Box): [number, number][] {
+    return [
+      [b.x, b.y],
+      [b.x + b.w, b.y],
+      [b.x, b.y + b.h],
+      [b.x + b.w, b.y + b.h]
+    ]
+  }
+
+  /** Which size properties a layer has, so a corner drag can scale them. */
+  function sizeKeys(layer: Layer): string[] {
+    switch (layer.kind) {
+      case 'media':
+        return ['scale']
+      case 'shape':
+        return ['w', 'h']
+      case 'hearts':
+        return layer.props.mode === 'orbit' ? ['spread'] : ['size']
+      default:
+        return ['size']
+    }
+  }
+
+  /** The corner handle under the pointer on the selected layer, if any (index 0-3). */
+  function handleAt(p: {
+    x: number
+    y: number
+  }): { layer: Layer; box: Box; corner: number } | null {
+    const layer = selectedLayer()
+    if (!layer || project.playing) return null
+    const box = layerBox(layer, size.width, size.height)
+    if (!box) return null
+    const reach = 10 * screenScale()
+    const i = corners(box).findIndex(
+      ([x, y]) => Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach
+    )
+    return i < 0 ? null : { layer, box, corner: i }
+  }
+
+  const CURSORS = ['nwse-resize', 'nesw-resize', 'nesw-resize', 'nwse-resize']
+  let hoverCursor = $state('')
+
   type Drag =
     | { mode: 'move'; layer: Layer; dx: number; dy: number }
+    | {
+        mode: 'resize'
+        layer: Layer
+        cx: number
+        cy: number
+        startDist: number
+        start: Record<string, number>
+      }
     | { mode: 'paint'; layer: Layer }
     | { mode: 'shape'; layer: Layer; sx: number; sy: number }
   let drag: Drag | null = null
@@ -192,7 +249,20 @@
     const p = toCanvas(e)
     const tool = project.tool
 
-    if (tool === 'move') {
+    if (tool === 'move' && handleAt(p)) {
+      // Grab a corner: scale the layer around its center.
+      const { layer, box } = handleAt(p)!
+      const cx = box.x + box.w / 2
+      const cy = box.y + box.h / 2
+      drag = {
+        mode: 'resize',
+        layer,
+        cx,
+        cy,
+        startDist: Math.max(1, Math.hypot(p.x - cx, p.y - cy)),
+        start: Object.fromEntries(sizeKeys(layer).map((k) => [k, Number(layer.props[k])]))
+      }
+    } else if (tool === 'move') {
       const hit = project.layers.find((l) => {
         if (!l.visible) return false
         const b = layerBox(l, size.width, size.height)
@@ -244,8 +314,17 @@
   function onPointerMove(e: PointerEvent): void {
     const p = toCanvas(e)
     pointer = p
-    if (!drag) return
-    if (drag.mode === 'move') {
+    if (!drag) {
+      const h = project.tool === 'move' ? handleAt(p) : null
+      hoverCursor = h ? CURSORS[h.corner] : ''
+      return
+    }
+    if (drag.mode === 'resize') {
+      const factor = Math.max(0.02, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist)
+      for (const [k, v] of Object.entries(drag.start)) {
+        drag.layer.props[k] = Math.min(6, Math.max(0.005, v * factor))
+      }
+    } else if (drag.mode === 'move') {
       drag.layer.props.x = Math.min(1, Math.max(0, p.x / size.width + drag.dx))
       drag.layer.props.y = Math.min(1, Math.max(0, p.y / size.height + drag.dy))
     } else if (drag.mode === 'paint') {
@@ -432,6 +511,7 @@
     <canvas
       bind:this={overlay}
       class="overlay tool-{project.tool}"
+      style:cursor={hoverCursor || null}
       width={size.width}
       height={size.height}
       onpointerdown={onPointerDown}
