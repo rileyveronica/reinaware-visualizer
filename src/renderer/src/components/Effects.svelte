@@ -2,7 +2,7 @@
   import { addLayer, project } from '../lib/project.svelte'
   import { TEMPLATES, type Template } from '../lib/templates'
 
-  const groups = ['Layers', 'Effects', 'Overlays'] as const
+  const groups = ['Layers', 'Math shapes', 'Effects', 'Overlays'] as const
 
   function add(t: Template): void {
     if (!t.make) return

@@ -212,6 +212,85 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     opacity,
     blend
   ],
+  math: [
+    {
+      type: 'select',
+      key: 'curve',
+      label: 'Curve',
+      options: [
+        { label: 'Ellipse flower', value: 'flower' },
+        { label: 'Rose (r = cos kθ)', value: 'rose' },
+        { label: 'Spirograph', value: 'spiro' },
+        { label: 'Lissajous', value: 'lissajous' },
+        { label: 'Star polygon', value: 'star' },
+        { label: 'Heart curve', value: 'heart' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Spin', value: 'spin' },
+        { label: 'Bloom', value: 'bloom' },
+        { label: 'Morph', value: 'morph' },
+        { label: 'Draw', value: 'draw' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'copies', label: 'Copies', min: 1, max: 24, step: 1 },
+    {
+      type: 'slider',
+      key: 'petals',
+      label: 'Petals / lobes',
+      min: 1,
+      max: 12,
+      step: 1,
+      showIf: (l) => l.props.curve !== 'flower' && l.props.curve !== 'heart'
+    },
+    { type: 'slider', key: 'shape', label: 'Shape', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 1.4, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line',
+      min: 0.05,
+      max: 1.5,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Neon glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Rainbow', value: 'rainbow' },
+        { label: 'One color', value: 'single' },
+        { label: 'Two colors', value: 'two' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Color', showIf: (l) => l.props.colors !== 'rainbow' },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Second color',
+      showIf: (l) => l.props.colors === 'two'
+    },
+    ...pulse,
+    opacity,
+    blend
+  ],
   dark: [
     { type: 'slider', key: 'opacity', label: 'Opacity', min: 0, max: 1, step: 0.01, percent: true },
     { type: 'color', key: 'color', label: 'Color' }

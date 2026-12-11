@@ -7,7 +7,7 @@ export interface Template {
   description: string
   /** CSS background for the preview tile. */
   art: string
-  group: 'Layers' | 'Effects' | 'Overlays'
+  group: 'Layers' | 'Math shapes' | 'Effects' | 'Overlays'
   make?: () => Layer
 }
 
@@ -43,6 +43,96 @@ export const TEMPLATES: Template[] = [
     description: 'Star, heart, circle, square, triangle, hexagon, octagon…',
     art: 'radial-gradient(circle, #ff2fa6 0 30%, transparent 31%), #120f22',
     make: () => makeLayer('shape', 'Star')
+  },
+  {
+    id: 'math-flower',
+    group: 'Math shapes',
+    name: 'Ellipse flower',
+    description: 'Rotated ellipses that make a flower (from the Desmos drawing)',
+    art: 'radial-gradient(ellipse 18% 45% at 50% 30%, transparent 70%, #ff2fa6 72%, transparent 80%), radial-gradient(ellipse 45% 18% at 70% 50%, transparent 70%, #3ff0ff 72%, transparent 80%), radial-gradient(ellipse 45% 18% at 30% 55%, transparent 70%, #9b5cff 72%, transparent 80%), #0a0814',
+    make: () => makeLayer('math', 'Ellipse flower')
+  },
+  {
+    id: 'math-rose',
+    group: 'Math shapes',
+    name: 'Rose curve',
+    description: 'r = cos(kθ): petals that bloom with the beat',
+    art: 'conic-gradient(from 0deg, #ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('math', 'Rose curve', {
+        curve: 'rose',
+        copies: 3,
+        petals: 5,
+        shape: 0.2,
+        motion: 'bloom'
+      })
+  },
+  {
+    id: 'math-spiro',
+    group: 'Math shapes',
+    name: 'Spirograph',
+    description: 'Looping gear patterns that slowly change shape',
+    art: 'repeating-radial-gradient(circle, #3ff0ff 0 2px, transparent 2px 8px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Spirograph', {
+        curve: 'spiro',
+        copies: 1,
+        petals: 5,
+        shape: 0.4,
+        motion: 'morph',
+        colors: 'single',
+        color: '#3ff0ff',
+        thickness: 0.15
+      })
+  },
+  {
+    id: 'math-lissajous',
+    group: 'Math shapes',
+    name: 'Lissajous',
+    description: 'Oscilloscope-style weaving lines',
+    art: 'repeating-linear-gradient(45deg, #3dff8b 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, #3dff8b 0 1px, transparent 1px 9px), #0a0814',
+    make: () =>
+      makeLayer('math', 'Lissajous', {
+        curve: 'lissajous',
+        copies: 1,
+        petals: 3,
+        motion: 'morph',
+        colors: 'single',
+        color: '#3dff8b',
+        thickness: 0.15
+      })
+  },
+  {
+    id: 'math-star',
+    group: 'Math shapes',
+    name: 'Star polygon',
+    description: 'Geometric stars that spin',
+    art: 'conic-gradient(from 18deg, #ffd23f 0 10%, transparent 10% 20%, #ffd23f 20% 30%, transparent 30% 40%, #ffd23f 40% 50%, transparent 50% 60%, #ffd23f 60% 70%, transparent 70% 80%, #ffd23f 80% 90%, transparent 90%)',
+    make: () =>
+      makeLayer('math', 'Star polygon', {
+        curve: 'star',
+        copies: 2,
+        petals: 3,
+        colors: 'two',
+        color: '#ffd23f',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'math-hearts',
+    group: 'Math shapes',
+    name: 'Heart ring',
+    description: 'A ring of neon heart curves',
+    art: 'radial-gradient(circle at 35% 40%, #ff2fa6 0 18%, transparent 19%), radial-gradient(circle at 65% 40%, #ff2fa6 0 18%, transparent 19%), #0a0814',
+    make: () =>
+      makeLayer('math', 'Heart ring', {
+        curve: 'heart',
+        copies: 8,
+        colors: 'two',
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        motion: 'spin'
+      })
   },
   {
     id: 'ring',
