@@ -180,11 +180,48 @@ function defaultScale(asset: Asset): number {
 }
 
 /** Put an image or video into a layer (turning an empty layer into a media layer). */
+// ---- Video limit ----
+// Each video decodes live during preview. 1080p uses one slot, anything bigger
+// (1440p, 4K) uses two, so four 1080p videos or two 4K videos fit at a time.
+export const VIDEO_SLOTS = 4
+
+export function videoSlots(asset: Asset): number {
+  return asset.width * asset.height > 1920 * 1080 * 1.2 ? 2 : 1
+}
+
+export function isLarge(asset: Asset): boolean {
+  return videoSlots(asset) > 1
+}
+
+/** Slots used by videos in layers, not counting `except` (a layer about to change). */
+export function videoSlotsUsed(except?: Layer): number {
+  let used = 0
+  for (const l of project.layers) {
+    if (l === except || l.kind !== 'media') continue
+    const a = assetById(String(l.props.assetId))
+    if (a?.kind === 'video') used += videoSlots(a)
+  }
+  return used
+}
+
+/** Whether a video fits in the remaining slots; explains why not if it doesn't. */
+export function canUseVideo(asset: Asset, replacing?: Layer): boolean {
+  if (asset.kind !== 'video') return true
+  if (videoSlotsUsed(replacing) + videoSlots(asset) <= VIDEO_SLOTS) return true
+  toast(
+    isLarge(asset)
+      ? 'No room for another 4K video: the limit is two 4K or four 1080p videos at a time. Remove a video layer, or use a 1080p version (4K counts as two).'
+      : 'That is the most videos the preview can play smoothly: four 1080p, or two 4K. Remove a video layer to add this one.'
+  )
+  return false
+}
+
 export function useAssetInLayer(layer: Layer, asset: Asset, at?: { x: number; y: number }): void {
   if (asset.kind === 'audio') {
     void useAsSong(asset)
     return
   }
+  if (!canUseVideo(asset, layer)) return
   const wasMedia = layer.kind === 'media'
   const fillsFrame =
     asset.kind === 'video' &&
@@ -216,8 +253,9 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void
     void useAsSong(asset)
     return
   }
+  if (!canUseVideo(asset)) return
   const layer = makeLayer('blank', asset.name)
-  addLayer(layer)
+  if (!addLayer(layer)) return
   // Work on the reactive copy now stored in project.layers.
   useAssetInLayer(
     project.layers.find((l) => l.id === layer.id)!,

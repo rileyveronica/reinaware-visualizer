@@ -284,14 +284,23 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 export function toast(message: string): void {
   project.toast = message
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (project.toast = ''), 2800)
+  // Longer messages stay up longer so there's time to read them.
+  toastTimer = setTimeout(() => (project.toast = ''), Math.max(2800, message.length * 60))
 }
 
-/** Insert above the selected layer (or at the top), like Photoshop. */
-export function addLayer(layer: Layer): void {
+/** Most layers a project can hold; keeps preview and export responsive. */
+export const MAX_LAYERS = 50
+
+/** Insert above the selected layer (or at the top), like Photoshop. Returns false at the cap. */
+export function addLayer(layer: Layer): boolean {
+  if (project.layers.length >= MAX_LAYERS) {
+    toast(`A project can have up to ${MAX_LAYERS} layers. Remove one to add another.`)
+    return false
+  }
   const i = project.layers.findIndex((l) => l.id === project.selectedId)
   project.layers.splice(i === -1 ? 0 : i, 0, layer)
   project.selectedId = layer.id
+  return true
 }
 
 export function removeLayer(id: string): void {

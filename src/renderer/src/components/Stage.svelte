@@ -108,10 +108,44 @@
     ctx.restore()
   }
 
+  // ---- Preview speed ----
+  // Lighter preview renders at half resolution. It only affects the preview, never the export.
+  let light = $state(localStorage.getItem('lightPreview') === '1')
+  let slow = $state(false)
+  let slowDismissed = false
+  let fps = $state(60)
+  const quality = $derived(light ? 0.5 : 1)
+
+  function setLight(on: boolean): void {
+    light = on
+    localStorage.setItem('lightPreview', on ? '1' : '0')
+    slow = false
+  }
+
+  let lastFrame = 0
+  let slowSince = 0
+  function measure(now: number): void {
+    const dt = now - lastFrame
+    lastFrame = now
+    // Only judge speed while playing, and ignore gaps (tab hidden, window moved).
+    if (!project.playing || dt <= 0 || dt > 500) {
+      slowSince = 0
+      return
+    }
+    fps = fps * 0.95 + (1000 / dt) * 0.05
+    if (fps < 28) {
+      slowSince ||= now
+      if (now - slowSince > 3000 && !light && !slowDismissed) slow = true
+    } else {
+      slowSince = 0
+    }
+  }
+
   onMount(() => {
     const ctx = canvas.getContext('2d')!
     let raf = 0
-    const loop = (): void => {
+    const loop = (now: number): void => {
+      measure(now)
       // A previewed effect keeps moving even when the song is paused.
       const extra = preview.layer
         ? {
@@ -121,7 +155,7 @@
               : project.time + (performance.now() - preview.started) / 1000
           }
         : undefined
-      renderFrame(ctx, size.width, size.height, project.time, extra)
+      renderFrame(ctx, size.width * quality, size.height * quality, project.time, extra)
       drawOverlay()
       raf = requestAnimationFrame(loop)
     }
@@ -291,7 +325,7 @@
       drag = { mode: 'paint', layer }
       strokeOn(layer, p, p)
     } else if (tool === 'shape') {
-      addLayer(
+      const added = addLayer(
         makeLayer('shape', SHAPE_LABEL[project.shapeType] ?? 'Shape', {
           shape: project.shapeType,
           fill: project.shapeFilled ? 1 : 0,
@@ -304,6 +338,7 @@
           h: 0.001
         })
       )
+      if (!added) return
       drag = { mode: 'shape', layer: selectedLayer()!, sx: p.x, sy: p.y }
     } else {
       toast(`${TOOL_INFO[tool].label} is coming in a later version`)
@@ -508,7 +543,7 @@
     ondragleave={() => (dropHover = false)}
     ondrop={onDrop}
   >
-    <canvas bind:this={canvas} width={size.width} height={size.height}></canvas>
+    <canvas bind:this={canvas} width={size.width * quality} height={size.height * quality}></canvas>
     <canvas
       bind:this={overlay}
       class="overlay tool-{project.tool}"
@@ -527,6 +562,30 @@
       </div>
     {/if}
   </div>
+
+  {#if slow}
+    <div class="perf">
+      <span>
+        Preview is running slowly ({Math.round(fps)} fps). Your exported video will still be full quality
+        and smooth.
+      </span>
+      <button class="btn small primary" onclick={() => setLight(true)}>Use lighter preview</button>
+      <button
+        class="btn small"
+        onclick={() => {
+          slow = false
+          slowDismissed = true
+        }}
+      >
+        Dismiss
+      </button>
+    </div>
+  {:else if light}
+    <div class="perf quiet">
+      <span>Lighter preview is on (half resolution). Export is unaffected.</span>
+      <button class="btn small" onclick={() => setLight(false)}>Full quality preview</button>
+    </div>
+  {/if}
 
   <div class="transport">
     <button class="btn icon ghost" title="Back to start (Home)" onclick={() => seek(0)}>
@@ -734,6 +793,40 @@
 
   .overlay.tool-shape {
     cursor: crosshair;
+  }
+
+  .perf {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 auto 8px;
+    padding: 8px 12px;
+    max-width: 760px;
+    border: 1px solid #ffb84d;
+    border-radius: var(--radius);
+    background: rgba(255, 184, 77, 0.1);
+    font-size: 12px;
+  }
+
+  .perf span {
+    flex: 1;
+  }
+
+  .perf.quiet {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .btn.small {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .btn.primary {
+    background: var(--pink);
+    border-color: var(--pink);
+    color: #fff;
   }
 
   .hint {

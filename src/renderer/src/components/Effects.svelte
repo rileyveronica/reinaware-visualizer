@@ -15,7 +15,7 @@
     // Reuse the previewed layer so its settings carry over exactly.
     const layer = preview.template?.id === t.id && preview.layer ? preview.layer : t.make()
     clearPreview()
-    addLayer(layer)
+    if (!addLayer(layer)) return
     // Ready to drag and resize it right away (empty layers keep the current tool).
     if (t.id !== 'blank' && t.id !== 'opacity') project.tool = 'move'
     project.panel = 'Properties'

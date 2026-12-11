@@ -2,10 +2,21 @@
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import { formatTime, project, selectedLayer, type Asset } from '../lib/project.svelte'
-  import { addAssetLayer, importFiles, removeAsset, useAsSong, useAssetInLayer } from '../lib/media'
+  import {
+    addAssetLayer,
+    importFiles,
+    isLarge,
+    removeAsset,
+    useAsSong,
+    useAssetInLayer,
+    VIDEO_SLOTS,
+    videoSlotsUsed
+  } from '../lib/media'
 
   let input: HTMLInputElement
   const visual = $derived(project.assets.filter((a) => a.kind !== 'audio'))
+  const slotsUsed = $derived(videoSlotsUsed())
+  const hasVideo = $derived(project.assets.some((a) => a.kind === 'video'))
   const songs = $derived(project.assets.filter((a) => a.kind === 'audio'))
   const target = $derived.by(() => {
     const l = selectedLayer()
@@ -42,6 +53,17 @@
       Click to add as a new layer, or drag it onto the canvas.
     {/if}
   </p>
+  {#if hasVideo}
+    <div class="slots" title="Each 1080p video uses 1 slot; 4K uses 2">
+      <span>Video slots: <b>{slotsUsed} of {VIDEO_SLOTS}</b> used</span>
+      <span class="bar">
+        {#each Array.from({ length: VIDEO_SLOTS }, (_, i) => i) as i (i)}
+          <i class:full={i < slotsUsed}></i>
+        {/each}
+      </span>
+      <small>Tip: import videos in 1080p. You can use four 1080p videos, or two 4K.</small>
+    </div>
+  {/if}
   <div class="grid">
     {#each visual as asset (asset.id)}
       <div class="asset">
@@ -56,6 +78,9 @@
           <span class="tag">
             {asset.kind === 'video' ? `▶ ${formatTime(asset.duration, false)}` : 'Image'}
           </span>
+          {#if asset.kind === 'video' && isLarge(asset)}
+            <span class="tag big" title="Larger than 1080p: uses 2 video slots">4K · 2 slots</span>
+          {/if}
         </button>
         <div class="meta">
           <span class="name">{asset.name}</span>
@@ -101,6 +126,44 @@
 />
 
 <style>
+  .slots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 0 0 10px;
+    font-size: 12px;
+  }
+
+  .slots .bar {
+    display: flex;
+    gap: 3px;
+  }
+
+  .slots i {
+    width: 18px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+
+  .slots i.full {
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+
+  .slots small {
+    width: 100%;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .tag.big {
+    left: auto;
+    right: 6px;
+    color: #ffb84d;
+  }
+
   .link {
     display: inline-flex;
     align-items: center;
