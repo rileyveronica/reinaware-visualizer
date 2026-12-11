@@ -11,6 +11,7 @@ export type Control = Base &
     | { type: 'select'; options: { label: string; value: string }[] }
     | { type: 'text' }
     | { type: 'font' }
+    | { type: 'filter' }
   )
 
 const blend: Control = {
@@ -63,6 +64,8 @@ const pulse: Control[] = [
 const isFree = (l: Layer): boolean => l.props.fit === 'free'
 const isVideo = (l: Layer): boolean => String(l.props.assetId).length > 0 && l.props.isVideo === 1
 
+const hasFilter = (l: Layer): boolean => !!l.props.filter && l.props.filter !== 'none'
+
 export const CONTROLS: Record<LayerKind, Control[]> = {
   blank: [opacity, ...pulse],
   media: [
@@ -85,6 +88,35 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       step: 0.01,
       percent: true,
       showIf: isFree
+    },
+    { type: 'filter', key: 'filter', label: 'Filter' },
+    {
+      type: 'slider',
+      key: 'filterAmount',
+      label: 'Filter strength',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: hasFilter
+    },
+    {
+      type: 'color',
+      key: 'filterColor1',
+      label: 'Shadow color',
+      showIf: (l) => l.props.filter === 'duotone'
+    },
+    {
+      type: 'color',
+      key: 'filterColor2',
+      label: 'Highlight color',
+      showIf: (l) => l.props.filter === 'duotone'
+    },
+    {
+      type: 'color',
+      key: 'filterColor2',
+      label: 'Neon color for gray edges',
+      showIf: (l) => l.props.filter === 'neon'
     },
     ...pulse,
     opacity,

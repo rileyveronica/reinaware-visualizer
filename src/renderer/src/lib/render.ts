@@ -13,6 +13,7 @@ import { masks, paints } from './masks'
 import { cssFont } from './fonts'
 import { drawMathShape } from './mathshapes'
 import { drawHearts } from './hearts'
+import { applyFilter, filterOf } from './filters'
 
 export interface Box {
   x: number
@@ -78,23 +79,33 @@ function drawMediaLayer(
   ctx.globalCompositeOperation = (str(layer, 'blend') || 'source-over') as GlobalCompositeOperation
 
   const mask = masks.get(layer.id)
-  if (!mask) {
+  const filter = filterOf(layer)
+  const filtered = filter.filter !== 'none'
+  if (!mask && !filtered) {
     ctx.drawImage(el, dx, dy, dw, dh)
     return
   }
-  // Apply the eraser mask on a scratch canvas, then draw the result.
-  const sw = Math.max(1, Math.min(4096, Math.ceil(dw)))
-  const sh = Math.max(1, Math.min(4096, Math.ceil(dh)))
+  // Apply the eraser mask (and filter) on a scratch canvas, then draw the result.
+  // Filters run at up to 1920px, which keeps video smooth; the result is scaled to fit.
+  const limit = filtered ? 1920 : 4096
+  const fit = Math.min(1, limit / Math.max(dw, dh))
+  const sw = Math.max(1, Math.ceil(dw * fit))
+  const sh = Math.max(1, Math.ceil(dh * fit))
   scratch ??= document.createElement('canvas')
-  if (scratch.width < sw) scratch.width = sw
-  if (scratch.height < sh) scratch.height = sh
+  if (scratch.width !== sw || scratch.height !== sh) {
+    scratch.width = sw
+    scratch.height = sh
+  }
   const sc = scratch.getContext('2d')!
   sc.clearRect(0, 0, sw, sh)
   sc.globalCompositeOperation = 'source-over'
   sc.drawImage(el, 0, 0, sw, sh)
-  sc.globalCompositeOperation = 'destination-in'
-  sc.drawImage(mask, 0, 0, sw, sh)
-  ctx.drawImage(scratch, 0, 0, sw, sh, dx, dy, dw, dh)
+  if (mask) {
+    sc.globalCompositeOperation = 'destination-in'
+    sc.drawImage(mask, 0, 0, sw, sh)
+  }
+  const out = filtered ? applyFilter(scratch, filter, t, beatEnvelope(t, 1)) : scratch
+  ctx.drawImage(out, 0, 0, sw, sh, dx, dy, dw, dh)
 }
 
 // ---- Beat pulse ring / orb -------------------------------------------------------

@@ -6,6 +6,8 @@
   import { KIND_LABEL, layerAsset, project, selectedLayer } from '../lib/project.svelte'
   import { importFiles, useAssetInLayer } from '../lib/media'
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
+  import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
+  import type { Layer } from '../lib/project.svelte'
 
   const layer = $derived(selectedLayer())
   const controls = $derived(
@@ -37,6 +39,55 @@
   function show(value: number, percent?: boolean, unit?: string): string {
     if (percent) return `${Math.round(value * 100)}%`
     return `${Math.round(value * 100) / 100}${unit ?? ''}`
+  }
+
+  function pickFilter(l: Layer, id: string): void {
+    // First use: give the layer the filter settings it needs.
+    for (const [k, v] of Object.entries(FILTER_DEFAULTS))
+      if (l.props[k] === undefined) l.props[k] = v
+    l.props.filter = id
+  }
+
+  type ThumbArgs = { src: string; filter: string; color1: string; color2: string }
+
+  /** Shows the layer's own image under one filter, at a still moment mid-beat. */
+  function filterThumb(
+    canvas: HTMLCanvasElement,
+    args: ThumbArgs
+  ): { update: (a: ThumbArgs) => void } {
+    const img = new Image()
+    let current = args
+    const draw = (): void => {
+      if (!img.naturalWidth) return
+      const src = document.createElement('canvas')
+      src.width = canvas.width
+      src.height = canvas.height
+      const sc = src.getContext('2d')!
+      // Cover the tile, like the asset thumbnails.
+      const k = Math.max(src.width / img.naturalWidth, src.height / img.naturalHeight)
+      const w = img.naturalWidth * k
+      const h = img.naturalHeight * k
+      sc.drawImage(img, (src.width - w) / 2, (src.height - h) / 2, w, h)
+      const out = applyFilter(
+        src,
+        { filter: current.filter, amount: 1, color1: current.color1, color2: current.color2 },
+        1.3,
+        0.7
+      )
+      const ctx = canvas.getContext('2d')!
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(out, 0, 0)
+    }
+    img.onload = draw
+    img.src = args.src
+    return {
+      update(next) {
+        const reload = next.src !== current.src
+        current = next
+        if (reload) img.src = next.src
+        else draw()
+      }
+    }
   }
 
   async function importInto(files: FileList): Promise<void> {
@@ -174,6 +225,34 @@
             oninput={(e) => (layer.props[c.key] = e.currentTarget.value)}
           />
         </label>
+      {:else if c.type === 'filter'}
+        {@const asset = layerAsset(layer)}
+        {@const f = filterOf(layer)}
+        <span class="row">{c.label} <b>{FILTERS.find((x) => x.id === f.filter)?.label}</b></span>
+        <div class="filters">
+          {#each FILTERS as fl (fl.id)}
+            <button
+              class="filter"
+              class:on={f.filter === fl.id}
+              onclick={() => pickFilter(layer, fl.id)}
+              title={fl.label}
+            >
+              {#if asset?.thumb}
+                <canvas
+                  width="160"
+                  height="90"
+                  use:filterThumb={{
+                    src: asset.thumb,
+                    filter: fl.id,
+                    color1: f.color1,
+                    color2: f.color2
+                  }}
+                ></canvas>
+              {/if}
+              <span>{fl.label}</span>
+            </button>
+          {/each}
+        </div>
       {:else if c.type === 'font'}
         <span class="row">{c.label} <b>{layer.props[c.key]}</b></span>
         <div class="fonts">
@@ -206,6 +285,43 @@
 {/if}
 
 <style>
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .filter {
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    overflow: hidden;
+    text-align: left;
+  }
+
+  .filter:hover {
+    border-color: var(--pink);
+  }
+
+  .filter.on {
+    border-color: var(--pink);
+    box-shadow: 0 0 0 1px var(--pink);
+  }
+
+  .filter canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+
+  .filter span {
+    display: block;
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+
   .empty {
     color: var(--muted);
   }
