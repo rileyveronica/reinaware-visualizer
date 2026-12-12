@@ -1,6 +1,7 @@
 // Which controls the Properties panel shows for each kind of layer.
 import type { Layer, LayerKind } from './project.svelte'
 import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
+import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -539,6 +540,80 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend
+  ],
+  fractal: [
+    {
+      type: 'select',
+      key: 'fractal',
+      label: 'Fractal',
+      options: FRACTAL_TYPES.map((f) => ({ label: f.label, value: f.value }))
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Animate', value: 'animate' },
+        { label: 'Sway', value: 'sway' },
+        { label: 'Grow / build', value: 'build' },
+        { label: 'Spin', value: 'spin' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Two colors', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Color 1', showIf: (l) => l.props.colors !== 'rainbow' },
+    { type: 'color', key: 'color2', label: 'Color 2', showIf: (l) => l.props.colors !== 'rainbow' },
+    { type: 'slider', key: 'detail', label: 'Detail', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Size',
+      min: 0.1,
+      max: 2,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => !FULL_FRAME.includes(String(l.props.fractal))
+    },
+    {
+      type: 'slider',
+      key: 'glow',
+      label: 'Glow',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => !FULL_FRAME.includes(String(l.props.fractal))
+    },
+    ...pulse,
+    blend,
+    opacity
   ],
   flower: [
     {
