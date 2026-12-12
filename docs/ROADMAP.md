@@ -46,7 +46,10 @@ video come from you.
   1. Canyons and Tron-style glowing mountain peaks
   2. Crop circles: rings, arcs and fractal patterns like the famous field designs
   3. "Alien" geometric shapes and more 3D wireframe ships
-  4. Serpent dragon: a wavy scaled body that slithers (stylized line art)
+  4. Gray alien: the classic big-eyed head as a 3D wireframe
+  5. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
+     triangle, neon, spinning, pulsing
+  6. Serpent dragon: a wavy scaled body that slithers (stylized line art)
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has
