@@ -279,6 +279,7 @@ function buildMenu(): void {
         { role: 'cut' },
         { role: 'copy' },
         { role: 'paste' },
+        { label: 'Duplicate Layer', accelerator: 'CmdOrCtrl+D', click: send('duplicate') },
         { role: 'delete' },
         { role: 'selectAll' }
       ]

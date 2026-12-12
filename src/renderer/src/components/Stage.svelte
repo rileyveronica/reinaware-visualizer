@@ -23,6 +23,7 @@
   import { preview } from '../lib/preview.svelte'
   import { exporter } from '../lib/exporter.svelte'
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
+  import { clearMulti, multi } from '../lib/selection.svelte'
 
   let area: HTMLElement
   let canvas: HTMLCanvasElement
@@ -92,6 +93,17 @@
     }
     const layer = selectedLayer()
     if (!layer || painting) return
+    // The rest of a picked group: pink outlines, to show they move along.
+    ctx.save()
+    ctx.strokeStyle = 'rgba(255,47,166,0.9)'
+    ctx.lineWidth = 2
+    ctx.setLineDash([10, 8])
+    for (const other of project.layers) {
+      if (other.id === layer.id || !multi.ids.includes(other.id)) continue
+      const b = layerBox(other, size.width, size.height)
+      if (b) ctx.strokeRect(b.x, b.y, b.w, b.h)
+    }
+    ctx.restore()
     const box = layerBox(layer, size.width, size.height)
     if (!box) return
     ctx.save()
@@ -360,7 +372,13 @@
   let hoverCursor = $state('')
 
   type Drag =
-    | { mode: 'move'; layer: Layer; dx: number; dy: number }
+    | {
+        mode: 'move'
+        /** Every layer that moves: the one grabbed, plus the rest of a picked group. */
+        group: { layer: Layer; x: number; y: number }[]
+        px: number
+        py: number
+      }
     | { mode: 'end'; layer: Layer; fixed: Pt; end: 0 | 1 }
     | {
         mode: 'rotate'
@@ -465,18 +483,29 @@
         start: Object.fromEntries(sizeKeys(layer).map((k) => [k, Number(layer.props[k])]))
       }
     } else if (tool === 'move') {
-      const hit = project.layers.find((l) => {
+      const under = (l: Layer): boolean => {
         if (!l.visible) return false
         const b = layerBox(l, size.width, size.height)
-        return b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
-      })
+        return !!b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
+      }
+      // Where layers overlap, keep hold of what's already selected (or picked as a group).
+      const hit =
+        project.layers.find(
+          (l) => (l.id === project.selectedId || multi.ids.includes(l.id)) && under(l)
+        ) ?? project.layers.find(under)
       if (!hit) return
+      // Layers picked together in the Layers panel (or pasted together) move as one.
+      const inGroup = multi.ids.includes(hit.id)
+      if (!inGroup) clearMulti()
       project.selectedId = hit.id
+      const members = inGroup ? project.layers.filter((l) => multi.ids.includes(l.id)) : [hit]
       drag = {
         mode: 'move',
-        layer: hit,
-        dx: Number(hit.props.x) - p.x / size.width,
-        dy: Number(hit.props.y) - p.y / size.height
+        group: members
+          .filter((l) => typeof l.props.x === 'number' && typeof l.props.y === 'number')
+          .map((l) => ({ layer: l, x: Number(l.props.x), y: Number(l.props.y) })),
+        px: p.x / size.width,
+        py: p.y / size.height
       }
     } else if (tool === 'brush' || tool === 'eraser') {
       const layer = selectedLayer()
@@ -582,8 +611,12 @@
         drag.layer.props[k] = Math.min(6, Math.max(0.005, v * factor))
       }
     } else if (drag.mode === 'move') {
-      drag.layer.props.x = Math.min(1, Math.max(0, p.x / size.width + drag.dx))
-      drag.layer.props.y = Math.min(1, Math.max(0, p.y / size.height + drag.dy))
+      const dx = p.x / size.width - drag.px
+      const dy = p.y / size.height - drag.py
+      for (const m of drag.group) {
+        m.layer.props.x = Math.min(1, Math.max(0, m.x + dx))
+        m.layer.props.y = Math.min(1, Math.max(0, m.y + dy))
+      }
     } else if (drag.mode === 'paint') {
       strokeOn(drag.layer, lastPoint, p)
       lastPoint = p
