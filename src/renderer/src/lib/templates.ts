@@ -12,6 +12,7 @@ export interface Template {
     | 'Hearts'
     | 'Flowers'
     | 'Fractals'
+    | 'Antlers'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -377,6 +378,80 @@ export const TEMPLATES: Template[] = [
         colors: 'rainbow',
         detail: 0.7,
         size: 0.8
+      })
+  },
+  {
+    id: 'antler-deer',
+    group: 'Antlers',
+    name: 'Deer antlers',
+    description: 'Bone-colored deer antlers, softly swaying',
+    art: 'linear-gradient(160deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('antler', 'Deer antlers', {
+        antler: 'deer',
+        style: 'soft',
+        color: '#bfa98a',
+        color2: '#f4ecdf',
+        glow: 0.2,
+        blend: 'source-over'
+      })
+  },
+  {
+    id: 'antler-deer-neon',
+    group: 'Antlers',
+    name: 'Neon deer antlers',
+    description: 'Cyan to pink neon antlers that grow in, point by point',
+    art: 'linear-gradient(160deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('antler', 'Neon deer antlers', {
+        antler: 'deer',
+        motion: 'grow',
+        color: '#3ff0ff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'antler-elk',
+    group: 'Antlers',
+    name: 'Elk antlers',
+    description: 'Long sweeping elk antlers in mint neon',
+    art: 'linear-gradient(160deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('antler', 'Elk antlers', {
+        antler: 'elk',
+        color: '#3ddc97',
+        color2: '#3ff0ff',
+        size: 0.55
+      })
+  },
+  {
+    id: 'antler-moose',
+    group: 'Antlers',
+    name: 'Moose antlers',
+    description: 'Wide flat palms edged with points',
+    art: 'linear-gradient(160deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('antler', 'Moose antlers', {
+        antler: 'moose',
+        style: 'soft',
+        blend: 'source-over',
+        color: '#9b5cff',
+        color2: '#ff2fa6',
+        size: 0.55
+      })
+  },
+  {
+    id: 'antler-wild',
+    group: 'Antlers',
+    name: 'Wild antlers',
+    description: 'Fractal antlers that branch and branch, growing in rainbow',
+    art: 'linear-gradient(160deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('antler', 'Wild antlers', {
+        antler: 'fractal',
+        motion: 'grow',
+        colors: 'rainbow',
+        wild: 0.6
       })
   },
   {

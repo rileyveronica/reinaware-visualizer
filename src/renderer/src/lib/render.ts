@@ -15,6 +15,7 @@ import { drawMathShape } from './mathshapes'
 import { drawHearts } from './hearts'
 import { drawFlowers, flowerBox } from './flowers'
 import { drawFractal, fractalBox } from './fractals'
+import { antlerBox, drawAntlers } from './antlers'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 
@@ -722,6 +723,7 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
   }
   if (layer.kind === 'flower') return flowerBox(layer, w, h)
   if (layer.kind === 'fractal') return fractalBox(layer, w, h)
+  if (layer.kind === 'antler') return antlerBox(layer, w, h)
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
     const reach =
@@ -865,6 +867,9 @@ export function drawLayer(
         break
       case 'hearts':
         drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'antler':
+        drawAntlers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'fractal':
         drawFractal(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

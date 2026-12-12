@@ -61,6 +61,7 @@
     hearts: 'rgba(255,47,166,.3)',
     flower: 'rgba(61,220,151,.28)',
     fractal: 'rgba(155,92,255,.3)',
+    antler: 'rgba(232,220,200,.25)',
     lyrics: 'rgba(255,255,255,.16)'
   }
 

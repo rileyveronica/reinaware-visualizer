@@ -21,6 +21,8 @@ video come from you.
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Ladder shape and a Perspective slider for every shape (wide near, narrow far)
+- Antlers: deer, elk, moose (palm) and wild fractal antlers; soft or neon, sway or grow in,
+  with a Shape number so every pair can be different
 - Fractals: Mandelbrot zoom, Julia morph, fractal tree (sway or grow), Koch snowflake
   (builds up), Sierpinski endless zoom, dragon curve (draws itself in)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
@@ -39,12 +41,11 @@ video come from you.
 ## Next
 
 - **More math art** (in this order):
-  1. Antlers that grow branch by branch
-  2. Canyons and Tron-style glowing mountain peaks
-  3. Crop circles: rings, arcs and fractal patterns like the famous field designs
-  4. Spaceships (saucers, triangle ships) and "alien" geometric shapes
-  5. Serpent dragon: a wavy scaled body that slithers (stylized line art)
-  6. Geometric low-poly skulls
+  1. Canyons and Tron-style glowing mountain peaks
+  2. Crop circles: rings, arcs and fractal patterns like the famous field designs
+  3. Spaceships (saucers, triangle ships) and "alien" geometric shapes
+  4. Serpent dragon: a wavy scaled body that slithers (stylized line art)
+  5. Geometric low-poly skulls
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has

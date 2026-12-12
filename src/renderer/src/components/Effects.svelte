@@ -10,6 +10,7 @@
     'Hearts',
     'Flowers',
     'Fractals',
+    'Antlers',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',
