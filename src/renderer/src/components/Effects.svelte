@@ -15,6 +15,24 @@
     'Overlays'
   ] as const
 
+  // ---- Collapsible sections (remembered between visits) ----
+  type Group = (typeof groups)[number]
+  const saved = JSON.parse(localStorage.getItem('effectsOpen') ?? 'null') as Group[] | null
+  // The first time, only Layers is open so the list starts short.
+  let open = $state<Group[]>(saved ?? ['Layers'])
+
+  function toggle(group: Group): void {
+    open = open.includes(group) ? open.filter((g) => g !== group) : [...open, group]
+    localStorage.setItem('effectsOpen', JSON.stringify(open))
+  }
+
+  function setAll(on: boolean): void {
+    open = on ? [...groups] : []
+    localStorage.setItem('effectsOpen', JSON.stringify(open))
+  }
+
+  const allOpen = $derived(groups.every((g) => open.includes(g)))
+
   // Blank and opacity layers look empty when rendered, so they keep their drawn art.
   const usesArt = (t: Template): boolean =>
     !t.make || t.id === 'blank' || t.id === 'opacity' || t.id === 'lyrics'
@@ -79,30 +97,48 @@
   </div>
 {/if}
 
+<div class="all">
+  <button class="link" onclick={() => setAll(!allOpen)}>
+    {allOpen ? 'Collapse all' : 'Expand all'}
+  </button>
+</div>
+
 {#each groups as group (group)}
-  <h4 class="section-title">{group}</h4>
-  <div class="grid">
-    {#each TEMPLATES.filter((t) => t.group === group) as t (t.id)}
-      <button
-        class="fx"
-        class:soon={!t.make}
-        class:on={preview.template?.id === t.id}
-        disabled={!t.make}
-        onclick={() => pick(t)}
-        ondblclick={() => add(t)}
-        title="{t.description} · click to preview, double-click to add"
-      >
-        {#if usesArt(t)}
-          <div class="art" style="background:{t.art}">
-            {#if !t.make}<span class="badge">Soon</span>{/if}
-          </div>
-        {:else}
-          <canvas class="art" width="320" height="180" use:thumb={t}></canvas>
-        {/if}
-        <span class="label">{t.name}</span>
-      </button>
-    {/each}
-  </div>
+  {@const items = TEMPLATES.filter((t) => t.group === group)}
+  {@const isOpen = open.includes(group)}
+  <h4 class="section-title">
+    <button class="head" aria-expanded={isOpen} onclick={() => toggle(group)}>
+      <svg class="chev" class:open={isOpen} viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+      {group}
+      <span class="count">{items.length}</span>
+    </button>
+  </h4>
+  {#if isOpen}
+    <div class="grid">
+      {#each items as t (t.id)}
+        <button
+          class="fx"
+          class:soon={!t.make}
+          class:on={preview.template?.id === t.id}
+          disabled={!t.make}
+          onclick={() => pick(t)}
+          ondblclick={() => add(t)}
+          title="{t.description} · click to preview, double-click to add"
+        >
+          {#if usesArt(t)}
+            <div class="art" style="background:{t.art}">
+              {#if !t.make}<span class="badge">Soon</span>{/if}
+            </div>
+          {:else}
+            <canvas class="art" width="320" height="180" use:thumb={t}></canvas>
+          {/if}
+          <span class="label">{t.name}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
 {/each}
 
 <style>
@@ -150,6 +186,65 @@
     border-color: var(--pink);
     color: #fff;
     font-weight: 600;
+  }
+
+  .all {
+    display: flex;
+    justify-content: flex-end;
+    margin: -4px 0 6px;
+  }
+
+  .link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--cyan);
+    font-size: 12px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .head:hover {
+    color: var(--text);
+  }
+
+  .chev {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s;
+  }
+
+  .chev.open {
+    transform: rotate(90deg);
+  }
+
+  .count {
+    margin-left: auto;
+    font-size: 10px;
+    letter-spacing: 0;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--panel-3);
+    color: var(--muted);
   }
 
   .grid {
