@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { canRotate } from '../lib/circuits'
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
   import { ICONS, TOOL_INFO } from '../lib/icons'
@@ -289,6 +290,7 @@
   /** Where the rotate handle sits (just outside the top-right corner), for layers that can rotate. */
   function rotateHandle(layer: Layer, box: Box): { x: number; y: number } | null {
     if (layer.props.rotation === undefined) return null
+    if (layer.kind === 'circuit' && !canRotate(layer)) return null
     const off = 18 * screenScale()
     return { x: box.x + box.w + off, y: box.y - off }
   }

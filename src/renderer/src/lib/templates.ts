@@ -19,6 +19,7 @@ export interface Template {
     | 'Landscapes'
     | 'Crop circles'
     | 'Circuits'
+    | 'Circuit parts'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -989,6 +990,160 @@ export const TEMPLATES: Template[] = [
     description: 'Stacked lines with jogs and blinking blocks',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
     make: () => makeLayer('circuit', 'Data bar', { circuit: 'bar', y: 0.2, size: 0.7, seed: 9 })
+  },
+  {
+    id: 'part-trace',
+    group: 'Circuit parts',
+    name: 'Trace',
+    description: 'One angled line ending in a node: copy, paste and rotate to build a circuit',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Trace', { circuit: 'trace', size: 0.6 })
+  },
+  {
+    id: 'part-trace-down',
+    group: 'Circuit parts',
+    name: 'Trace (bends down)',
+    description: 'An angled line bending the other way, with nodes at both ends',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Trace (bends down)', {
+        circuit: 'trace',
+        bend: 'down',
+        ends: 'both',
+        size: 0.6
+      })
+  },
+  {
+    id: 'part-trace-straight',
+    group: 'Circuit parts',
+    name: 'Straight trace',
+    description: 'A straight line with an arrow',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Straight trace', {
+        circuit: 'trace',
+        bend: 'none',
+        ends: 'arrow',
+        size: 0.6
+      })
+  },
+  {
+    id: 'part-bus',
+    group: 'Circuit parts',
+    name: 'Bus',
+    description: 'Parallel traces bending together, like a ribbon cable',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Bus', { circuit: 'bus', size: 0.7 })
+  },
+  {
+    id: 'part-node',
+    group: 'Circuit parts',
+    name: 'Node',
+    description: 'A ring and dot, where traces meet',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Node', { circuit: 'node', size: 0.35 })
+  },
+  {
+    id: 'part-chain',
+    group: 'Circuit parts',
+    name: 'Circle chain',
+    description: 'A short line into a row of circles',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Circle chain', { circuit: 'chain', size: 0.4 })
+  },
+  {
+    id: 'part-reticle',
+    group: 'Circuit parts',
+    name: 'Target reticle',
+    description: 'A targeting sight with crosshairs and turning ticks',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Target reticle', { circuit: 'reticle', size: 0.8 })
+  },
+  {
+    id: 'part-radar',
+    group: 'Circuit parts',
+    name: 'Radar sweep',
+    description: 'Rings with a sweeping beam lighting up blips',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Radar sweep', {
+        circuit: 'radar',
+        size: 0.9,
+        color: '#3ddc97',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'part-chip',
+    group: 'Circuit parts',
+    name: 'Microchip',
+    description: 'A chip with pins on every side, lighting up on the beat',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Microchip', { circuit: 'chip', size: 0.6, pulse: 0 })
+  },
+  {
+    id: 'part-hex',
+    group: 'Circuit parts',
+    name: 'Hexagon cluster',
+    description: 'A honeycomb of hexagons, some blinking',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Hexagon cluster', { circuit: 'hexgrid', size: 0.8, color2: '#9b5cff' })
+  },
+  {
+    id: 'part-barcode',
+    group: 'Circuit parts',
+    name: 'Barcode strip',
+    description: 'Data bars with a scanning line',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Barcode strip', { circuit: 'barcode', size: 0.6 })
+  },
+  {
+    id: 'part-scope',
+    group: 'Circuit parts',
+    name: 'Oscilloscope',
+    description: 'A screen with a wave that grows on the beat',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Oscilloscope', { circuit: 'scope', size: 0.8, color2: '#3ddc97' })
+  },
+  {
+    id: 'part-loading',
+    group: 'Circuit parts',
+    name: 'Loading bar',
+    description: 'Segments filling up, over and over',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Loading bar', { circuit: 'loading', size: 0.8 })
+  },
+  {
+    id: 'part-binary',
+    group: 'Circuit parts',
+    name: 'Binary code',
+    description: 'Columns of 0s and 1s scrolling down',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Binary code', {
+        circuit: 'binary',
+        size: 0.8,
+        color: '#3ddc97',
+        color2: '#f4f1ff'
+      })
+  },
+  {
+    id: 'part-ruler',
+    group: 'Circuit parts',
+    name: 'Tick ruler',
+    description: 'A ruler of tick marks with a sliding marker',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Tick ruler', { circuit: 'ruler', size: 0.8 })
+  },
+  {
+    id: 'part-blocks',
+    group: 'Circuit parts',
+    name: 'Data blocks',
+    description: 'A row of blinking data blocks',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Data blocks', { circuit: 'blocks', size: 0.6 })
   },
   {
     id: 'tunnel-square',

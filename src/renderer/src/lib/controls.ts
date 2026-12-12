@@ -6,7 +6,7 @@ import { ANTLER_TYPES } from './antlers'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
 import { CROP_TYPES } from './crop'
-import { CIRCUIT_TYPES } from './circuits'
+import { CIRCUIT_PIECES, CIRCUIT_TYPES, canRotate } from './circuits'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -551,7 +551,53 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       type: 'select',
       key: 'circuit',
       label: 'Piece',
-      options: CIRCUIT_TYPES.map((c) => ({ label: c.label, value: c.value }))
+      options: [...CIRCUIT_TYPES, ...CIRCUIT_PIECES].map((c) => ({
+        label: c.label,
+        value: c.value
+      }))
+    },
+    {
+      type: 'segment',
+      key: 'bend',
+      label: 'Bend',
+      options: [
+        { label: 'Up', value: 'up' },
+        { label: 'Straight', value: 'none' },
+        { label: 'Down', value: 'down' }
+      ],
+      showIf: (l) => l.props.circuit === 'trace' || l.props.circuit === 'bus'
+    },
+    {
+      type: 'select',
+      key: 'ends',
+      label: 'Ends with',
+      options: [
+        { label: 'Node (circle)', value: 'node' },
+        { label: 'Nodes at both ends', value: 'both' },
+        { label: 'Arrow', value: 'arrow' },
+        { label: 'Circle chain', value: 'chain' },
+        { label: 'Nothing', value: 'none' }
+      ],
+      showIf: (l) => l.props.circuit === 'trace' || l.props.circuit === 'bus'
+    },
+    {
+      type: 'slider',
+      key: 'lines',
+      label: 'Lines',
+      min: 2,
+      max: 6,
+      step: 1,
+      showIf: (l) => l.props.circuit === 'bus'
+    },
+    {
+      type: 'slider',
+      key: 'rotation',
+      label: 'Rotation',
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: '°',
+      showIf: (l) => canRotate(l)
     },
     {
       type: 'segment',
@@ -601,7 +647,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 2,
       step: 0.01,
       percent: true,
-      showIf: (l) => l.props.circuit === 'dial' || l.props.circuit === 'bar'
+      showIf: (l) => canRotate(l)
     },
     { type: 'color', key: 'color', label: 'Line color' },
     { type: 'color', key: 'color2', label: 'Accent color' },

@@ -375,6 +375,10 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
   circuit: {
     circuit: 'frame',
     style: 'neon',
+    rotation: 0,
+    bend: 'up',
+    ends: 'node',
+    lines: 3,
     motion: 'alive',
     speed: 1,
     seed: 1,
