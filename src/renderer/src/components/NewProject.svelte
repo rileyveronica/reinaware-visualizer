@@ -1,0 +1,180 @@
+<script lang="ts">
+  // "New project": pick what the project is for. Shown at launch and from File > New.
+  import { PROJECT_TYPES, type ProjectType } from '../lib/project.svelte'
+  import { createProject, openProject, picker } from '../lib/projectfile.svelte'
+
+  const types = Object.keys(PROJECT_TYPES) as ProjectType[]
+
+  function lengths(type: ProjectType): string {
+    const l = PROJECT_TYPES[type].lengths
+    return l.length ? `${l[0]}–${l[l.length - 1]} s` : 'Whole song'
+  }
+</script>
+
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && picker.open) picker.open = false
+  }}
+/>
+
+{#if picker.open}
+  <div
+    class="backdrop"
+    role="presentation"
+    onpointerdown={(e) => {
+      if (e.target === e.currentTarget) picker.open = false
+    }}
+  >
+    <div class="dialog" role="dialog" aria-modal="true" aria-label="New project">
+      <h2>New project</h2>
+      <p class="lead">What are you making?</p>
+
+      <div class="types">
+        {#each types as type (type)}
+          {@const info = PROJECT_TYPES[type]}
+          <button class="type" onclick={() => void createProject(type)}>
+            <span class="slot">
+              <span class="frame" class:tall={info.format === '9:16'}>
+                <span class="ratio">{info.format}</span>
+              </span>
+            </span>
+            <strong>{info.label}</strong>
+            <span class="desc">{info.description}</span>
+            <span class="len">{lengths(type)}</span>
+          </button>
+        {/each}
+      </div>
+
+      <div class="foot">
+        <button
+          class="btn"
+          onclick={() => {
+            picker.open = false
+            void openProject()
+          }}
+        >
+          Open a project…
+        </button>
+        <button class="btn ghost" onclick={() => (picker.open = false)}>Cancel</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: rgba(5, 4, 10, 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  .dialog {
+    width: min(760px, calc(100vw - 48px));
+    padding: 24px 26px 20px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    color: #e9fdff;
+    text-shadow: 0 0 8px var(--cyan);
+  }
+
+  .lead {
+    margin: 4px 0 18px;
+    color: var(--muted);
+  }
+
+  .types {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .type {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 18px 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+
+  .type:hover,
+  .type:focus-visible {
+    border-color: var(--pink);
+    box-shadow: 0 0 16px rgba(255, 47, 166, 0.35);
+    outline: none;
+  }
+
+  /* Same height for wide and tall frames, so the titles line up. */
+  .slot {
+    display: grid;
+    place-items: center;
+    height: 88px;
+    margin-bottom: 4px;
+  }
+
+  .frame {
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 63px;
+    border: 2px solid var(--cyan);
+    border-radius: 6px;
+    box-shadow: 0 0 10px rgba(63, 240, 255, 0.4);
+  }
+
+  .frame.tall {
+    width: 45px;
+    height: 80px;
+  }
+
+  .ratio {
+    font-size: 11px;
+    color: var(--cyan);
+  }
+
+  strong {
+    font-size: 15px;
+  }
+
+  .desc {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .len {
+    margin-top: 4px;
+    font-size: 11px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(255, 47, 166, 0.16);
+    color: var(--pink);
+  }
+
+  .foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+</style>

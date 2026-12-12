@@ -6,10 +6,12 @@
   import {
     addLayer,
     assetById,
+    clipRange,
     FORMATS,
     formatTime,
     layerAsset,
     makeLayer,
+    PROJECT_TYPES,
     project,
     selectedLayer,
     SHAPES,
@@ -868,7 +870,11 @@
   {/if}
 
   <div class="transport">
-    <button class="btn icon ghost" title="Back to start (Home)" onclick={() => seek(0)}>
+    <button
+      class="btn icon ghost"
+      title="Back to start (Home)"
+      onclick={() => seek(clipRange().start)}
+    >
       <Icon path={ICONS.start} />
     </button>
     <button
@@ -895,6 +901,40 @@
     >
       Beat 1 here
     </button>
+
+    {#if project.type !== 'video'}
+      {@const clip = clipRange()}
+      <div
+        class="clipctl"
+        title="The part of the song this {PROJECT_TYPES[project.type].label} uses"
+      >
+        <span class="cliptime">
+          Clip {formatTime(clip.start, false)}–{formatTime(clip.end, false)}
+        </span>
+        <select
+          aria-label="Clip length"
+          value={project.clipLength}
+          onchange={(e) => (project.clipLength = Number(e.currentTarget.value))}
+        >
+          {#each PROJECT_TYPES[project.type].lengths as s (s)}
+            <option value={s}>{s} s</option>
+          {/each}
+        </select>
+        <button
+          class="btn"
+          title="Start the clip at the current time (drag the clip on the timeline to fine-tune)"
+          onclick={() => {
+            project.clipStart = Math.max(
+              0,
+              Math.min(project.time, project.duration - project.clipLength)
+            )
+            seek(project.clipStart)
+          }}
+        >
+          Start here
+        </button>
+      </div>
+    {/if}
   </div>
 </section>
 
@@ -1180,6 +1220,28 @@
   .dur {
     margin-left: -6px;
     margin-right: 8px;
+  }
+
+  .clipctl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 6px;
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+
+  .cliptime {
+    color: var(--pink);
+    white-space: nowrap;
+  }
+
+  .clipctl select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 4px 6px;
   }
 
   .bpm {

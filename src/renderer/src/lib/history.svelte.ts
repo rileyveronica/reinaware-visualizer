@@ -5,7 +5,7 @@
 // Undo puts the previous snapshot back. Assets in the library aren't part of it: undo
 // never re-imports or forgets files.
 import { untrack } from 'svelte'
-import { project, type Format, type Layer } from './project.svelte'
+import { project, type Format, type Layer, type ProjectType } from './project.svelte'
 import { masks, paints, touched } from './masks'
 import { syncVideos } from './media'
 
@@ -18,6 +18,9 @@ interface Snapshot {
   key: string
   name: string
   format: Format
+  type: ProjectType
+  clipStart: number
+  clipLength: number
   bpm: number
   firstBeat: number
   layers: Layer[]
@@ -40,6 +43,9 @@ export function historyKey(): string {
   return JSON.stringify([
     project.name,
     project.format,
+    project.type,
+    project.clipStart,
+    project.clipLength,
     project.bpm,
     project.firstBeat,
     project.layers,
@@ -74,6 +80,9 @@ function take(): Snapshot {
     key: historyKey(),
     name: project.name,
     format: project.format,
+    type: project.type,
+    clipStart: project.clipStart,
+    clipLength: project.clipLength,
     bpm: project.bpm,
     firstBeat: project.firstBeat,
     layers: $state.snapshot(project.layers) as Layer[],
@@ -129,6 +138,9 @@ function apply(snap: Snapshot): void {
   restoring = true
   project.name = snap.name
   project.format = snap.format
+  project.type = snap.type
+  project.clipStart = snap.clipStart
+  project.clipLength = snap.clipLength
   project.bpm = snap.bpm
   project.firstBeat = snap.firstBeat
   project.layers = structuredClone(snap.layers)

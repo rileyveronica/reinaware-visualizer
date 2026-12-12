@@ -6,18 +6,22 @@
 import {
   FORMATS,
   makeLayer,
+  PROJECT_TYPES,
   project,
+  setProjectType,
   reserveIds,
   toast,
   type Asset,
   type Format,
-  type Layer
+  type Layer,
+  type ProjectType
 } from './project.svelte'
 import {
   forgetAllMedia,
   imageAsDataUrl,
   loadAssetFromPath,
   loadEmbeddedImage,
+  noSongLength,
   sourcePaths,
   useAsSong
 } from './media'
@@ -47,6 +51,10 @@ interface ProjectFile {
   savedAt: string
   name: string
   format: Format
+  /** Added after version 1 files: older files are full music videos. */
+  type?: ProjectType
+  clipStart?: number
+  clipLength?: number
   bpm: number
   firstBeat: number
   songId: string | null
@@ -91,6 +99,9 @@ function serialize(): ProjectFile {
     savedAt: new Date().toISOString(),
     name: project.name,
     format: project.format,
+    type: project.type,
+    clipStart: project.clipStart,
+    clipLength: project.clipLength,
     bpm: project.bpm,
     firstBeat: project.firstBeat,
     songId: project.audio?.assetId ?? null,
@@ -106,6 +117,9 @@ export function fingerprint(): string {
   return JSON.stringify([
     project.name,
     project.format,
+    project.type,
+    project.clipStart,
+    project.clipLength,
     project.bpm,
     project.firstBeat,
     project.audio?.assetId ?? null,
@@ -180,13 +194,25 @@ function resetTo(layers: Layer[]): void {
   project.selectedId = layers[0]?.id ?? null
 }
 
-export async function newProject(): Promise<void> {
+/** The "New project" window, where you pick what the project is for. */
+export const picker = $state({ open: false })
+
+/** File > New: ask what kind of project first. */
+export function newProject(): void {
+  picker.open = true
+}
+
+/** Start a new project of the chosen type (after asking to save the current one). */
+export async function createProject(type: ProjectType): Promise<void> {
   if (!(await okToLeave())) return
+  picker.open = false
   doc.busy = true
   resetTo([makeLayer('blank', 'Layer 1')])
   await importSheets({})
   project.name = 'Untitled visualizer'
-  project.format = '16:9'
+  setProjectType(type)
+  project.clipStart = 0
+  project.duration = noSongLength()
   project.bpm = 120
   project.firstBeat = 0
   doc.path = ''
@@ -194,6 +220,9 @@ export async function newProject(): Promise<void> {
   markSaved()
   resetHistory()
   void window.api.clearRecovery()
+  if (type !== 'video') {
+    toast(`New ${PROJECT_TYPES[type].label}: add a song, then pick where the clip starts`)
+  }
 }
 
 export async function openProject(): Promise<void> {
@@ -248,6 +277,10 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     resetTo([])
     project.name = data.name
     project.format = data.format in FORMATS ? data.format : '16:9'
+    project.type = data.type && data.type in PROJECT_TYPES ? data.type : 'video'
+    project.clipStart = data.clipStart ?? 0
+    project.clipLength = data.clipLength ?? PROJECT_TYPES[project.type].defaultLength
+    project.duration = noSongLength()
     project.bpm = data.bpm || 120
     project.firstBeat = data.firstBeat || 0
 
@@ -345,7 +378,7 @@ export function startTracking(): void {
 
 /** Menu and window actions from the main process. */
 export async function handleMenu(action: string): Promise<void> {
-  if (action === 'new') await newProject()
+  if (action === 'new') newProject()
   else if (action === 'open') await openProject()
   else if (action === 'save') await save()
   else if (action === 'save-as') await saveAs()
@@ -376,7 +409,7 @@ if (import.meta.env.VITE_TEST_HOOKS === '1') {
         return save()
       },
       openPath,
-      newProject
+      createProject
     }
   })
 }

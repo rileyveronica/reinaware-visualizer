@@ -46,6 +46,50 @@ export const FORMATS: Record<Format, { width: number; height: number; label: str
   '1:1': { width: 1080, height: 1080, label: 'Square 1:1' }
 }
 
+/**
+ * What the project is for. A full video uses the whole song; a Canvas or a TikTok/Reel
+ * is a clip: a window of the song that plays (and will export) on its own.
+ */
+export type ProjectType = 'video' | 'canvas' | 'reel'
+
+export const PROJECT_TYPES: Record<
+  ProjectType,
+  {
+    label: string
+    short: string
+    description: string
+    format: Format
+    /** Clip length choices in seconds; empty for the whole song. */
+    lengths: number[]
+    defaultLength: number
+  }
+> = {
+  video: {
+    label: 'Music video',
+    short: 'Video',
+    description: 'Horizontal 16:9 for YouTube. The whole song.',
+    format: '16:9',
+    lengths: [],
+    defaultLength: 0
+  },
+  canvas: {
+    label: 'Spotify Canvas',
+    short: 'Canvas',
+    description: 'Vertical 9:16 loop, 3 to 8 seconds, no sound.',
+    format: '9:16',
+    lengths: [3, 4, 5, 6, 7, 8],
+    defaultLength: 8
+  },
+  reel: {
+    label: 'TikTok / Reel',
+    short: 'TikTok / Reel',
+    description: 'Vertical 9:16, 30 to 60 seconds of the song.',
+    format: '9:16',
+    lengths: [30, 45, 60],
+    defaultLength: 30
+  }
+}
+
 export const TOOLS = [
   'move',
   'select',
@@ -244,6 +288,10 @@ export function makeLayer(
 export const project = $state({
   name: 'Untitled visualizer',
   format: '16:9' as Format,
+  type: 'video' as ProjectType,
+  /** For a Canvas or TikTok/Reel: where the clip starts in the song, and how long it is. */
+  clipStart: 0,
+  clipLength: 0,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
   layers: [] as Layer[],
   assets: [] as Asset[],
@@ -287,6 +335,22 @@ export function layerAsset(layer: Layer): Asset | undefined {
 
 export function layerEnd(layer: Layer): number {
   return layer.end ?? project.duration
+}
+
+/** The part of the song this project plays and exports, in song seconds. */
+export function clipRange(): { start: number; end: number } {
+  if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
+  const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))
+  return { start, end: Math.min(project.duration, start + project.clipLength) }
+}
+
+/** Switch what the project is for, with that type's shape and length. */
+export function setProjectType(type: ProjectType): void {
+  const info = PROJECT_TYPES[type]
+  project.type = type
+  project.format = info.format
+  project.clipLength = info.defaultLength
+  if (type === 'video') project.clipStart = 0
 }
 
 export function isActive(layer: Layer, t: number): boolean {

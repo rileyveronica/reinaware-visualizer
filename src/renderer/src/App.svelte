@@ -4,7 +4,15 @@
   import Stage from './components/Stage.svelte'
   import SidePanel from './components/SidePanel.svelte'
   import Timeline from './components/Timeline.svelte'
-  import { project, removeLayer, selectedLayer, toast, TOOLS } from './lib/project.svelte'
+  import NewProject from './components/NewProject.svelte'
+  import {
+    clipRange,
+    project,
+    removeLayer,
+    selectedLayer,
+    toast,
+    TOOLS
+  } from './lib/project.svelte'
   import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
   import { preloadFonts } from './lib/fonts'
@@ -16,6 +24,7 @@
     fingerprint,
     handleMenu,
     noteChange,
+    picker,
     restoreRecovery,
     startTracking
   } from './lib/projectfile.svelte'
@@ -29,7 +38,11 @@
   onMount(() => {
     startTracking()
     window.api.onMenu((action) => void handleMenu(action))
-    void findRecovery().then((r) => (recovery = r))
+    // Start by asking what to make, unless there's unsaved work to bring back first.
+    void findRecovery().then((r) => {
+      recovery = r
+      if (!r) picker.open = true
+    })
   })
 
   // Any change to the project re-runs this and updates the unsaved-changes state.
@@ -70,7 +83,7 @@
       e.preventDefault()
       togglePlay()
     } else if (e.key === 'Home') {
-      seek(0)
+      seek(clipRange().start)
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       const layer = selectedLayer()
       if (layer) removeLayer(layer.id)
@@ -119,6 +132,7 @@
   <Stage />
   <SidePanel />
   <Timeline />
+  <NewProject />
 
   {#if dragging}
     <div class="dropzone">
@@ -150,6 +164,7 @@
         onclick={() => {
           recovery = null
           discardRecovery()
+          picker.open = true
         }}
       >
         Discard

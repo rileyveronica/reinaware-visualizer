@@ -1,9 +1,9 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
-  import { FORMATS, project, toast, type Format } from '../lib/project.svelte'
+  import { FORMATS, PROJECT_TYPES, project, toast, type Format } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
-  import { doc, openProject, save } from '../lib/projectfile.svelte'
+  import { doc, newProject, openProject, save } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
 
   let fileInput: HTMLInputElement
@@ -20,6 +20,9 @@
   <span class="meta">
     {FORMATS[project.format].width}×{FORMATS[project.format].height}
   </span>
+  <span class="kind" title={PROJECT_TYPES[project.type].description}>
+    {PROJECT_TYPES[project.type].short}
+  </span>
 
   <div class="formats" role="group" aria-label="Video format">
     {#each formats as f (f)}
@@ -35,6 +38,7 @@
 
   <div class="spacer"></div>
 
+  <button class="btn" title="Start a new project (⌘N)" onclick={newProject}>New</button>
   <button class="btn" title="Open a project (⌘O)" onclick={() => void openProject()}>Open</button>
   <button class="btn" title="Save the project (⌘S)" onclick={() => void save()}>Save</button>
   <button class="btn" onclick={() => fileInput.click()}>
@@ -118,6 +122,15 @@
 
   .meta {
     color: var(--muted);
+  }
+
+  .kind {
+    font-size: 11px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(255, 47, 166, 0.16);
+    color: var(--pink);
+    white-space: nowrap;
   }
 
   .formats {
