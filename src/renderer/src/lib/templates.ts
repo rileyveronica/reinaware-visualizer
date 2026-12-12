@@ -13,6 +13,8 @@ export interface Template {
     | 'Flowers'
     | 'Fractals'
     | 'Antlers'
+    | 'Skulls'
+    | 'Spaceships'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -452,6 +454,132 @@ export const TEMPLATES: Template[] = [
         motion: 'grow',
         colors: 'rainbow',
         wild: 0.6
+      })
+  },
+  {
+    id: 'antler-wire',
+    group: 'Antlers',
+    name: 'Wireframe antlers',
+    description: '3D wireframe deer antlers turning in space',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('antler', 'Wireframe antlers', {
+        antler: 'deer',
+        style: 'wire',
+        motion: 'sway',
+        color: '#3ff0ff',
+        color2: '#ff2fa6',
+        thickness: 0.6
+      })
+  },
+  {
+    id: 'antler-wire-elk',
+    group: 'Antlers',
+    name: 'Wireframe elk antlers',
+    description: 'Mint 3D elk antlers growing in, point by point',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('antler', 'Wireframe elk antlers', {
+        antler: 'elk',
+        style: 'wire',
+        motion: 'grow',
+        color: '#3ddc97',
+        color2: '#9b5cff',
+        thickness: 0.6,
+        size: 0.5
+      })
+  },
+  {
+    id: 'wire-skull',
+    group: 'Skulls',
+    name: 'Wireframe skull',
+    description: 'A glowing low-poly skull turning slowly in space',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Wireframe skull', {
+        model: 'skull',
+        motion: 'hover',
+        color: '#3ff0ff',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wire-skull-spin',
+    group: 'Skulls',
+    name: 'Spinning skull',
+    description: 'A pink and mint skull spinning all the way round',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Spinning skull', {
+        model: 'skull',
+        motion: 'spin',
+        color: '#ff2fa6',
+        color2: '#3ddc97',
+        speed: 0.6
+      })
+  },
+  {
+    id: 'wire-skull-rainbow',
+    group: 'Skulls',
+    name: 'Rainbow skull',
+    description: 'A dreamy rainbow skull, fading into the dark',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Rainbow skull', {
+        model: 'skull',
+        motion: 'hover',
+        colors: 'rainbow',
+        fade: 0.8
+      })
+  },
+  {
+    id: 'wire-saucer',
+    group: 'Spaceships',
+    name: 'Flying saucer',
+    description: 'A wireframe UFO hovering, with landing lights and a beam',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Flying saucer', {
+        model: 'saucer',
+        motion: 'hover',
+        tilt: 18,
+        color: '#3ddc97',
+        color2: '#3ff0ff',
+        size: 0.55
+      })
+  },
+  {
+    id: 'wire-delta',
+    group: 'Spaceships',
+    name: 'Starfighter',
+    description: 'A sleek delta-wing ship banking gently',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Starfighter', {
+        model: 'delta',
+        motion: 'hover',
+        tilt: 20,
+        turn: 35,
+        color: '#3ff0ff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'wire-cruiser',
+    group: 'Spaceships',
+    name: 'Cruiser',
+    description: 'A long ship with glowing rings, turning in space',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Cruiser', {
+        model: 'cruiser',
+        motion: 'spin',
+        turn: 90,
+        tilt: 15,
+        speed: 0.4,
+        color: '#9b5cff',
+        color2: '#3ff0ff',
+        size: 0.7
       })
   },
   {

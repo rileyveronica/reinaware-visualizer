@@ -3,6 +3,7 @@ import type { Layer, LayerKind } from './project.svelte'
 import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 import { ANTLER_TYPES } from './antlers'
+import { WIRE_MODELS } from './wire3d'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -542,6 +543,81 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     opacity,
     blend
   ],
+  wire: [
+    {
+      type: 'select',
+      key: 'model',
+      label: 'Model',
+      options: WIRE_MODELS.map((m) => ({ label: m.label, value: m.value }))
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Hover', value: 'hover' },
+        { label: 'Spin', value: 'spin' },
+        { label: 'Tumble', value: 'tumble' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'turn', label: 'Turn', min: -180, max: 180, step: 1, unit: '°' },
+    { type: 'slider', key: 'tilt', label: 'Tilt', min: -90, max: 90, step: 1, unit: '°' },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Near to far', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Near color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Far color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'slider',
+      key: 'fade',
+      label: 'Fade into the distance',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.1, max: 2, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
   antler: [
     {
       type: 'select',
@@ -555,7 +631,8 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Style',
       options: [
         { label: 'Soft', value: 'soft' },
-        { label: 'Neon', value: 'neon' }
+        { label: 'Neon', value: 'neon' },
+        { label: 'Wireframe 3D', value: 'wire' }
       ]
     },
     {
@@ -565,8 +642,19 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       options: [
         { label: 'Still', value: 'static' },
         { label: 'Sway', value: 'sway' },
-        { label: 'Grow', value: 'grow' }
+        { label: 'Grow', value: 'grow' },
+        { label: 'Spin', value: 'spin' }
       ]
+    },
+    {
+      type: 'slider',
+      key: 'fade',
+      label: 'Fade into the distance',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style === 'wire'
     },
     {
       type: 'slider',

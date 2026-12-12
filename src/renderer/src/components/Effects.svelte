@@ -11,6 +11,8 @@
     'Flowers',
     'Fractals',
     'Antlers',
+    'Skulls',
+    'Spaceships',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',
