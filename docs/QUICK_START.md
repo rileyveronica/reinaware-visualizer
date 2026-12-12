@@ -28,6 +28,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - **E** Eraser: rub out parts of a layer to see what's below
 - **N** Line · **U** Shape · **T** Text
 - Hold Shift for straight lines and even shapes
+- Shapes: **Perspective** makes any shape wide at the bottom or top, like it goes into the distance; try the **Ladder**
 
 ## Make it move
 
