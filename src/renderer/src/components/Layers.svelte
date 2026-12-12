@@ -18,7 +18,15 @@
   let songInput: HTMLInputElement
   let menuOpen = $state(false)
   let menuPos = $state({ right: 0, bottom: 0 })
-  const menuItems = TEMPLATES.filter((t) => t.make)
+  // Only the basic layers; every effect is in the Effects tab (with live previews), and
+  // lines and shapes come from the tools on the left.
+  const BASIC = ['blank', 'opacity', 'text', 'lyrics']
+  const menuItems = TEMPLATES.filter((t) => t.make && BASIC.includes(t.id))
+
+  function browseEffects(): void {
+    menuOpen = false
+    project.panel = 'Effects'
+  }
 
   function add(t: Template): void {
     if (!t.make) return
@@ -130,6 +138,13 @@
             </span>
           </button>
         {/each}
+        <button role="menuitem" class="more" onclick={browseEffects}>
+          <span class="swatch more-art"><Icon path={ICONS.plus} size={14} /></span>
+          <span class="label">
+            Browse effects…
+            <small>Flowers, fractals, 3D shapes, landscapes and more, with previews</small>
+          </span>
+        </button>
       </div>
     {/if}
   </span>
@@ -303,6 +318,20 @@
     text-align: left;
     color: var(--text);
     font-size: 13px;
+  }
+
+  .menu .more {
+    border-top: 1px solid rgba(155, 92, 255, 0.35);
+    border-radius: 0 0 6px 6px;
+    margin-top: 4px;
+    padding-top: 10px;
+  }
+
+  .more-art {
+    display: grid;
+    place-items: center;
+    background: rgba(255, 47, 166, 0.18);
+    color: var(--pink, #ff2fa6);
   }
 
   .menu button:hover {
