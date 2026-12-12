@@ -1,5 +1,6 @@
 // Which controls the Properties panel shows for each kind of layer.
 import type { Layer, LayerKind } from './project.svelte'
+import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -518,6 +519,102 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend
+  ],
+  flower: [
+    {
+      type: 'select',
+      key: 'flower',
+      label: 'Flower',
+      options: FLOWER_TYPES.map((f) => ({ label: f.label, value: f.value }))
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Soft', value: 'soft' },
+        { label: 'Neon', value: 'neon' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'My colors', value: 'one' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Petal color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Inner petal color',
+      showIf: (l) => l.props.style !== 'neon'
+    },
+    {
+      type: 'color',
+      key: 'centerColor',
+      label: 'Center color',
+      showIf: (l) => !SIDE_VIEW.includes(String(l.props.flower))
+    },
+    {
+      type: 'color',
+      key: 'leafColor',
+      label: 'Leaf color',
+      showIf: (l) => SIDE_VIEW.includes(String(l.props.flower))
+    },
+    {
+      type: 'slider',
+      key: 'petals',
+      label: 'Petals',
+      min: 8,
+      max: 32,
+      step: 1,
+      showIf: (l) => ['daisy', 'sunflower', 'rose'].includes(String(l.props.flower))
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Sway', value: 'sway' },
+        { label: 'Bloom', value: 'bloom' },
+        { label: 'Spin', value: 'spin' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 1.5, step: 0.01, percent: true },
+    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 60, step: 1 },
+    {
+      type: 'slider',
+      key: 'spread',
+      label: 'Spread',
+      min: 0,
+      max: 1.2,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => Number(l.props.count) > 1
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
   ],
   hearts: [
     {

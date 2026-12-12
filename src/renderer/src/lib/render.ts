@@ -13,6 +13,7 @@ import { masks, paints } from './masks'
 import { cssFont } from './fonts'
 import { drawMathShape } from './mathshapes'
 import { drawHearts } from './hearts'
+import { drawFlowers, flowerBox } from './flowers'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 
@@ -615,6 +616,7 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
     const r = base * 0.3
     return { x: num(layer, 'x') * w - r, y: num(layer, 'y') * h - r, w: r * 2, h: r * 2 }
   }
+  if (layer.kind === 'flower') return flowerBox(layer, w, h)
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
     const reach =
@@ -758,6 +760,9 @@ export function drawLayer(
         break
       case 'hearts':
         drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'flower':
+        drawFlowers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'lyrics':
         drawLyrics(ctx, layer, w, h, t)

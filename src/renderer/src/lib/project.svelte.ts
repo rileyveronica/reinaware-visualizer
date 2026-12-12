@@ -1,7 +1,17 @@
 // Shared editor state. Svelte 5 runes make every field reactive for all components.
 
 export type LayerKind =
-  'blank' | 'media' | 'pulse' | 'dark' | 'text' | 'overlay' | 'shape' | 'math' | 'hearts' | 'lyrics'
+  | 'blank'
+  | 'media'
+  | 'pulse'
+  | 'dark'
+  | 'text'
+  | 'overlay'
+  | 'shape'
+  | 'math'
+  | 'hearts'
+  | 'lyrics'
+  | 'flower'
 
 export type Props = Record<string, number | string>
 
@@ -226,6 +236,29 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0.3,
     every: 1
   },
+  flower: {
+    flower: 'rose',
+    style: 'soft',
+    colors: 'one',
+    color: '#ff2f6d',
+    color2: '#7a0f3a',
+    centerColor: '#ffd23f',
+    leafColor: '#3ddc97',
+    petals: 16,
+    motion: 'sway',
+    speed: 1,
+    size: 0.5,
+    count: 1,
+    spread: 0.8,
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    glow: 0.4,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0.2,
+    every: 1
+  },
   lyrics: {
     lyrics: '',
     style: 'across',
@@ -259,7 +292,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   shape: 'Shape',
   math: 'Math shape',
   hearts: 'Heart particles',
-  lyrics: 'Lyrics'
+  lyrics: 'Lyrics',
+  flower: 'Flower'
 }
 
 export const SHAPES = [
