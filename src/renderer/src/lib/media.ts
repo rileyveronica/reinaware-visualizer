@@ -8,6 +8,7 @@ import {
   newId,
   project,
   toast,
+  videoTime,
   type Asset,
   type Layer
 } from './project.svelte'
@@ -424,8 +425,7 @@ export function syncVideos(force = false): void {
     if (!(el instanceof HTMLVideoElement) || synced.has(id)) continue
     synced.add(id)
     el.playbackRate = Number(layer.props.speed) || 1
-    const local = Math.max(0, (project.time - layer.start) * el.playbackRate)
-    const target = el.duration > 0 ? local % el.duration : 0
+    const target = videoTime(layer, project.time, el.duration)
     if (force || Math.abs(el.currentTime - target) > 0.25) el.currentTime = target
     if (project.playing && el.paused) void el.play()
     if (!project.playing && !el.paused) el.pause()

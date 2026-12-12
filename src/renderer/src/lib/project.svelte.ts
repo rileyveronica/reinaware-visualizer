@@ -131,6 +131,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     opacity: 1,
     blend: 'source-over',
     speed: 1,
+    /** Seconds cut off the start of the video (dragging the clip's left edge). */
+    trimIn: 0,
     ...PULSE
   },
   pulse: {
@@ -356,6 +358,16 @@ export function setProjectType(type: ProjectType): void {
   project.format = info.format
   project.clipLength = info.defaultLength
   if (type === 'video') project.clipStart = 0
+}
+
+/**
+ * Where a video layer is in its own video at song time `t`: the part between the clip's
+ * edges plays, so trimming the left edge cuts the start and moving the clip keeps that part.
+ */
+export function videoTime(layer: Layer, t: number, duration: number): number {
+  const rate = Number(layer.props.speed) || 1
+  const local = (Number(layer.props.trimIn) || 0) + Math.max(0, t - layer.start) * rate
+  return duration > 0 ? local % duration : 0
 }
 
 export function isActive(layer: Layer, t: number): boolean {
