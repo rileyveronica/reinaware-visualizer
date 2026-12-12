@@ -159,6 +159,10 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glowColor: '#3ff0ff',
     outline: 0,
     outlineColor: '#ff2fa6',
+    italic: 0,
+    direction: 'across',
+    float: 0,
+    floatSpeed: 1,
     opacity: 1,
     ...PULSE
   },
