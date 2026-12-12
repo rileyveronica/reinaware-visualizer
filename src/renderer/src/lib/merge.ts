@@ -20,7 +20,7 @@ function moves(l: Layer): boolean {
   if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
     return true
   if (
-    (l.kind === 'math' || l.kind === 'flower' || l.kind === 'fractal') &&
+    (l.kind === 'math' || l.kind === 'flower' || l.kind === 'fractal' || l.kind === 'antler') &&
     l.props.motion !== 'static'
   )
     return true

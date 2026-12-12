@@ -2,6 +2,7 @@
 import type { Layer, LayerKind } from './project.svelte'
 import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
+import { ANTLER_TYPES } from './antlers'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -540,6 +541,87 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend
+  ],
+  antler: [
+    {
+      type: 'select',
+      key: 'antler',
+      label: 'Antlers',
+      options: ANTLER_TYPES.map((a) => ({ label: a.label, value: a.value }))
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Soft', value: 'soft' },
+        { label: 'Neon', value: 'neon' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Sway', value: 'sway' },
+        { label: 'Grow', value: 'grow' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Base to tips', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Base color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Tip color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'slider',
+      key: 'seed',
+      label: 'Shape (try different numbers)',
+      min: 1,
+      max: 100,
+      step: 1
+    },
+    { type: 'slider', key: 'wild', label: 'Wildness', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.1, max: 1.5, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Thickness',
+      min: 0.1,
+      max: 1.5,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
   ],
   fractal: [
     {

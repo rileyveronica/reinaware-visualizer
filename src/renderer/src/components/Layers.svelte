@@ -47,6 +47,8 @@
         return 'background:radial-gradient(circle at 50% 55%,#ff2fa6 0 30%,#2a0f22 32%)'
       case 'math':
         return 'background:conic-gradient(#ff2fa6,#9b5cff,#3ff0ff,#ff2fa6)'
+      case 'antler':
+        return `background:linear-gradient(160deg,${layer.props.color},${layer.props.color2})`
       case 'fractal':
         return `background:conic-gradient(${layer.props.color},${layer.props.color2},${layer.props.color})`
       case 'flower':
