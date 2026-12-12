@@ -12,6 +12,7 @@ export type LayerKind =
   | 'hearts'
   | 'lyrics'
   | 'flower'
+  | 'fractal'
 
 export type Props = Record<string, number | string>
 
@@ -261,6 +262,25 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0.2,
     every: 1
   },
+  fractal: {
+    fractal: 'tree',
+    colors: 'two',
+    color: '#ff2fa6',
+    color2: '#3ff0ff',
+    motion: 'sway',
+    speed: 1,
+    detail: 0.6,
+    size: 0.6,
+    thickness: 0.3,
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    glow: 0.6,
+    opacity: 1,
+    blend: 'screen',
+    pulse: 0.2,
+    every: 1
+  },
   lyrics: {
     lyrics: '',
     style: 'across',
@@ -295,7 +315,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   math: 'Math shape',
   hearts: 'Heart particles',
   lyrics: 'Lyrics',
-  flower: 'Flower'
+  flower: 'Flower',
+  fractal: 'Fractal'
 }
 
 export const SHAPES = [

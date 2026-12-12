@@ -19,7 +19,11 @@ function moves(l: Layer): boolean {
   if (Number(l.props.pulse) > 0) return true
   if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
     return true
-  if ((l.kind === 'math' || l.kind === 'flower') && l.props.motion !== 'static') return true
+  if (
+    (l.kind === 'math' || l.kind === 'flower' || l.kind === 'fractal') &&
+    l.props.motion !== 'static'
+  )
+    return true
   if (l.kind === 'media') {
     if (layerAsset(l)?.kind === 'video') return true
     const f = filterOf(l).filter

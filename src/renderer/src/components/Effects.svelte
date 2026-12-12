@@ -9,6 +9,7 @@
     'Layers',
     'Hearts',
     'Flowers',
+    'Fractals',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',

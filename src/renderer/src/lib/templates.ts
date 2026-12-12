@@ -11,6 +11,7 @@ export interface Template {
     | 'Layers'
     | 'Hearts'
     | 'Flowers'
+    | 'Fractals'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -254,6 +255,128 @@ export const TEMPLATES: Template[] = [
         size: 0.22,
         spread: 0.9,
         motion: 'bloom'
+      })
+  },
+  {
+    id: 'fractal-mandelbrot',
+    group: 'Fractals',
+    name: 'Mandelbrot zoom',
+    description: 'Dive into the Mandelbrot set and back out, colors flowing',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Mandelbrot zoom', {
+        fractal: 'mandelbrot',
+        motion: 'animate',
+        colors: 'two',
+        color: '#ff2fa6',
+        color2: '#3ff0ff',
+        detail: 0.6,
+        size: 1
+      })
+  },
+  {
+    id: 'fractal-mandelbrot-rainbow',
+    group: 'Fractals',
+    name: 'Rainbow Mandelbrot',
+    description: 'The Mandelbrot zoom in rainbow bands',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Rainbow Mandelbrot', {
+        fractal: 'mandelbrot',
+        motion: 'animate',
+        colors: 'rainbow',
+        detail: 0.6,
+        size: 1
+      })
+  },
+  {
+    id: 'fractal-julia',
+    group: 'Fractals',
+    name: 'Julia morph',
+    description: 'A Julia set that keeps changing shape',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Julia morph', {
+        fractal: 'julia',
+        motion: 'animate',
+        colors: 'two',
+        color: '#9b5cff',
+        color2: '#3ddc97',
+        detail: 0.5,
+        size: 1
+      })
+  },
+  {
+    id: 'fractal-tree',
+    group: 'Fractals',
+    name: 'Fractal tree',
+    description: 'A neon tree of branches splitting in two, swaying',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Fractal tree', {
+        fractal: 'tree',
+        motion: 'sway',
+        color: '#3ddc97',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'fractal-tree-grow',
+    group: 'Fractals',
+    name: 'Growing tree',
+    description: 'The fractal tree grows branch by branch',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Growing tree', {
+        fractal: 'tree',
+        motion: 'build',
+        color: '#3ff0ff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'fractal-koch',
+    group: 'Fractals',
+    name: 'Koch snowflake',
+    description: 'A snowflake that builds itself, one level at a time',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Koch snowflake', {
+        fractal: 'koch',
+        motion: 'build',
+        color: '#3ff0ff',
+        color2: '#ffffff',
+        detail: 0.8
+      })
+  },
+  {
+    id: 'fractal-sierpinski',
+    group: 'Fractals',
+    name: 'Sierpinski zoom',
+    description: 'Triangles inside triangles, zooming in forever',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Sierpinski zoom', {
+        fractal: 'sierpinski',
+        motion: 'animate',
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        size: 0.9
+      })
+  },
+  {
+    id: 'fractal-dragon',
+    group: 'Fractals',
+    name: 'Dragon curve',
+    description: 'A folded-paper fractal that draws itself in',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('fractal', 'Dragon curve', {
+        fractal: 'dragon',
+        motion: 'build',
+        colors: 'rainbow',
+        detail: 0.7,
+        size: 0.8
       })
   },
   {
