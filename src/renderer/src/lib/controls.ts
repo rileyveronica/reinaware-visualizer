@@ -226,13 +226,22 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'slider',
+      key: 'floatSide',
+      label: 'Float side to side',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
       key: 'floatSpeed',
       label: 'Float speed',
       min: 0.25,
       max: 3,
       step: 0.05,
       unit: '×',
-      showIf: (l) => Number(l.props.float) > 0
+      showIf: (l) => Number(l.props.float) > 0 || Number(l.props.floatSide) > 0
     },
     ...pulse,
     opacity

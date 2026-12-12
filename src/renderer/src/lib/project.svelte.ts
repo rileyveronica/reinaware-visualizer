@@ -162,6 +162,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     italic: 0,
     direction: 'across',
     float: 0,
+    floatSide: 0,
     floatSpeed: 1,
     opacity: 1,
     ...PULSE

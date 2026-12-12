@@ -204,12 +204,18 @@ function stackRows(
   return { rows, height }
 }
 
-/** Gentle up-and-down drift: one slow sway every 6 s at speed 1. */
-function floatOffset(layer: Layer, h: number, t: number): number {
-  const amount = num(layer, 'float') || 0
-  if (!amount) return 0
+/**
+ * Gentle drift: up and down once every 6 s, side to side once every 8 s (at speed 1).
+ * The different timings make a slow, wandering path when both are on.
+ */
+function floatOffset(layer: Layer, w: number, h: number, t: number): { x: number; y: number } {
+  const up = num(layer, 'float') || 0
+  const side = num(layer, 'floatSide') || 0
   const speed = num(layer, 'floatSpeed') || 1
-  return amount * 0.04 * h * Math.sin((2 * Math.PI * t * speed) / 6)
+  return {
+    x: side ? side * 0.04 * w * Math.sin((2 * Math.PI * t * speed) / 8) : 0,
+    y: up ? up * 0.04 * h * Math.sin((2 * Math.PI * t * speed) / 6) : 0
+  }
 }
 
 function drawText(
@@ -222,8 +228,9 @@ function drawText(
   const { px } = textMetrics(layer, w, h, pulseScale(layer, t))
   const text = str(layer, 'text')
   const dir = str(layer, 'direction')
-  const x = num(layer, 'x') * w
-  const y = num(layer, 'y') * h + floatOffset(layer, h, t)
+  const drift = floatOffset(layer, w, h, t)
+  const x = num(layer, 'x') * w + drift.x
+  const y = num(layer, 'y') * h + drift.y
   ctx.save()
   ctx.globalAlpha = num(layer, 'opacity')
   ctx.font = cssFont(str(layer, 'font'), px)
