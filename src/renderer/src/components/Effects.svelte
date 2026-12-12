@@ -14,6 +14,7 @@
     'Skulls',
     'Spaceships',
     'Landscapes',
+    'Crop circles',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',

@@ -5,6 +5,7 @@ import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 import { ANTLER_TYPES } from './antlers'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
+import { CROP_TYPES } from './crop'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -543,6 +544,106 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend
+  ],
+  crop: [
+    {
+      type: 'select',
+      key: 'crop',
+      label: 'Pattern',
+      options: CROP_TYPES.map((c) => ({ label: c.label, value: c.value }))
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Neon', value: 'neon' },
+        { label: 'Wheat field', value: 'field' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Spin', value: 'spin' },
+        { label: 'Draw in', value: 'draw' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'slider',
+      key: 'count',
+      label: 'How many circles',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'segment',
+      key: 'filled',
+      label: 'Circles',
+      options: [
+        { label: 'Filled', value: 1 },
+        { label: 'Outlines', value: 0 }
+      ],
+      showIf: (l) => l.props.style !== 'field'
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Two colors', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Circle color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Outer color / field color',
+      showIf: (l) => l.props.colors !== 'rainbow' || l.props.style === 'field'
+    },
+    {
+      type: 'slider',
+      key: 'tilt',
+      label: 'Lay it on the ground',
+      min: 0,
+      max: 0.8,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.1, max: 2, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
   ],
   landscape: [
     {

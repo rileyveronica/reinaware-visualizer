@@ -25,7 +25,8 @@ function moves(l: Layer): boolean {
       l.kind === 'fractal' ||
       l.kind === 'antler' ||
       l.kind === 'wire' ||
-      l.kind === 'landscape') &&
+      l.kind === 'landscape' ||
+      l.kind === 'crop') &&
     l.props.motion !== 'static'
   )
     return true
