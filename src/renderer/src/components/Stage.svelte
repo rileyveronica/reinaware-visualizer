@@ -21,6 +21,7 @@
   import { addAssetLayer, importFiles, seek, tapTempo, togglePlay } from '../lib/media'
   import { layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
   import { preview } from '../lib/preview.svelte'
+  import { exporter } from '../lib/exporter.svelte'
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
 
   let area: HTMLElement
@@ -212,6 +213,11 @@
     const ctx = canvas.getContext('2d')!
     let raf = 0
     const loop = (now: number): void => {
+      // While exporting, the export draws every frame; the preview rests so it goes faster.
+      if (exporter.running) {
+        raf = requestAnimationFrame(loop)
+        return
+      }
       measure(now)
       // A previewed effect keeps moving even when the song is paused.
       const extra = preview.layer

@@ -1,0 +1,272 @@
+<script lang="ts">
+  // Export window: pick a quality, then watch the progress (or cancel).
+  import { clipRange, formatTime, PROJECT_TYPES, project } from '../lib/project.svelte'
+  import {
+    cancelExport,
+    exporter,
+    exportVideo,
+    MAX_4K_SECONDS,
+    QUALITY_LABEL,
+    sizeFor,
+    type Quality
+  } from '../lib/exporter.svelte'
+
+  let { open = $bindable(false) }: { open?: boolean } = $props()
+
+  const qualities: Quality[] = ['720p', '1080p', '4k']
+  let quality = $state<Quality>('1080p')
+  let hasFfmpeg = $state(true)
+
+  const length = $derived(clipRange().end - clipRange().start)
+  const tooLongFor4k = $derived(length > MAX_4K_SECONDS)
+  const info = $derived(PROJECT_TYPES[project.type])
+  const sound = $derived(
+    project.type === 'canvas'
+      ? 'No sound (Spotify Canvas plays without it)'
+      : project.audio
+        ? `With the song${project.type === 'reel' ? ', fading out at the end' : ''}`
+        : 'No song added, so no sound'
+  )
+
+  $effect(() => {
+    if (!open) return
+    void window.api.hasFfmpeg().then((v) => (hasFfmpeg = v))
+    if (quality === '4k' && tooLongFor4k) quality = '1080p'
+    exporter.savedTo = ''
+    exporter.error = ''
+  })
+
+  function close(): void {
+    if (!exporter.running) open = false
+  }
+
+  function eta(s: number): string {
+    if (s < 60) return `${Math.ceil(s)} s left`
+    return `${Math.floor(s / 60)} min ${Math.ceil(s % 60)} s left`
+  }
+</script>
+
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && open) close()
+  }}
+/>
+
+{#if open}
+  <div
+    class="backdrop"
+    role="presentation"
+    onpointerdown={(e) => {
+      if (e.target === e.currentTarget) close()
+    }}
+  >
+    <div class="dialog" role="dialog" aria-modal="true" aria-label="Export video">
+      <h2>Export video</h2>
+      <p class="lead">
+        {info.label} · {project.format} · {formatTime(length, false)}
+        {#if project.type !== 'video'}
+          (clip {formatTime(clipRange().start, false)}–{formatTime(clipRange().end, false)})
+        {/if}
+      </p>
+
+      {#if exporter.running}
+        <div class="progress">
+          <div class="bar"><i style="width:{(exporter.frame / exporter.total) * 100}%"></i></div>
+          <div class="row">
+            <span>Frame {exporter.frame} of {exporter.total}</span>
+            <span>{exporter.frame > 5 ? eta(exporter.eta) : 'Starting…'}</span>
+          </div>
+          <p class="note">You can keep this window open; the preview is paused while exporting.</p>
+        </div>
+        <div class="foot">
+          <button class="btn" onclick={cancelExport}>Cancel export</button>
+        </div>
+      {:else if exporter.savedTo}
+        <p class="done">Saved <b>{exporter.savedTo.split(/[\\/]/).pop()}</b></p>
+        <div class="foot">
+          <button class="btn" onclick={() => void window.api.showInFolder(exporter.savedTo)}>
+            Show in folder
+          </button>
+          <button class="btn primary" onclick={() => (open = false)}>Done</button>
+        </div>
+      {:else}
+        <div class="qualities" role="radiogroup" aria-label="Quality">
+          {#each qualities as q (q)}
+            {@const size = sizeFor(project.format, q)}
+            {@const off = q === '4k' && tooLongFor4k}
+            <button
+              class="q"
+              class:on={quality === q}
+              disabled={off}
+              role="radio"
+              aria-checked={quality === q}
+              title={off
+                ? `4K is for clips up to ${MAX_4K_SECONDS} seconds (the files get very large)`
+                : ''}
+              onclick={() => (quality = q)}
+            >
+              <strong>{QUALITY_LABEL[q]}</strong>
+              <span>{size.width}×{size.height}</span>
+              <em>
+                {q === '720p'
+                  ? 'Smaller file, quick drafts'
+                  : q === '1080p'
+                    ? 'Recommended'
+                    : off
+                      ? `Clips up to ${MAX_4K_SECONDS} s`
+                      : 'Largest file'}
+              </em>
+            </button>
+          {/each}
+        </div>
+        <p class="note">{sound}. 30 frames per second, MP4.</p>
+        {#if exporter.error}<p class="error">{exporter.error}</p>{/if}
+        {#if !hasFfmpeg}
+          <p class="error">
+            Export needs ffmpeg, which wasn't found on this computer. On a Mac, install it with
+            Homebrew: <code>brew install ffmpeg</code>
+          </p>
+        {/if}
+        <div class="foot">
+          <button class="btn ghost" onclick={() => (open = false)}>Cancel</button>
+          <button
+            class="btn primary"
+            disabled={!hasFfmpeg}
+            onclick={() => void exportVideo(quality)}
+          >
+            Export…
+          </button>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: rgba(5, 4, 10, 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  .dialog {
+    width: min(560px, calc(100vw - 48px));
+    padding: 24px 26px 20px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    color: #e9fdff;
+    text-shadow: 0 0 8px var(--cyan);
+  }
+
+  .lead {
+    margin: 4px 0 18px;
+    color: var(--muted);
+  }
+
+  .qualities {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .q {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 14px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .q.on {
+    border-color: var(--pink);
+    box-shadow: 0 0 14px rgba(255, 47, 166, 0.35);
+  }
+
+  .q:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .q strong {
+    font-size: 17px;
+  }
+
+  .q span {
+    font-size: 12px;
+    color: var(--cyan);
+  }
+
+  .q em {
+    font-style: normal;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .note {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 14px 0 0;
+  }
+
+  .error {
+    color: #ff7b7b;
+    font-size: 12px;
+    margin: 10px 0 0;
+  }
+
+  .done {
+    margin: 6px 0 0;
+  }
+
+  .done b {
+    color: var(--cyan);
+    word-break: break-all;
+  }
+
+  .progress .bar {
+    height: 10px;
+    border-radius: 5px;
+    background: var(--panel-3);
+    overflow: hidden;
+  }
+
+  .progress .bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink), var(--cyan));
+    box-shadow: 0 0 10px var(--pink);
+    transition: width 0.2s;
+  }
+
+  .progress .row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+</style>

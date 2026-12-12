@@ -18,6 +18,8 @@ video come from you.
 - Undo and redo (⌘Z, ⇧⌘Z) for layers, settings and eraser strokes
 - New project picker: Music video (16:9, whole song), Spotify Canvas (9:16, 3–8 s loop)
   and TikTok/Reel (9:16, 30–60 s), with a clip you can move along the song
+- Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
+  Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
 
 ## In progress
@@ -28,7 +30,7 @@ video come from you.
 
 ## Next
 
-- Export to MP4 in 720p, 1080p or 4K (4K for clips of 60 seconds or less), tagged "Created with ReinaWare Visualizer"
+- Ship ffmpeg inside the app, so export works without installing it (Mac, Windows, Linux)
 
 ## Later
 

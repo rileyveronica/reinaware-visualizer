@@ -10,6 +10,9 @@ npm install
 npm run dev
 ```
 
+Export needs ffmpeg on the computer for now (Mac: `brew install ffmpeg`).
+Set `REINAWARE_FFMPEG` to use a specific copy.
+
 ## Workflow
 
 - Work on a feature branch, open a PR into `main`. **CI** lints and builds it.

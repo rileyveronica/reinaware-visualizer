@@ -1,12 +1,14 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
+  import ExportDialog from './ExportDialog.svelte'
   import { ICONS } from '../lib/icons'
-  import { FORMATS, PROJECT_TYPES, project, toast, type Format } from '../lib/project.svelte'
+  import { FORMATS, PROJECT_TYPES, project, type Format } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
   import { doc, newProject, openProject, save } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
 
   let fileInput: HTMLInputElement
+  let exporting = $state(false)
   let fullscreen = $state(false)
   window.api.onFullscreenChanged((value) => (fullscreen = value))
 
@@ -68,10 +70,12 @@
   >
     <Icon path={ICONS.fullscreen} />
   </button>
-  <button class="btn primary" onclick={() => toast('Export to MP4 is the next feature to build')}>
+  <button class="btn primary" title="Export an MP4 video" onclick={() => (exporting = true)}>
     Export video
   </button>
 </header>
+
+<ExportDialog bind:open={exporting} />
 
 <style>
   .dot {

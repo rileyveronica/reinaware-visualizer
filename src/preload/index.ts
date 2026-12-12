@@ -33,6 +33,24 @@ const api = {
   writeRecovery: (text: string): Promise<void> => ipcRenderer.invoke('recovery:write', text),
   readRecovery: (): Promise<string | null> => ipcRenderer.invoke('recovery:read'),
   clearRecovery: (): Promise<void> => ipcRenderer.invoke('recovery:clear'),
+  // ---- Export ----
+  hasFfmpeg: (): Promise<boolean> => ipcRenderer.invoke('export:has-ffmpeg'),
+  exportDialog: (suggested: string): Promise<string | null> =>
+    ipcRenderer.invoke('export:save-dialog', suggested),
+  exportStart: (options: {
+    path: string
+    width: number
+    height: number
+    fps: number
+    title: string
+    audio: { path: string; start: number; length: number; fadeOut: number } | null
+  }): Promise<void> => ipcRenderer.invoke('export:start', options),
+  /** One frame of raw RGBA pixels. False if ffmpeg has stopped. */
+  exportFrame: (pixels: Uint8Array): Promise<boolean> => ipcRenderer.invoke('export:frame', pixels),
+  exportFinish: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('export:finish'),
+  exportCancel: (): Promise<void> => ipcRenderer.invoke('export:cancel'),
+  showInFolder: (path: string): Promise<void> => ipcRenderer.invoke('export:show', path),
+
   /** Built-in mist backgrounds: title, video path and poster image path. */
   listBackgrounds: (): Promise<{ title: string; path: string; thumb: string }[]> =>
     ipcRenderer.invoke('backgrounds:list')

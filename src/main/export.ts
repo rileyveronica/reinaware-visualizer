@@ -1,0 +1,181 @@
+// Export to MP4. The page draws every frame and sends it here; ffmpeg encodes the frames
+// and adds the song. One export at a time per window.
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
+import { existsSync, promises as fs } from 'fs'
+import { delimiter, dirname, join } from 'path'
+
+export interface ExportOptions {
+  path: string
+  width: number
+  height: number
+  fps: number
+  title: string
+  /** The song clip to add, or null for no sound (Spotify Canvas). */
+  audio: { path: string; start: number; length: number; fadeOut: number } | null
+}
+
+interface Job {
+  ff: ChildProcessWithoutNullStreams
+  path: string
+  log: string
+  done: Promise<number | null>
+  cancelled: boolean
+}
+
+const jobs = new Map<number, Job>()
+
+/** ffmpeg: one shipped with the app (later), then the usual install places, then PATH. */
+function findFfmpeg(): string | null {
+  const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
+  const bundled = join(app.getAppPath(), 'resources', 'ffmpeg', exe).replace(
+    'app.asar',
+    'app.asar.unpacked'
+  )
+  const candidates = [
+    process.env.REINAWARE_FFMPEG,
+    bundled,
+    // Apps opened from the Finder don't get the shell's PATH, so check these by name.
+    '/opt/homebrew/bin/ffmpeg',
+    '/usr/local/bin/ffmpeg',
+    '/usr/bin/ffmpeg',
+    ...(process.env.PATH ?? '').split(delimiter).map((d) => join(d, exe))
+  ]
+  return candidates.find((p): p is string => !!p && existsSync(p)) ?? null
+}
+
+/** Whether this ffmpeg has the x264 encoder (best quality); otherwise use the system one. */
+function hasX264(ffmpeg: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const p = spawn(ffmpeg, ['-hide_banner', '-encoders'])
+    let out = ''
+    p.stdout.on('data', (d) => (out += d))
+    p.on('error', () => resolve(false))
+    p.on('close', () => resolve(out.includes('libx264')))
+  })
+}
+
+async function start(sender: number, o: ExportOptions): Promise<void> {
+  if (jobs.has(sender)) throw new Error('An export is already running')
+  const ffmpeg = findFfmpeg()
+  if (!ffmpeg) throw new Error('ffmpeg was not found')
+
+  const video = (await hasX264(ffmpeg))
+    ? ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-profile:v', 'high']
+    : process.platform === 'darwin'
+      ? ['-c:v', 'h264_videotoolbox', '-q:v', '70']
+      : ['-c:v', 'mpeg4', '-q:v', '2']
+
+  const args = [
+    '-hide_banner',
+    '-y',
+    // Frames from the page: raw RGBA pixels, one after another.
+    ...['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.width}x${o.height}`],
+    ...['-r', String(o.fps), '-i', 'pipe:0']
+  ]
+  if (o.audio) {
+    args.push('-ss', o.audio.start.toFixed(3), '-t', o.audio.length.toFixed(3), '-i', o.audio.path)
+  }
+  args.push(
+    '-map',
+    '0:v',
+    // Canvas pixels are sRGB; tag the video as standard HD color so it looks the same everywhere.
+    '-vf',
+    'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
+    ...video
+  )
+  if (o.audio) {
+    args.push('-map', '1:a', '-c:a', 'aac', '-b:a', '320k')
+    if (o.audio.fadeOut > 0) {
+      const at = Math.max(0, o.audio.length - o.audio.fadeOut)
+      args.push('-af', `afade=t=out:st=${at.toFixed(3)}:d=${o.audio.fadeOut}`)
+    }
+    args.push('-shortest')
+  } else {
+    args.push('-an')
+  }
+  args.push(
+    '-movflags',
+    '+faststart',
+    ...['-metadata', `title=${o.title}`],
+    ...['-metadata', 'comment=Created with ReinaWare Visualizer'],
+    o.path
+  )
+
+  const ff = spawn(ffmpeg, args)
+  const job: Job = { ff, path: o.path, log: '', cancelled: false, done: Promise.resolve(null) }
+  ff.stderr.on('data', (d) => {
+    // Keep the end of ffmpeg's messages, to explain a failure.
+    job.log = (job.log + d).slice(-4000)
+  })
+  // A closed pipe (ffmpeg stopped) is reported by finish(), not thrown here.
+  ff.stdin.on('error', () => {})
+  job.done = new Promise((resolve) => {
+    ff.on('close', (code) => resolve(code))
+    ff.on('error', (err) => {
+      job.log += `\n${err.message}`
+      resolve(-1)
+    })
+  })
+  jobs.set(sender, job)
+}
+
+/** Write one frame; resolves once ffmpeg is ready for more (so memory stays flat). */
+function frame(sender: number, pixels: Uint8Array): Promise<boolean> {
+  const job = jobs.get(sender)
+  if (!job || job.ff.exitCode !== null || job.ff.stdin.destroyed) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    if (job.ff.stdin.write(pixels)) resolve(true)
+    else job.ff.stdin.once('drain', () => resolve(true))
+  })
+}
+
+async function finish(sender: number): Promise<{ ok: boolean; error?: string }> {
+  const job = jobs.get(sender)
+  if (!job) return { ok: false, error: 'No export is running' }
+  job.ff.stdin.end()
+  const code = await job.done
+  jobs.delete(sender)
+  if (code === 0) return { ok: true }
+  await fs.rm(job.path, { force: true })
+  const last = job.log.trim().split('\n').slice(-3).join(' ')
+  return { ok: false, error: `ffmpeg stopped (${code}): ${last}` }
+}
+
+async function cancel(sender: number): Promise<void> {
+  const job = jobs.get(sender)
+  if (!job) return
+  job.cancelled = true
+  job.ff.kill('SIGKILL')
+  await job.done
+  jobs.delete(sender)
+  // Don't leave half a video behind.
+  await fs.rm(job.path, { force: true })
+}
+
+let lastFolder = ''
+
+export function setUpExport(): void {
+  ipcMain.handle('export:has-ffmpeg', () => findFfmpeg() !== null)
+  ipcMain.handle('export:save-dialog', async (e, suggested: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)!
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Export video',
+      defaultPath: join(lastFolder || app.getPath('videos'), suggested),
+      filters: [{ name: 'MP4 video', extensions: ['mp4'] }]
+    })
+    if (r.canceled || !r.filePath) return null
+    lastFolder = dirname(r.filePath)
+    return r.filePath
+  })
+  ipcMain.handle('export:start', async (e, o: ExportOptions) => {
+    await start(e.sender.id, o)
+    // Closing the window mid-export stops ffmpeg and removes the partial file.
+    e.sender.once('destroyed', () => void cancel(e.sender.id))
+  })
+  ipcMain.handle('export:frame', (e, pixels: Uint8Array) => frame(e.sender.id, pixels))
+  ipcMain.handle('export:finish', (e) => finish(e.sender.id))
+  ipcMain.handle('export:cancel', (e) => cancel(e.sender.id))
+  ipcMain.handle('export:show', (_e, path: string) => shell.showItemInFolder(path))
+}
