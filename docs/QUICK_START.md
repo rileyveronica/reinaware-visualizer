@@ -43,3 +43,4 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 ## Finish
 
 - **Export video** → 720p, 1080p or 4K MP4
+- Canvas project: export a silent **Spotify Canvas**, then a **Story** with the song, from the same project
