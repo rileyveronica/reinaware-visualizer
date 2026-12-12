@@ -21,6 +21,9 @@ video come from you.
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
+- Text: italic, and Across, Down, Up or Stacked; text can float gently up and down
+- Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
+  group, such as two lines making a V; a pasted group drags as one piece
 
 ## In progress
 
@@ -30,6 +33,10 @@ video come from you.
 
 ## Next
 
+- **User guide.** Make sure it says: click a layer (on the canvas or in Layers) to see
+  its settings in Properties. Every kind of layer has its own, for example text has
+  font, italic, direction and float. Also cover picking several layers with ⌘-click
+  or Shift-click to copy, move or merge them together
 - Ship ffmpeg inside the app, so export works without installing it (Mac, Windows, Linux)
 
 ## Later
