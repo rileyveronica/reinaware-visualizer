@@ -3,11 +3,16 @@
 The full guide, step by step with screenshots, is on the website:
 https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
+> **⭐ Tip: copy keeps everything.** Copy and paste a layer (⌘C, ⌘V) and the copy has
+> all the same settings: font, colors, glow, size, float, pulse. Set one up the way you
+> want, then paste it as many times as you need and only change the words.
+
 ## Start
 
 - **New** → pick Music video, Spotify Canvas or TikTok/Reel
 - Drop your song on the timeline; set **BPM** or press **Tap** along with the beat
 - Drop images and videos on the canvas, or into **Assets**
+- Canvas or Reel: drag the pink clip bar on the time ruler to pick which part of the song
 
 ## Layers
 
