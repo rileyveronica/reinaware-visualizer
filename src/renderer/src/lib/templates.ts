@@ -15,6 +15,7 @@ export interface Template {
     | 'Antlers'
     | 'Skulls'
     | 'Spaceships'
+    | 'Alien shapes'
     | 'Landscapes'
     | 'Crop circles'
     | 'Tunnels'
@@ -745,6 +746,98 @@ export const TEMPLATES: Template[] = [
         tilt: 0.45,
         motion: 'static',
         size: 0.75
+      })
+  },
+  {
+    id: 'wire-mothership',
+    group: 'Spaceships',
+    name: 'Mothership',
+    description: 'A vast disc with a ring of lights, drifting overhead',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Mothership', {
+        model: 'mothership',
+        motion: 'hover',
+        tilt: 22,
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        size: 0.8
+      })
+  },
+  {
+    id: 'wire-ringship',
+    group: 'Spaceships',
+    name: 'Ring ship',
+    description: 'A ring on spokes around a glowing core, slowly turning',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Ring ship', {
+        model: 'ringship',
+        motion: 'spin',
+        tilt: 30,
+        speed: 0.5,
+        color: '#3ff0ff',
+        color2: '#3ddc97'
+      })
+  },
+  {
+    id: 'wire-orb',
+    group: 'Alien shapes',
+    name: 'Geodesic orb',
+    description: 'A glowing geodesic sphere, gently tumbling',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Geodesic orb', {
+        model: 'geodesic',
+        motion: 'tumble',
+        speed: 0.4,
+        color: '#3ff0ff',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wire-merkaba',
+    group: 'Alien shapes',
+    name: 'Star tetrahedron',
+    description: 'Two pyramids through each other, a star in 3D',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Star tetrahedron', {
+        model: 'merkaba',
+        motion: 'spin',
+        tilt: 15,
+        color: '#ff2fa6',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'wire-knot',
+    group: 'Alien shapes',
+    name: 'Endless knot',
+    description: 'A neon tube tied in a knot that never ends',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Endless knot', {
+        model: 'knot',
+        motion: 'tumble',
+        speed: 0.4,
+        colors: 'rainbow'
+      })
+  },
+  {
+    id: 'wire-tesseract',
+    group: 'Alien shapes',
+    name: 'Tesseract',
+    description: 'A 4D cube folding through itself, endlessly',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Tesseract', {
+        model: 'tesseract',
+        motion: 'spin',
+        speed: 0.6,
+        tilt: 15,
+        color: '#3ddc97',
+        color2: '#ff2fa6'
       })
   },
   {

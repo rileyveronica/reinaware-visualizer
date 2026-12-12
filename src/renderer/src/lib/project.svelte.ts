@@ -316,6 +316,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     speed: 1,
     turn: 0,
     tilt: 10,
+    roll: 0,
     fade: 0.6,
     thickness: 0.3,
     size: 0.6,

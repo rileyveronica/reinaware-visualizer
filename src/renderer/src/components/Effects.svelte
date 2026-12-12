@@ -13,6 +13,7 @@
     'Antlers',
     'Skulls',
     'Spaceships',
+    'Alien shapes',
     'Landscapes',
     'Crop circles',
     'Tunnels',

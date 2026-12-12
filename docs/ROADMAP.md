@@ -27,6 +27,8 @@ video come from you.
   endless grid, with a striped sun
 - Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through and an
   endless grid, with a striped sun
+- Alien shapes: geodesic orb, star tetrahedron, endless knot, tesseract (4D cube);
+  more ships: mothership, ring ship. Turn, tilt and roll on all three axes
 - 3D wireframes that turn in space and fade into the distance: skull, flying saucer,
   starfighter, cruiser; antlers can be 3D wireframes too
 - Antlers: deer, elk, moose (palm) and wild fractal antlers; soft or neon, sway or grow in,
@@ -49,10 +51,9 @@ video come from you.
 ## Next
 
 - **More math art** (in this order):
-  1. "Alien" geometric shapes and more 3D wireframe ships
-  2. Serpent dragon: a wavy scaled body that slithers (stylized line art)
-  3. Gray alien: the classic big-eyed head as a 3D wireframe
-  4. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
+  1. Serpent dragon: a wavy scaled body that slithers (stylized line art)
+  2. Gray alien: the classic big-eyed head as a 3D wireframe
+  3. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
      triangle, neon, spinning, pulsing
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see

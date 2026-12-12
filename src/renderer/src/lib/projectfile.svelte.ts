@@ -416,7 +416,12 @@ if (import.meta.env.VITE_TEST_HOOKS === '1') {
         return save()
       },
       openPath,
-      createProject
+      createProject,
+      // A fresh project without asking to save the last one: test projects are throwaway.
+      fresh: async (type: ProjectType) => {
+        markSaved()
+        return createProject(type)
+      }
     }
   })
 }
