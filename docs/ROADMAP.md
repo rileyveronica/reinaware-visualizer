@@ -33,7 +33,8 @@ video come from you.
 
 ## Next
 
-- **User guide.** Make sure it says: click a layer (on the canvas or in Layers) to see
+- **Full user guide** on the website, step by step with screenshots (the short
+  bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has
   font, italic, direction and float. Also cover picking several layers with ⌘-click
   or Shift-click to copy, move or merge them together
