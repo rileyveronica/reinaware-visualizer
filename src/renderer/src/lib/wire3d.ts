@@ -341,6 +341,247 @@ export function skull(): Mesh {
   return m
 }
 
+// ---- Heads -----------------------------------------------------------------------
+
+interface HeadShape {
+  b: number // half the height
+  a: (y: number) => number // half the width at height y
+  c: (y: number) => number // half the depth at height y
+  bump: (x: number, y: number) => number // face features, pushed out of the front
+}
+
+const gauss = (d: number, w: number): number => Math.exp(-((d / w) ** 2))
+
+/** A point on the head's surface, seen from the front at (x, y). */
+function surface(h: HeadShape, x: number, y: number, lift = 0.012): V3 {
+  const sp2 = Math.max(0, 1 - (y / h.b) ** 2)
+  const z = h.c(y) * Math.sqrt(Math.max(0, sp2 - (x / h.a(y)) ** 2))
+  return [x, y, z + h.bump(x, y) + lift]
+}
+
+/** A head as a latitude–longitude grid, with the face features pushed out of the front. */
+function headGrid(m: Mesh, h: HeadShape, LAT: number, LON: number, diagonals: boolean): void {
+  const grid: number[][] = []
+  for (let i = 0; i <= LAT; i++) {
+    const phi = (i / LAT) * Math.PI
+    const y = h.b * Math.cos(phi)
+    const row: number[] = []
+    for (let k = 0; k < LON; k++) {
+      const th = (k / LON) * Math.PI * 2
+      const x = h.a(y) * Math.sin(phi) * Math.cos(th)
+      const zc = h.c(y) * Math.sin(phi) * Math.sin(th)
+      const front = zc > 0 ? Math.min(1, zc / (h.c(y) * 0.4 + 1e-6)) : 0
+      row.push(pt(m, [x, y, zc + h.bump(x, y) * front]))
+    }
+    grid.push(row)
+  }
+  for (let i = 0; i <= LAT; i++) {
+    for (let k = 0; k < LON; k++) {
+      // The top and bottom rows are all one point, so they need no ring.
+      if (i > 0 && i < LAT) edge(m, grid[i][k], grid[i][(k + 1) % LON])
+      if (i > 0) {
+        edge(m, grid[i - 1][k], grid[i][k])
+        if (diagonals && i > 1 && i < LAT && (i + k) % 2 === 0) {
+          edge(m, grid[i - 1][k], grid[i][(k + 1) % LON])
+        }
+      }
+    }
+  }
+}
+
+/** An almond (eye shape) on the face, tilted by `slant`. */
+function almond(
+  h: HeadShape,
+  cx: number,
+  cy: number,
+  w: number,
+  ht: number,
+  slant: number,
+  steps = 16
+): V3[] {
+  const out: V3[] = []
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * Math.PI * 2
+    // Pointed at both ends: the height shrinks toward the corners.
+    const ex = Math.cos(t) * w
+    const ey = Math.sin(t) * ht * (1 - 0.35 * Math.cos(t) ** 2)
+    const x = cx + ex * Math.cos(slant) - ey * Math.sin(slant)
+    const y = cy + ex * Math.sin(slant) + ey * Math.cos(slant)
+    out.push(surface(h, x, y))
+  }
+  return out
+}
+
+function neck(m: Mesh, r: number, top: number, bottom: number): void {
+  merge(
+    m,
+    lathe(
+      [
+        [r, top],
+        [r * 0.95, (top + bottom) / 2],
+        [r * 1.05, bottom]
+      ],
+      10
+    )
+  )
+}
+
+/** The classic gray alien: a huge domed head, a narrow chin, big slanted eyes. */
+export function grayAlien(): Mesh {
+  const m = mesh()
+  const below = (y: number): number => Math.min(1, Math.max(0, (-y - 0.1) / 0.95))
+  const h: HeadShape = {
+    b: 1.05,
+    a: (y) => 0.82 * (1 - 0.72 * below(y) ** 1.2),
+    c: (y) => 0.88 * (1 - 0.45 * below(y)),
+    bump: (x, y) => -0.07 * gauss(Math.abs(x) - 0.3, 0.2) * gauss(y + 0.18, 0.16)
+  }
+  headGrid(m, h, 10, 16, true)
+  for (const side of [-1, 1]) {
+    // Big eyes: an outer rim and a smaller one set in, joined like the skull's sockets.
+    const rim = polyline(m, almond(h, side * 0.32, -0.16, 0.27, 0.14, side * 0.42), true)
+    const inner = polyline(
+      m,
+      almond(h, side * 0.32, -0.16, 0.17, 0.07, side * 0.42).map(
+        ([x, y, z]) => [x, y, z - 0.06] as V3
+      ),
+      true
+    )
+    rim.forEach((id, i) => edge(m, id, inner[i]))
+    // A second rim just outside makes the eyes read boldly through the grid.
+    polyline(m, almond(h, side * 0.32, -0.16, 0.29, 0.155, side * 0.42), true)
+    polyline(
+      m,
+      almond(h, side * 0.32, -0.16, 0.09, 0.035, side * 0.42).map(
+        ([x, y, z]) => [x, y, z - 0.08] as V3
+      ),
+      true
+    )
+    // Nose slits.
+    polyline(m, [surface(h, side * 0.035, -0.5), surface(h, side * 0.05, -0.55)])
+  }
+  // A small, thin mouth.
+  polyline(
+    m,
+    [-0.09, -0.045, 0, 0.045, 0.09].map((x) => surface(h, x, -0.7 + Math.abs(x) * 0.15))
+  )
+  neck(m, 0.14, -0.85, -1.55)
+  // Move it up so the whole thing sits in the middle.
+  m.v = m.v.map(([x, y, z]) => [x, y + 0.25, z] as V3)
+  return m
+}
+
+/** A generic female face: an oval head with soft features, almond eyes and long hair. */
+export function femaleFace(): Mesh {
+  const m = mesh()
+  const below = (y: number): number => Math.min(1, Math.max(0, (-y - 0.15) / 0.85))
+  const h: HeadShape = {
+    b: 1,
+    a: (y) => 0.7 * (1 - 0.55 * below(y) ** 1.4),
+    c: (y) => 0.85 * (1 - 0.3 * below(y)),
+    bump: (x, y) => {
+      const ax = Math.abs(x)
+      // Nose: a ridge growing toward the tip.
+      const ridge = Math.max(0, Math.min(1, (0.02 - y) / 0.4))
+      const nose = 0.16 * gauss(x, 0.055) * ridge * gauss(y + 0.36, 0.2)
+      const brow = 0.04 * gauss(ax - 0.27, 0.16) * gauss(y - 0.06, 0.06)
+      const eyes = -0.05 * gauss(ax - 0.27, 0.12) * gauss(y + 0.1, 0.08)
+      const cheeks = 0.05 * gauss(ax - 0.33, 0.14) * gauss(y + 0.33, 0.14)
+      const lips = 0.06 * gauss(x, 0.16) * gauss(y + 0.6, 0.07)
+      const chin = 0.04 * gauss(x, 0.14) * gauss(y + 0.86, 0.08)
+      return nose + brow + eyes + cheeks + lips + chin
+    }
+  }
+  headGrid(m, h, 16, 22, false)
+  for (const side of [-1, 1]) {
+    const cx = side * 0.27
+    polyline(m, almond(h, cx, -0.1, 0.13, 0.055, side * 0.08), true)
+    // Iris, and a lid crease above the eye.
+    polyline(
+      m,
+      ring([0, 0, 0], 0.045, 0.045, 12).map(([x, y]) => surface(h, cx + x, -0.1 + y, 0.02)),
+      true
+    )
+    polyline(
+      m,
+      [-0.13, -0.06, 0, 0.06, 0.13].map((dx) =>
+        surface(h, cx + dx, -0.04 - (dx / 0.13) ** 2 * 0.035)
+      )
+    )
+    // Eyebrow arch.
+    polyline(
+      m,
+      [-0.15, -0.07, 0.02, 0.1, 0.17].map((dx) =>
+        surface(h, cx + side * dx, 0.07 + 0.04 * Math.cos((dx / 0.17) * 1.3), 0.02)
+      )
+    )
+    // A few lashes at the outer corner.
+    for (const k of [0, 1, 2]) {
+      const base = surface(h, cx + side * (0.1 + k * 0.012), -0.075 + k * 0.006)
+      polyline(m, [base, [base[0] + side * 0.05, base[1] + 0.03 - k * 0.012, base[2] + 0.01]])
+    }
+    // Side of the nose, from the bridge down to the nostril.
+    polyline(
+      m,
+      [-0.08, -0.16, -0.24, -0.31, -0.36].map((y, i) => surface(h, side * (0.035 + i * 0.007), y))
+    )
+    // Nostril.
+    polyline(m, [
+      surface(h, side * 0.02, -0.41),
+      surface(h, side * 0.06, -0.4),
+      surface(h, side * 0.07, -0.36)
+    ])
+  }
+  // Lips: the upper with its cupid's bow, the lower full, and the line between.
+  const xs = [-0.16, -0.11, -0.05, 0, 0.05, 0.11, 0.16]
+  const bow = [0, 0.035, 0.05, 0.035, 0.05, 0.035, 0]
+  polyline(
+    m,
+    xs.map((x, i) => surface(h, x, -0.6 + bow[i], 0.02))
+  )
+  polyline(
+    m,
+    xs.map((x) => surface(h, x, -0.6 - 0.06 * Math.cos((x / 0.16) * (Math.PI / 2)), 0.02))
+  )
+  polyline(
+    m,
+    xs.map((x) => surface(h, x, -0.6 + 0.005 * Math.cos((x / 0.16) * 2), 0.03))
+  )
+  // Long hair: strands from the parting, over the head, falling past the chin.
+  const strands = 15
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < strands; j++) {
+      const f = j / (strands - 1)
+      // Angle around the head: from beside the face to the back.
+      const th = side > 0 ? 1.05 - f * 2.75 : Math.PI - 1.05 + f * 2.75
+      const path: V3[] = []
+      for (let i = 1; i <= 9; i++) {
+        const phi = (i / 9) * Math.PI * 0.62
+        const y = h.b * Math.cos(phi)
+        path.push([
+          h.a(y) * Math.sin(phi) * Math.cos(th) * 1.07 + side * 0.02,
+          y * 1.04,
+          h.c(y) * Math.sin(phi) * Math.sin(th) * 1.07
+        ])
+      }
+      // Then the hair falls, swaying out a little.
+      const [lx, ly, lz] = path[path.length - 1]
+      for (let i = 1; i <= 7; i++) {
+        const g = i / 7
+        path.push([
+          lx + side * (0.08 * g + 0.04 * Math.sin(g * Math.PI * 1.5 + j)),
+          ly - g * 1.2,
+          lz * (1 - 0.25 * g)
+        ])
+      }
+      polyline(m, path)
+    }
+  }
+  neck(m, 0.26, -0.75, -1.45)
+  m.v = m.v.map(([x, y, z]) => [x, y + 0.2, z] as V3)
+  return m
+}
+
 // ---- Spaceships ------------------------------------------------------------------
 
 /** A flying saucer: a lens-shaped hull with a dome, landing lights and a soft beam ring. */
@@ -713,6 +954,8 @@ export function ringship(): Mesh {
 
 export const WIRE_MODELS = [
   { value: 'skull', label: 'Skull' },
+  { value: 'alien', label: 'Gray alien' },
+  { value: 'face', label: 'Face' },
   { value: 'saucer', label: 'Flying saucer' },
   { value: 'delta', label: 'Starfighter' },
   { value: 'cruiser', label: 'Cruiser' },
@@ -726,6 +969,8 @@ export const WIRE_MODELS = [
 
 const BUILDERS: Record<string, () => Mesh> = {
   skull,
+  alien: grayAlien,
+  face: femaleFace,
   saucer,
   delta,
   cruiser,

@@ -536,6 +536,66 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'wire-alien',
+    group: 'Skulls',
+    name: 'Gray alien',
+    description: 'The classic big-eyed alien head as a glowing wireframe',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Gray alien', {
+        model: 'alien',
+        motion: 'hover',
+        color: '#3ddc97',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'wire-alien-spin',
+    group: 'Skulls',
+    name: 'Spinning alien',
+    description: 'A pink and violet alien head turning all the way round',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Spinning alien', {
+        model: 'alien',
+        motion: 'spin',
+        speed: 0.6,
+        color: '#ff2fa6',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wire-face',
+    group: 'Skulls',
+    name: 'Wireframe face',
+    description: 'A face with long flowing hair, turning gently',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Wireframe face', {
+        model: 'face',
+        motion: 'hover',
+        tilt: 0,
+        color: '#ff2fa6',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wire-face-rainbow',
+    group: 'Skulls',
+    name: 'Dreamy face',
+    description: 'A soft rainbow face, fading into the dark',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Dreamy face', {
+        model: 'face',
+        motion: 'hover',
+        tilt: 0,
+        colors: 'rainbow',
+        fade: 0.8,
+        glow: 0.9
+      })
+  },
+  {
     id: 'wire-saucer',
     group: 'Spaceships',
     name: 'Flying saucer',
