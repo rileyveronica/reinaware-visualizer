@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { guardClose, registerMediaScheme, setUpFiles } from './files'
+import { setUpExport } from './export'
 
 registerMediaScheme()
 
@@ -71,6 +72,7 @@ app.whenReady().then(() => {
   })
 
   setUpFiles()
+  setUpExport()
 
   ipcMain.on('toggle-fullscreen', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)
