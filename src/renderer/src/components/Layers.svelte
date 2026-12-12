@@ -211,7 +211,9 @@
 
 {#if project.audio}
   <div class="layer audio">
-    <div class="thumb" style="background:linear-gradient(90deg,var(--cyan),var(--purple))">♪</div>
+    <div class="thumb" style="background:linear-gradient(90deg,var(--cyan),var(--purple))">
+      <Icon path={ICONS.song} size={18} />
+    </div>
     <div class="info">
       <span class="name static">{project.audio.name}</span>
       <span class="kind">Song</span>
@@ -224,7 +226,9 @@
     </button>
   </div>
 {:else}
-  <button class="add-song" onclick={() => songInput.click()}>♪ Add a song…</button>
+  <button class="add-song" onclick={() => songInput.click()}>
+    <Icon path={ICONS.song} size={14} /> Add a song…
+  </button>
 {/if}
 <input
   bind:this={songInput}

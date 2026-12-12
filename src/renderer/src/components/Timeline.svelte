@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from './Icon.svelte'
+  import { ICONS } from '../lib/icons'
   import { clipRange, formatTime, layerEnd, project, type Layer } from '../lib/project.svelte'
   import { seek } from '../lib/media'
   import { linesOf, setLines } from '../lib/lyrics'
@@ -179,7 +181,10 @@
     {#each project.layers as layer (layer.id)}
       <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
     {/each}
-    <div class="name">♪ {project.audio ? 'Song' : 'No song yet'}</div>
+    <div class="name song-name">
+      <Icon path={ICONS.song} size={14} />
+      {project.audio ? 'Song' : 'No song yet'}
+    </div>
   </div>
 
   <div class="tracks" bind:this={tracksEl} bind:clientWidth={width}>
@@ -447,6 +452,12 @@
     background: rgba(5, 4, 10, 0.62);
     pointer-events: none;
     z-index: 2;
+  }
+
+  .song-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .window {
