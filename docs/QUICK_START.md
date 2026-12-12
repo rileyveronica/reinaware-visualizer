@@ -16,7 +16,9 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 ## Layers
 
-- **Add layer** (in Layers) for text, shapes, flowers, fractals, antlers, 3D wireframe skulls, spaceships and alien shapes (turn, tilt and roll to point them any way), Tron landscapes, crop circles, tunnels, sacred geometry and more
+- **Add layer** (in Layers): blank, opacity, text or lyrics
+- **Effects tab**: browse everything else with live previews (flowers, fractals, 3D wireframe skulls, spaceships and alien shapes, Tron landscapes, crop circles, tunnels, sacred geometry and more), click to preview, double-click to add. Turn, tilt and roll 3D shapes to point them any way
+- **Tools** on the left: lines, shapes and text
 - Top of the list = front of the picture; drag rows to reorder
 - Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play
 - **Click a layer to see its settings in Properties.** Each kind has its own
