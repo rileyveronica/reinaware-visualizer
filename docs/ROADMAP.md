@@ -36,9 +36,15 @@ video come from you.
 
 ## Next
 
-- **More math art** (in this order): fractals (Mandelbrot and Julia zooms, fractal trees,
-  Koch snowflake, Sierpinski), antlers that grow branch by branch, canyons and Tron-style
-  glowing mountain peaks, geometric low-poly skulls
+- **More math art** (in this order):
+  1. Fractals: Mandelbrot and Julia zooms, fractal trees, Koch snowflake, Sierpinski,
+     and the dragon curve (draws itself in)
+  2. Antlers that grow branch by branch
+  3. Canyons and Tron-style glowing mountain peaks
+  4. Crop circles: rings, arcs and fractal patterns like the famous field designs
+  5. Spaceships (saucers, triangle ships) and "alien" geometric shapes
+  6. Serpent dragon: a wavy scaled body that slithers (stylized line art)
+  7. Geometric low-poly skulls
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has
