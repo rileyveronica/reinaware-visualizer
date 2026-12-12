@@ -63,6 +63,7 @@
     fractal: 'rgba(155,92,255,.3)',
     antler: 'rgba(232,220,200,.25)',
     wire: 'rgba(63,240,255,.22)',
+    landscape: 'rgba(255,47,166,.22)',
     lyrics: 'rgba(255,255,255,.16)'
   }
 

@@ -4,6 +4,7 @@ import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 import { ANTLER_TYPES } from './antlers'
 import { WIRE_MODELS } from './wire3d'
+import { LANDSCAPE_TYPES } from './landscape'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -542,6 +543,121 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend
+  ],
+  landscape: [
+    {
+      type: 'select',
+      key: 'landscape',
+      label: 'Landscape',
+      options: LANDSCAPE_TYPES.map((l) => ({ label: l.label, value: l.value }))
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Fly over', value: 'fly' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'slider',
+      key: 'height',
+      label: 'Mountain height',
+      min: 0,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.landscape !== 'flat'
+    },
+    {
+      type: 'slider',
+      key: 'horizon',
+      label: 'Horizon',
+      min: 0.1,
+      max: 0.9,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'detail',
+      label: 'Grid detail',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Near to far', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Near color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Far color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'segment',
+      key: 'sun',
+      label: 'Sun',
+      options: [
+        { label: 'Sun', value: 1 },
+        { label: 'No sun', value: 0 }
+      ]
+    },
+    { type: 'color', key: 'sunColor', label: 'Sun top', showIf: (l) => Number(l.props.sun) === 1 },
+    {
+      type: 'color',
+      key: 'sunColor2',
+      label: 'Sun bottom',
+      showIf: (l) => Number(l.props.sun) === 1
+    },
+    { type: 'color', key: 'fillColor', label: 'Ground color' },
+    {
+      type: 'slider',
+      key: 'fillOpacity',
+      label: 'Ground opacity (lower to see through)',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
   ],
   wire: [
     {

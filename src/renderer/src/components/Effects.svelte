@@ -13,6 +13,7 @@
     'Antlers',
     'Skulls',
     'Spaceships',
+    'Landscapes',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',
