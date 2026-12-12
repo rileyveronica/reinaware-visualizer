@@ -18,6 +18,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 - **Add layer** (in Layers) for text, shapes, tunnels, sacred geometry and more
 - Top of the list = front of the picture; drag rows to reorder
+- Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
 

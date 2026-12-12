@@ -118,12 +118,20 @@
     x0: number
     start0: number
     end0: number
+    trim0: number
   } | null = null
 
   function startClipDrag(e: PointerEvent, layer: Layer, mode: 'move' | 'start' | 'end'): void {
     e.stopPropagation()
     project.selectedId = layer.id
-    clipDrag = { layer, mode, x0: e.clientX, start0: layer.start, end0: layerEnd(layer) }
+    clipDrag = {
+      layer,
+      mode,
+      x0: e.clientX,
+      start0: layer.start,
+      end0: layerEnd(layer),
+      trim0: Number(layer.props.trimIn) || 0
+    }
   }
 
   // ---- Dragging the Canvas / TikTok clip window ----
@@ -156,7 +164,15 @@
       layer.start = s
       layer.end = s + len
     } else if (clipDrag.mode === 'start') {
-      layer.start = Math.min(Math.max(0, start0 + d), end0 - 0.5)
+      if (layer.kind === 'media') {
+        // Trim a video: the left edge cuts its start (it can't go before the first frame).
+        const rate = Number(layer.props.speed) || 1
+        const earliest = Math.max(0, start0 - clipDrag.trim0 / rate)
+        layer.start = Math.min(Math.max(earliest, start0 + d), end0 - 0.5)
+        layer.props.trimIn = Math.max(0, clipDrag.trim0 + (layer.start - start0) * rate)
+      } else {
+        layer.start = Math.min(Math.max(0, start0 + d), end0 - 0.5)
+      }
     } else {
       layer.end = Math.max(Math.min(project.duration, end0 + d), start0 + 0.5)
     }

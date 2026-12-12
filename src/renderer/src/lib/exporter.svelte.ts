@@ -1,6 +1,6 @@
 // Export to MP4: draw every frame of the clip with the same code as the preview, at full
 // size, and hand the pixels to ffmpeg (in the main process), which adds the song.
-import { clipRange, PROJECT_TYPES, project, type Format } from './project.svelte'
+import { clipRange, PROJECT_TYPES, project, videoTime, type Format } from './project.svelte'
 import { mediaElements, pause, seek, sourcePaths } from './media'
 import { renderFrame } from './render'
 
@@ -58,9 +58,7 @@ async function seekVideos(t: number): Promise<void> {
     if (!(el instanceof HTMLVideoElement) || done.has(id)) continue
     done.add(id)
     if (!el.paused) el.pause()
-    const rate = Number(layer.props.speed) || 1
-    const local = Math.max(0, (t - layer.start) * rate)
-    const target = el.duration > 0 ? local % el.duration : 0
+    const target = videoTime(layer, t, el.duration)
     if (Math.abs(el.currentTime - target) < 0.001) continue
     waits.push(
       new Promise<void>((resolve) => {
