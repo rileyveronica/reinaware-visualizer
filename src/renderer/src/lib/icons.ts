@@ -68,5 +68,7 @@ export const ICONS = {
   fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   import: 'M12 3v12M7 10l5 5 5-5M4 17v3h16v-3',
   plus: 'M12 5v14M5 12h14',
+  /** The top half of a song's waveform: bars of different heights on one baseline. */
+  song: 'M3 19v-4M6 19v-8M9 19v-13M12 19v-6M15 19v-10M18 19v-5M21 19v-8',
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'
 }
