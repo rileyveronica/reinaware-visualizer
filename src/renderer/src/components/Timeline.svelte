@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatTime, layerEnd, project, type Layer } from '../lib/project.svelte'
+  import { clipRange, formatTime, layerEnd, project, type Layer } from '../lib/project.svelte'
   import { seek } from '../lib/media'
   import { linesOf, setLines } from '../lib/lyrics'
 
@@ -126,7 +126,21 @@
     clipDrag = { layer, mode, x0: e.clientX, start0: layer.start, end0: layerEnd(layer) }
   }
 
+  // ---- Dragging the Canvas / TikTok clip window ----
+  const clip = $derived(clipRange())
+  let windowDrag: { x0: number; start0: number } | null = null
+
+  function startWindowDrag(e: PointerEvent): void {
+    e.stopPropagation()
+    windowDrag = { x0: e.clientX, start0: clip.start }
+  }
+
   function onMove(e: PointerEvent): void {
+    if (windowDrag) {
+      const s = windowDrag.start0 + (e.clientX - windowDrag.x0) / pxPerSec
+      project.clipStart = Math.max(0, Math.min(s, project.duration - project.clipLength))
+      seek(project.clipStart)
+    }
     if (scrubbing) seek(timeAt(e.clientX))
     dragMark(e)
     if (!clipDrag) return
@@ -146,6 +160,7 @@
 
   function onUp(): void {
     scrubbing = false
+    windowDrag = null
     clipDrag = null
     markDrag = null
   }
@@ -223,6 +238,25 @@
         <span class="hint">Drop a song (WAV or MP3) to see its waveform and sync to it</span>
       {/if}
     </div>
+
+    {#if project.type !== 'video'}
+      <!-- Outside the clip is dimmed; the bar on the ruler drags the clip along the song. -->
+      <div class="outside" style="left:0;width:{clip.start * pxPerSec}px"></div>
+      <div
+        class="outside"
+        style="left:{clip.end * pxPerSec}px;width:{Math.max(0, project.duration - clip.end) *
+          pxPerSec}px"
+      ></div>
+      <div
+        class="window"
+        style="left:{clip.start * pxPerSec}px;width:{(clip.end - clip.start) * pxPerSec}px"
+        title="The clip: drag to choose which part of the song it uses"
+        role="presentation"
+        onpointerdown={startWindowDrag}
+      >
+        Clip · {Math.round(clip.end - clip.start)} s
+      </div>
+    {/if}
 
     <div class="playhead" style="left:{project.time * pxPerSec}px"></div>
   </div>
@@ -390,6 +424,35 @@
     color: var(--muted);
     font-size: 12px;
     padding-left: 10px;
+  }
+
+  .outside {
+    position: absolute;
+    top: 26px;
+    bottom: 0;
+    background: rgba(5, 4, 10, 0.62);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .window {
+    position: absolute;
+    top: 2px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 11px;
+    color: #fff;
+    border-radius: 6px;
+    /* Solid, so the ruler's time labels don't show through. */
+    background: linear-gradient(rgba(255, 47, 166, 0.45), rgba(255, 47, 166, 0.45)), var(--panel);
+    border: 1px solid var(--pink);
+    box-shadow: 0 0 10px rgba(255, 47, 166, 0.5);
+    cursor: grab;
+    z-index: 3;
   }
 
   .playhead {

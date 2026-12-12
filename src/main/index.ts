@@ -8,7 +8,10 @@ registerMediaScheme()
 
 // Development and test runs keep their own settings and recovery copy, so trying things
 // out can never overwrite unsaved work from the installed app.
-if (is.dev || process.env.VITE_TEST_HOOKS === '1') {
+// REINAWARE_USER_DATA gives an automated test run a folder of its own, apart from both.
+if (process.env.REINAWARE_USER_DATA) {
+  app.setPath('userData', process.env.REINAWARE_USER_DATA)
+} else if (is.dev || process.env.VITE_TEST_HOOKS === '1') {
   app.setPath('userData', `${app.getPath('userData')}-dev`)
 }
 

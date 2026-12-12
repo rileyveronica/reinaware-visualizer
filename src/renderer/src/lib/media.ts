@@ -2,6 +2,7 @@
 import {
   addLayer,
   assetById,
+  clipRange,
   FORMATS,
   makeLayer,
   newId,
@@ -389,7 +390,7 @@ export async function useAsSong(asset: Asset): Promise<void> {
   project.audio = { assetId: asset.id, name: asset.name, peaks }
   project.duration = audio.duration
   project.name = stripExtension(asset.name)
-  seek(0)
+  seek(clipRange().start)
   toast(`Song: ${asset.name}`)
 }
 
@@ -399,7 +400,7 @@ export function removeAudio(): void {
   audio.removeAttribute('src')
   audio.load()
   project.audio = null
-  project.duration = 30
+  project.duration = noSongLength()
   seek(Math.min(project.time, project.duration))
 }
 
@@ -408,6 +409,11 @@ export function removeAudio(): void {
 // a simple timer drives playback so effects can still be previewed.
 
 let lastTick = 0
+
+/** Without a song, the timeline is 30 seconds, or long enough for the clip. */
+export function noSongLength(): number {
+  return Math.max(30, project.type === 'video' ? 0 : project.clipLength)
+}
 
 export function syncVideos(force = false): void {
   const synced = new Set<string>()
@@ -428,12 +434,19 @@ export function syncVideos(force = false): void {
 
 function tick(now: number): void {
   if (!project.playing) return
+  const { start, end } = clipRange()
+  // A Canvas or TikTok/Reel loops its clip, like it will play on the phone.
+  const loops = project.type !== 'video'
   if (project.audio) {
     project.time = audio.currentTime
-    if (audio.ended) pause()
+    if (loops && project.time >= end) {
+      audio.currentTime = start
+      project.time = start
+      syncVideos(true)
+    } else if (audio.ended) pause()
   } else {
     project.time += (now - lastTick) / 1000
-    if (project.time >= project.duration) project.time = 0
+    if (project.time >= end) project.time = start
   }
   lastTick = now
   syncVideos()
@@ -443,8 +456,9 @@ function tick(now: number): void {
 export function play(): void {
   if (project.playing) return
   project.playing = true
+  const { start, end } = clipRange()
+  if (project.time < start || project.time >= end - 0.05) seek(start)
   if (project.audio) {
-    if (project.time >= project.duration - 0.05) seek(0)
     audio.currentTime = project.time
     void audio.play()
   }
