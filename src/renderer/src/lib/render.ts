@@ -19,6 +19,7 @@ import { antlerBox, drawAntlers } from './antlers'
 import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
 import { cropBox, drawCrop } from './crop'
+import { circuitBox, drawCircuit } from './circuits'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 
@@ -729,6 +730,7 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'antler') return antlerBox(layer, w, h)
   if (layer.kind === 'wire') return wireBox(layer, w, h)
   if (layer.kind === 'crop') return cropBox(layer, w, h)
+  if (layer.kind === 'circuit') return circuitBox(layer, w, h)
   if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -873,6 +875,9 @@ export function drawLayer(
         break
       case 'hearts':
         drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'circuit':
+        drawCircuit(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crop':
         drawCrop(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

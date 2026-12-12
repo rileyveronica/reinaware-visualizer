@@ -55,6 +55,8 @@
         return 'background:radial-gradient(circle at 50% 55%,#ff2fa6 0 30%,#2a0f22 32%)'
       case 'math':
         return 'background:conic-gradient(#ff2fa6,#9b5cff,#3ff0ff,#ff2fa6)'
+      case 'circuit':
+        return `background:linear-gradient(135deg,transparent 30%,${layer.props.color} 31% 36%,transparent 37%),#120f22`
       case 'crop':
         return `background:radial-gradient(circle,${layer.props.color} 0 18%,transparent 19% 38%,${layer.props.color} 39% 44%,#120f22 45%)`
       case 'landscape':

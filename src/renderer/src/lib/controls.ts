@@ -6,6 +6,7 @@ import { ANTLER_TYPES } from './antlers'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
 import { CROP_TYPES } from './crop'
+import { CIRCUIT_TYPES } from './circuits'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -544,6 +545,88 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend
+  ],
+  circuit: [
+    {
+      type: 'select',
+      key: 'circuit',
+      label: 'Piece',
+      options: CIRCUIT_TYPES.map((c) => ({ label: c.label, value: c.value }))
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Neon', value: 'neon' },
+        { label: 'Ink', value: 'ink' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Alive', value: 'alive' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'seed', label: 'Design (try other numbers)', min: 1, max: 100, step: 1 },
+    { type: 'slider', key: 'detail', label: 'Detail', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'margin',
+      label: 'Distance from the edge',
+      min: 0,
+      max: 0.2,
+      step: 0.005,
+      percent: true,
+      showIf: (l) => l.props.circuit === 'frame' || l.props.circuit === 'corners'
+    },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Size',
+      min: 0.1,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.circuit === 'dial' || l.props.circuit === 'bar'
+    },
+    { type: 'color', key: 'color', label: 'Line color' },
+    { type: 'color', key: 'color2', label: 'Accent color' },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'glow',
+      label: 'Glow',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style !== 'ink'
+    },
+    ...pulse,
+    blend,
+    opacity
   ],
   crop: [
     {
