@@ -47,6 +47,8 @@
         return 'background:radial-gradient(circle at 50% 55%,#ff2fa6 0 30%,#2a0f22 32%)'
       case 'math':
         return 'background:conic-gradient(#ff2fa6,#9b5cff,#3ff0ff,#ff2fa6)'
+      case 'landscape':
+        return `background:linear-gradient(${layer.props.sunColor2} 0 45%,${layer.props.fillColor} 46%),${layer.props.fillColor}`
       case 'wire':
         return `background:repeating-linear-gradient(45deg,${layer.props.color} 0 1px,#120f22 1px 6px)`
       case 'antler':

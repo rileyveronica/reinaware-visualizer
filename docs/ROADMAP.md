@@ -21,6 +21,10 @@ video come from you.
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Ladder shape and a Perspective slider for every shape (wide near, narrow far)
+- Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through and an
+  endless grid, with a striped sun
+- Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through and an
+  endless grid, with a striped sun
 - 3D wireframes that turn in space and fade into the distance: skull, flying saucer,
   starfighter, cruiser; antlers can be 3D wireframes too
 - Antlers: deer, elk, moose (palm) and wild fractal antlers; soft or neon, sway or grow in,
@@ -43,13 +47,12 @@ video come from you.
 ## Next
 
 - **More math art** (in this order):
-  1. Canyons and Tron-style glowing mountain peaks
-  2. Crop circles: rings, arcs and fractal patterns like the famous field designs
-  3. "Alien" geometric shapes and more 3D wireframe ships
+  1. Crop circles: rings, arcs and fractal patterns like the famous field designs
+  2. "Alien" geometric shapes and more 3D wireframe ships
+  3. Serpent dragon: a wavy scaled body that slithers (stylized line art)
   4. Gray alien: the classic big-eyed head as a 3D wireframe
   5. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
      triangle, neon, spinning, pulsing
-  6. Serpent dragon: a wavy scaled body that slithers (stylized line art)
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has

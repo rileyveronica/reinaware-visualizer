@@ -16,7 +16,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 ## Layers
 
-- **Add layer** (in Layers) for text, shapes, flowers, fractals, antlers, 3D wireframe skulls and spaceships, tunnels, sacred geometry and more
+- **Add layer** (in Layers) for text, shapes, flowers, fractals, antlers, 3D wireframe skulls and spaceships, Tron landscapes, tunnels, sacred geometry and more
 - Top of the list = front of the picture; drag rows to reorder
 - Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play
 - **Click a layer to see its settings in Properties.** Each kind has its own

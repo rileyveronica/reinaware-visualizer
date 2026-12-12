@@ -15,6 +15,7 @@ export type LayerKind =
   | 'fractal'
   | 'antler'
   | 'wire'
+  | 'landscape'
 
 export type Props = Record<string, number | string>
 
@@ -325,6 +326,28 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0.2,
     every: 1
   },
+  landscape: {
+    landscape: 'mountains',
+    motion: 'fly',
+    speed: 1,
+    colors: 'two',
+    color: '#3ff0ff',
+    color2: '#ff2fa6',
+    height: 0.7,
+    horizon: 0.5,
+    detail: 0.5,
+    sun: 1,
+    sunColor: '#ffd23f',
+    sunColor2: '#ff2fa6',
+    fillColor: '#0a0814',
+    fillOpacity: 1,
+    thickness: 0.3,
+    glow: 0.6,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0,
+    every: 1
+  },
   lyrics: {
     lyrics: '',
     style: 'across',
@@ -362,7 +385,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   flower: 'Flower',
   fractal: 'Fractal',
   antler: 'Antlers',
-  wire: '3D wireframe'
+  wire: '3D wireframe',
+  landscape: 'Landscape'
 }
 
 export const SHAPES = [

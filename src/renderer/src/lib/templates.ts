@@ -15,6 +15,7 @@ export interface Template {
     | 'Antlers'
     | 'Skulls'
     | 'Spaceships'
+    | 'Landscapes'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -580,6 +581,78 @@ export const TEMPLATES: Template[] = [
         color: '#9b5cff',
         color2: '#3ff0ff',
         size: 0.7
+      })
+  },
+  {
+    id: 'land-tron',
+    group: 'Landscapes',
+    name: 'Tron mountains',
+    description: 'Fly down a glowing road between neon mountains, under a striped sun',
+    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    make: () =>
+      makeLayer('landscape', 'Tron mountains', {
+        landscape: 'mountains',
+        color: '#3ff0ff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'land-synthwave',
+    group: 'Landscapes',
+    name: 'Synthwave sunset',
+    description: 'Pink and purple peaks under a big golden sun',
+    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    make: () =>
+      makeLayer('landscape', 'Synthwave sunset', {
+        landscape: 'peaks',
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        height: 0.6,
+        horizon: 0.55
+      })
+  },
+  {
+    id: 'land-canyon',
+    group: 'Landscapes',
+    name: 'Canyon flight',
+    description: 'Fly low through a mint neon canyon',
+    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    make: () =>
+      makeLayer('landscape', 'Canyon flight', {
+        landscape: 'canyon',
+        color: '#3ddc97',
+        color2: '#3ff0ff',
+        sun: 0,
+        height: 0.8,
+        horizon: 0.45
+      })
+  },
+  {
+    id: 'land-rainbow',
+    group: 'Landscapes',
+    name: 'Rainbow peaks',
+    description: 'Mountain peaks in flowing rainbow lines',
+    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    make: () =>
+      makeLayer('landscape', 'Rainbow peaks', {
+        landscape: 'peaks',
+        colors: 'rainbow',
+        sun: 0,
+        height: 0.8
+      })
+  },
+  {
+    id: 'land-grid',
+    group: 'Landscapes',
+    name: 'Endless grid',
+    description: 'A flat neon floor rushing toward you, with a setting sun',
+    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    make: () =>
+      makeLayer('landscape', 'Endless grid', {
+        landscape: 'flat',
+        color: '#ff2fa6',
+        color2: '#3ff0ff',
+        horizon: 0.55
       })
   },
   {
