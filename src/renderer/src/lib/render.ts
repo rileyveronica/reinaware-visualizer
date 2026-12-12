@@ -161,11 +161,55 @@ function drawPulse(
 
 const measureCtx = document.createElement('canvas').getContext('2d')!
 
-function textMetrics(layer: Layer, w: number, h: number, scale = 1): { px: number; width: number } {
+type TextSize = { px: number; width: number; boxW: number; boxH: number }
+
+/** Size of a text layer: width/height of the text box as it is drawn (turned or stacked). */
+function textMetrics(layer: Layer, w: number, h: number, scale = 1): TextSize {
   const px = num(layer, 'size') * Math.min(w, h) * scale
+  const text = str(layer, 'text')
   measureCtx.font = cssFont(str(layer, 'font'), px)
+  const dir = str(layer, 'direction')
+  if (dir === 'stacked') {
+    measureCtx.letterSpacing = '0px'
+    const chars = [...text]
+    const widest = Math.max(px * 0.5, ...chars.map((c) => measureCtx.measureText(c).width))
+    return { px, width: widest, boxW: widest, boxH: stackRows(layer, text, px).height }
+  }
   measureCtx.letterSpacing = `${num(layer, 'spacing') * px}px`
-  return { px, width: measureCtx.measureText(str(layer, 'text')).width }
+  const width = measureCtx.measureText(text).width
+  return dir === 'down' || dir === 'up'
+    ? { px, width, boxW: px, boxH: width }
+    : { px, width, boxW: width, boxH: px }
+}
+
+/** Stacked text: one letter per row (spaces take half a row), centred on the layer's position. */
+function stackRows(
+  layer: Layer,
+  text: string,
+  px: number
+): { rows: { s: string; dy: number }[]; height: number } {
+  const step = px * (0.9 + (num(layer, 'spacing') || 0))
+  const chars = [...text]
+  const sizes = chars.map((c) => (c.trim() ? step : step * 0.5))
+  const height = Math.max(
+    step,
+    sizes.reduce((a, b) => a + b, 0)
+  )
+  let y = -height / 2
+  const rows = chars.map((c, i) => {
+    const dy = y + sizes[i] / 2
+    y += sizes[i]
+    return { s: c, dy }
+  })
+  return { rows, height }
+}
+
+/** Gentle up-and-down drift: one slow sway every 6 s at speed 1. */
+function floatOffset(layer: Layer, h: number, t: number): number {
+  const amount = num(layer, 'float') || 0
+  if (!amount) return 0
+  const speed = num(layer, 'floatSpeed') || 1
+  return amount * 0.04 * h * Math.sin((2 * Math.PI * t * speed) / 6)
 }
 
 function drawText(
@@ -177,26 +221,46 @@ function drawText(
 ): void {
   const { px } = textMetrics(layer, w, h, pulseScale(layer, t))
   const text = str(layer, 'text')
+  const dir = str(layer, 'direction')
   const x = num(layer, 'x') * w
-  const y = num(layer, 'y') * h
+  const y = num(layer, 'y') * h + floatOffset(layer, h, t)
+  ctx.save()
   ctx.globalAlpha = num(layer, 'opacity')
   ctx.font = cssFont(str(layer, 'font'), px)
-  ctx.letterSpacing = `${num(layer, 'spacing') * px}px`
+  ctx.letterSpacing = dir === 'stacked' ? '0px' : `${num(layer, 'spacing') * px}px`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
+  ctx.translate(x, y)
+  if (dir === 'down') ctx.rotate(Math.PI / 2)
+  else if (dir === 'up') ctx.rotate(-Math.PI / 2)
+  // Lines of text: one per letter when stacked, otherwise the whole text.
+  const lines = dir === 'stacked' ? stackRows(layer, text, px).rows : [{ s: text, dy: 0 }]
+  // Italic: slant every font the same way (most bundled fonts have no italic face).
+  const slant = num(layer, 'italic') ? -0.21 : 0
+
+  const each = (paint: (s: string) => void): void => {
+    for (const l of lines) {
+      ctx.save()
+      ctx.translate(0, l.dy)
+      if (slant) ctx.transform(1, 0, slant, 1, 0, 0)
+      paint(l.s)
+      ctx.restore()
+    }
+  }
 
   const outline = num(layer, 'outline')
   if (outline > 0) {
     ctx.strokeStyle = str(layer, 'outlineColor')
     ctx.lineWidth = outline * px * 0.15
-    ctx.strokeText(text, x, y)
+    each((s) => ctx.strokeText(s, 0, 0))
   }
   ctx.fillStyle = str(layer, 'color')
   ctx.shadowColor = str(layer, 'glowColor')
   ctx.shadowBlur = px * 0.6 * num(layer, 'glow')
-  ctx.fillText(text, x, y)
-  if (num(layer, 'glow') > 0.3) ctx.fillText(text, x, y)
+  each((s) => ctx.fillText(s, 0, 0))
+  if (num(layer, 'glow') > 0.3) each((s) => ctx.fillText(s, 0, 0))
+  ctx.restore()
 }
 
 // ---- Shapes ----------------------------------------------------------------------
@@ -534,14 +598,10 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
     }
   }
   if (layer.kind === 'text') {
-    const { px, width } = textMetrics(layer, w, h)
-    const bw = Math.max(px, width) + px * 0.4
-    return {
-      x: num(layer, 'x') * w - bw / 2,
-      y: num(layer, 'y') * h - px * 0.7,
-      w: bw,
-      h: px * 1.4
-    }
+    const { px, boxW, boxH } = textMetrics(layer, w, h)
+    const bw = Math.max(px, boxW) + px * 0.4
+    const bh = Math.max(px, boxH) + px * 0.4
+    return { x: num(layer, 'x') * w - bw / 2, y: num(layer, 'y') * h - bh / 2, w: bw, h: bh }
   }
   if (layer.kind === 'lyrics') return lyricsBox(layer, w, h)
   if (layer.kind === 'hearts' && (layer.props.mode === 'burst' || layer.props.mode === 'orbit')) {

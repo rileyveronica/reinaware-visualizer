@@ -4,6 +4,7 @@
 // *links* to media files on disk (videos aren't copied, so files stay small). Images
 // that only exist inside the app, like merged layers, are stored in the file itself.
 import {
+  DEFAULT_PROPS,
   FORMATS,
   makeLayer,
   PROJECT_TYPES,
@@ -305,7 +306,11 @@ async function load(data: ProjectFile, path: string): Promise<void> {
       project.assets.push(asset)
     }
 
-    project.layers = data.layers
+    // Settings added in newer versions get their defaults in older files.
+    project.layers = data.layers.map((l) => ({
+      ...l,
+      props: { ...(DEFAULT_PROPS[l.kind] ?? {}), ...l.props }
+    }))
     reserveIds([...data.layers.map((l) => l.id), ...project.assets.map((a) => a.id)])
     project.selectedId = null
     await importSheets(data)

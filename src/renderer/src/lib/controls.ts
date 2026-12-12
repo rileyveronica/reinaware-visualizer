@@ -163,6 +163,26 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     { type: 'text', key: 'text', label: 'Text' },
     { type: 'font', key: 'font', label: 'Font' },
     {
+      type: 'segment',
+      key: 'italic',
+      label: 'Style',
+      options: [
+        { label: 'Normal', value: 0 },
+        { label: 'Italic', value: 1 }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'direction',
+      label: 'Direction',
+      options: [
+        { label: 'Across', value: 'across' },
+        { label: 'Down', value: 'down' },
+        { label: 'Up', value: 'up' },
+        { label: 'Stacked', value: 'stacked' }
+      ]
+    },
+    {
       type: 'slider',
       key: 'size',
       label: 'Size',
@@ -194,6 +214,25 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       key: 'outlineColor',
       label: 'Outline color',
       showIf: (l) => Number(l.props.outline) > 0
+    },
+    {
+      type: 'slider',
+      key: 'float',
+      label: 'Float up and down',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'floatSpeed',
+      label: 'Float speed',
+      min: 0.25,
+      max: 3,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => Number(l.props.float) > 0
     },
     ...pulse,
     opacity
