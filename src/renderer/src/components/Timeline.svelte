@@ -129,10 +129,14 @@
   // ---- Dragging the Canvas / TikTok clip window ----
   const clip = $derived(clipRange())
   let windowDrag: { x0: number; start0: number } | null = null
+  /** Hovered or being dragged: the clip lights up white so it's easy to see what moves. */
+  let windowHover = $state(false)
+  let windowDragging = $state(false)
 
   function startWindowDrag(e: PointerEvent): void {
     e.stopPropagation()
     windowDrag = { x0: e.clientX, start0: clip.start }
+    windowDragging = true
   }
 
   function onMove(e: PointerEvent): void {
@@ -161,6 +165,7 @@
   function onUp(): void {
     scrubbing = false
     windowDrag = null
+    windowDragging = false
     clipDrag = null
     markDrag = null
   }
@@ -247,15 +252,24 @@
         style="left:{clip.end * pxPerSec}px;width:{Math.max(0, project.duration - clip.end) *
           pxPerSec}px"
       ></div>
+      <!-- Lines down the whole timeline at both ends of the clip. -->
+      <div
+        class="window-edges"
+        class:lit={windowHover || windowDragging}
+        style="left:{clip.start * pxPerSec}px;width:{(clip.end - clip.start) * pxPerSec}px"
+      ></div>
       <div
         class="window"
+        class:lit={windowHover || windowDragging}
         style="left:{clip.start * pxPerSec}px;width:{(clip.end - clip.start) * pxPerSec}px"
-        title="The clip: drag to choose which part of the song it uses"
+        title="The clip ({Math.round(
+          clip.end - clip.start
+        )} s): drag it along the song to choose which part it uses"
         role="presentation"
         onpointerdown={startWindowDrag}
-      >
-        Clip · {Math.round(clip.end - clip.start)} s
-      </div>
+        onpointerenter={() => (windowHover = true)}
+        onpointerleave={() => (windowHover = false)}
+      ></div>
     {/if}
 
     <div class="playhead" style="left:{project.time * pxPerSec}px"></div>
@@ -437,22 +451,43 @@
 
   .window {
     position: absolute;
-    top: 2px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    white-space: nowrap;
-    font-size: 11px;
-    color: #fff;
-    border-radius: 6px;
+    top: 0;
+    height: 26px;
+    min-width: 6px;
+    box-sizing: border-box;
+    border-radius: 4px;
     /* Solid, so the ruler's time labels don't show through. */
-    background: linear-gradient(rgba(255, 47, 166, 0.45), rgba(255, 47, 166, 0.45)), var(--panel);
-    border: 1px solid var(--pink);
-    box-shadow: 0 0 10px rgba(255, 47, 166, 0.5);
+    background: var(--pink);
+    border: 2px solid var(--pink);
+    box-shadow: 0 0 10px rgba(255, 47, 166, 0.6);
     cursor: grab;
     z-index: 3;
+  }
+
+  .window.lit {
+    border-color: #fff;
+    box-shadow:
+      0 0 0 1px #fff,
+      0 0 14px rgba(255, 255, 255, 0.7);
+  }
+
+  .window:active {
+    cursor: grabbing;
+  }
+
+  .window-edges {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    border-left: 2px solid rgba(255, 47, 166, 0.8);
+    border-right: 2px solid rgba(255, 47, 166, 0.8);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .window-edges.lit {
+    border-color: #fff;
   }
 
   .playhead {
