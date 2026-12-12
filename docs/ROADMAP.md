@@ -21,7 +21,7 @@ video come from you.
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
-- Text: italic, and Across, Down, Up or Stacked; text can float gently up and down
+- Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
   group, such as two lines making a V; a pasted group drags as one piece
 

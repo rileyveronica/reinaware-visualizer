@@ -27,7 +27,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 - **Pulse on beat**: on almost every layer
 - **Effects** tab: click to preview, double-click to add
-- Text: **Float** for a gentle up-and-down drift
+- Text: **Float** up and down, and side to side, for a gentle drift
 
 ## Shortcuts
 
