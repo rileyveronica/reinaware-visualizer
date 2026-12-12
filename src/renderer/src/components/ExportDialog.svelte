@@ -16,16 +16,22 @@
   const qualities: Quality[] = ['720p', '1080p', '4k']
   let quality = $state<Quality>('1080p')
   let hasFfmpeg = $state(true)
+  /** Canvas projects only: export with the song, for an Instagram or TikTok Story. */
+  let withSong = $state(false)
 
   const length = $derived(clipRange().end - clipRange().start)
   const tooLongFor4k = $derived(length > MAX_4K_SECONDS)
   const info = $derived(PROJECT_TYPES[project.type])
   const sound = $derived(
-    project.type === 'canvas'
+    project.type === 'canvas' && !withSong
       ? 'No sound (Spotify Canvas plays without it)'
-      : project.audio
-        ? `With the song${project.type === 'reel' ? ', fading out at the end' : ''}`
-        : 'No song added, so no sound'
+      : project.type === 'canvas' && !project.audio
+        ? 'No song added, so no sound'
+        : project.type === 'canvas'
+          ? 'With the song, fading out at the end'
+          : project.audio
+            ? `With the song${project.type === 'reel' ? ', fading out at the end' : ''}`
+            : 'No song added, so no sound'
   )
 
   $effect(() => {
@@ -119,6 +125,30 @@
             </button>
           {/each}
         </div>
+        {#if project.type === 'canvas'}
+          <div class="purpose" role="radiogroup" aria-label="Sound">
+            <button
+              class="q"
+              class:on={!withSong}
+              role="radio"
+              aria-checked={!withSong}
+              onclick={() => (withSong = false)}
+            >
+              <strong>Spotify Canvas</strong>
+              <em>Silent loop</em>
+            </button>
+            <button
+              class="q"
+              class:on={withSong}
+              role="radio"
+              aria-checked={withSong}
+              onclick={() => (withSong = true)}
+            >
+              <strong>Story</strong>
+              <em>With the song, for Instagram or TikTok</em>
+            </button>
+          </div>
+        {/if}
         <p class="note">{sound}. 30 frames per second, MP4.</p>
         {#if exporter.error}<p class="error">{exporter.error}</p>{/if}
         {#if !hasFfmpeg}
@@ -132,7 +162,7 @@
           <button
             class="btn primary"
             disabled={!hasFfmpeg}
-            onclick={() => void exportVideo(quality)}
+            onclick={() => void exportVideo(quality, undefined, withSong)}
           >
             Export…
           </button>
@@ -179,6 +209,13 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
+  }
+
+  .purpose {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
   }
 
   .q {

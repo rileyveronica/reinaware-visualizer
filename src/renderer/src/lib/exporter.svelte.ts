@@ -79,17 +79,21 @@ async function seekVideos(t: number): Promise<void> {
   await Promise.all(waits)
 }
 
-function fileName(quality: Quality): string {
-  const type = PROJECT_TYPES[project.type].short.replace(/[/\\]/g, '-')
+function fileName(quality: Quality, story: boolean): string {
+  const type = story ? 'Story' : PROJECT_TYPES[project.type].short.replace(/[/\\]/g, '-')
   const safe = project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
   return `${safe} - ${type} ${QUALITY_LABEL[quality]}.mp4`
 }
 
-/** Export the project. Asks where to save; returns when done, failed or cancelled. */
-export async function exportVideo(quality: Quality, to?: string): Promise<void> {
+/**
+ * Export the project. Asks where to save; returns when done, failed or cancelled.
+ * `withSong` is for a Canvas project: a silent Canvas (false) or a Story with the song (true).
+ */
+export async function exportVideo(quality: Quality, to?: string, withSong = false): Promise<void> {
   if (exporter.running) return
+  const story = project.type === 'canvas' && withSong
   // `to` skips the save dialog (automated tests only).
-  const path = to ?? (await window.api.exportDialog(fileName(quality)))
+  const path = to ?? (await window.api.exportDialog(fileName(quality, story)))
   if (!path) return
 
   pause()
@@ -100,9 +104,9 @@ export async function exportVideo(quality: Quality, to?: string): Promise<void> 
   const total = Math.max(1, Math.round(length * FPS))
 
   const songPath = project.audio ? (sourcePaths.get(project.audio.assetId) ?? '') : ''
-  const withSound = project.type !== 'canvas' && !!songPath
-  // A clip of a song ends with a short fade instead of a sudden cut.
-  const fadeOut = project.type === 'reel' ? 1.5 : 0
+  const withSound = (project.type !== 'canvas' || story) && !!songPath
+  // A clip of a song ends with a short fade instead of a sudden cut (shorter for a Story).
+  const fadeOut = project.type === 'reel' ? 1.5 : story ? 0.75 : 0
 
   Object.assign(exporter, { running: true, frame: 0, total, eta: 0, savedTo: '', error: '' })
   cancelled = false

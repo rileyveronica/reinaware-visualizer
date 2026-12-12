@@ -44,3 +44,5 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 ## Finish
 
 - **Export video** → 720p, 1080p or 4K MP4
+- Exporting a Canvas video gives you the option of keeping the audio or removing it:
+  silent for a **Spotify Canvas**, with the song for a **Story**

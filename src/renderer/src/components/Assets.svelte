@@ -115,7 +115,7 @@
     <h4 class="section-title songs-title">Songs</h4>
     {#each songs as song (song.id)}
       <div class="song" class:current={project.audio?.assetId === song.id}>
-        <span class="note">♪</span>
+        <span class="note"><Icon path={ICONS.song} size={14} /></span>
         <span class="name">{song.name}</span>
         <span class="dur">{formatTime(song.duration, false)}</span>
         {#if project.audio?.assetId === song.id}
