@@ -16,6 +16,8 @@ out
 *.aiff
 *.flac
 *.m4a
+# ...except the app's own built-in backgrounds (made by scripts/make-backgrounds.py)
+!resources/backgrounds/*.mp4
 
 # Bundled ffmpeg binaries are downloaded at build time
 resources/ffmpeg/

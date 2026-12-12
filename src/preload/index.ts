@@ -32,7 +32,10 @@ const api = {
     ipcRenderer.invoke('media:locate', name, oldPath),
   writeRecovery: (text: string): Promise<void> => ipcRenderer.invoke('recovery:write', text),
   readRecovery: (): Promise<string | null> => ipcRenderer.invoke('recovery:read'),
-  clearRecovery: (): Promise<void> => ipcRenderer.invoke('recovery:clear')
+  clearRecovery: (): Promise<void> => ipcRenderer.invoke('recovery:clear'),
+  /** Built-in mist backgrounds: title, video path and poster image path. */
+  listBackgrounds: (): Promise<{ title: string; path: string; thumb: string }[]> =>
+    ipcRenderer.invoke('backgrounds:list')
 }
 
 export type Api = typeof api

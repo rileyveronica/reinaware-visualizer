@@ -11,7 +11,7 @@ files:
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
   # Docs, screenshots and the website live on GitHub, not inside the app.
-  - '!{docs,site}/**'
+  - '!{docs,site,scripts}/**'
 asarUnpack:
   - resources/**
 win:

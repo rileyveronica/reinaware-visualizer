@@ -4,6 +4,7 @@
   import { FORMATS, project, toast, type Format } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
   import { doc, openProject, save } from '../lib/projectfile.svelte'
+  import { history, redo, undo } from '../lib/history.svelte'
 
   let fileInput: HTMLInputElement
   let fullscreen = $state(false)
@@ -54,8 +55,8 @@
       e.currentTarget.value = ''
     }}
   />
-  <button class="btn" disabled title="Coming soon">Undo</button>
-  <button class="btn" disabled title="Coming soon">Redo</button>
+  <button class="btn" disabled={!history.canUndo} title="Undo (⌘Z)" onclick={undo}>Undo</button>
+  <button class="btn" disabled={!history.canRedo} title="Redo (⇧⌘Z)" onclick={redo}>Redo</button>
   <button
     class="btn icon"
     title={fullscreen ? 'Exit full screen' : 'Full screen'}

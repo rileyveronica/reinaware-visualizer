@@ -63,6 +63,9 @@ function withAlpha(color: string, a: number): string {
 }
 export const masks = new Map<string, HTMLCanvasElement>()
 
+/** Layers whose mask or paint changed since undo last copied them. */
+export const touched = new Set<string>()
+
 export function hasMask(layerId: string): boolean {
   return masks.has(layerId)
 }
@@ -109,11 +112,13 @@ export function paintMask(
     '#ffffff'
   )
   ctx.restore()
+  touched.add(layerId)
   project.maskVersion++
 }
 
 export function clearMask(layerId: string): void {
   masks.delete(layerId)
+  touched.add(layerId)
   project.maskVersion++
 }
 
@@ -153,11 +158,13 @@ export function paintStroke(
     erase ? '#ffffff' : color
   )
   ctx.restore()
+  touched.add(layerId)
   project.maskVersion++
 }
 
 export function clearPaint(layerId: string): void {
   paints.delete(layerId)
+  touched.add(layerId)
   project.maskVersion++
 }
 
