@@ -788,8 +788,33 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       unit: '×',
       showIf: (l) => l.props.motion !== 'static'
     },
-    { type: 'slider', key: 'turn', label: 'Turn', min: -180, max: 180, step: 1, unit: '°' },
-    { type: 'slider', key: 'tilt', label: 'Tilt', min: -90, max: 90, step: 1, unit: '°' },
+    {
+      type: 'slider',
+      key: 'turn',
+      label: 'Turn left / right (Y axis)',
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: '°'
+    },
+    {
+      type: 'slider',
+      key: 'tilt',
+      label: 'Tilt nose up / down (X axis)',
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: '°'
+    },
+    {
+      type: 'slider',
+      key: 'roll',
+      label: 'Roll / bank (Z axis)',
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: '°'
+    },
     {
       type: 'segment',
       key: 'colors',

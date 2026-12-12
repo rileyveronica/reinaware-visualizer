@@ -503,25 +503,246 @@ export function cruiser(): Mesh {
   return m
 }
 
+/** A geodesic orb: an icosahedron with every face split into four, pushed out to a sphere. */
+export function geodesic(): Mesh {
+  const g = (1 + Math.sqrt(5)) / 2
+  let v: V3[] = [
+    [-1, g, 0],
+    [1, g, 0],
+    [-1, -g, 0],
+    [1, -g, 0],
+    [0, -1, g],
+    [0, 1, g],
+    [0, -1, -g],
+    [0, 1, -g],
+    [g, 0, -1],
+    [g, 0, 1],
+    [-g, 0, -1],
+    [-g, 0, 1]
+  ]
+  let faces = [
+    [0, 11, 5],
+    [0, 5, 1],
+    [0, 1, 7],
+    [0, 7, 10],
+    [0, 10, 11],
+    [1, 5, 9],
+    [5, 11, 4],
+    [11, 10, 2],
+    [10, 7, 6],
+    [7, 1, 8],
+    [3, 9, 4],
+    [3, 4, 2],
+    [3, 2, 6],
+    [3, 6, 8],
+    [3, 8, 9],
+    [4, 9, 5],
+    [2, 4, 11],
+    [6, 2, 10],
+    [8, 6, 7],
+    [9, 8, 1]
+  ]
+  const unit = (p: V3): V3 => {
+    const l = Math.hypot(...p)
+    return [p[0] / l, p[1] / l, p[2] / l]
+  }
+  v = v.map(unit)
+  const mids = new Map<string, number>()
+  const mid = (a: number, b: number): number => {
+    const key = a < b ? `${a},${b}` : `${b},${a}`
+    let i = mids.get(key)
+    if (i === undefined) {
+      i = v.length
+      v.push(unit([(v[a][0] + v[b][0]) / 2, (v[a][1] + v[b][1]) / 2, (v[a][2] + v[b][2]) / 2]))
+      mids.set(key, i)
+    }
+    return i
+  }
+  faces = faces.flatMap(([a, b, c]) => {
+    const ab = mid(a, b)
+    const bc = mid(b, c)
+    const ca = mid(c, a)
+    return [
+      [a, ab, ca],
+      [b, bc, ab],
+      [c, ca, bc],
+      [ab, bc, ca]
+    ]
+  })
+  const m = mesh()
+  m.v = v
+  const seen = new Set<string>()
+  for (const f of faces) {
+    for (let i = 0; i < 3; i++) {
+      const a = f[i]
+      const b = f[(i + 1) % 3]
+      const key = a < b ? `${a},${b}` : `${b},${a}`
+      if (!seen.has(key)) {
+        seen.add(key)
+        m.e.push([a, b])
+      }
+    }
+  }
+  return m
+}
+
+/** Merkaba: two tetrahedra through each other, a star in 3D. */
+export function merkaba(): Mesh {
+  const m = mesh()
+  for (const sgn of [1, -1]) {
+    const t: V3[] = [
+      [sgn, sgn, sgn],
+      [-sgn, -sgn, sgn],
+      [-sgn, sgn, -sgn],
+      [sgn, -sgn, -sgn]
+    ].map(([x, y, z]) => [x * 0.62, y * 0.62, z * 0.62] as V3)
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) polyline(m, [t[i], t[j]])
+  }
+  // A ring around its waist.
+  polyline(
+    m,
+    ring([0, 0, 0], 0.88, 0.88, 32).map(([x, y]) => [x, 0, y] as V3),
+    true
+  )
+  return m
+}
+
+/** A trefoil knot: one tube tied in a knot that can never come undone. */
+export function knot(): Mesh {
+  const path: V3[] = []
+  for (let i = 0; i <= 180; i++) {
+    const a = (i / 180) * Math.PI * 2
+    path.push([
+      (Math.sin(a) + 2 * Math.sin(2 * a)) * 0.28,
+      (Math.cos(a) - 2 * Math.cos(2 * a)) * 0.28,
+      -Math.sin(3 * a) * 0.28
+    ])
+  }
+  return tube(path, () => 0.1, 6, 2)
+}
+
+/** A tesseract: a 4D cube, turning through the fourth dimension, seen as its 3D shadow. */
+export function tesseract(T: number): Mesh {
+  const m = mesh()
+  const a = T * 0.6
+  const b = T * 0.37
+  const pts: V3[] = []
+  for (let i = 0; i < 16; i++) {
+    let x = i & 1 ? 1 : -1
+    const y = i & 2 ? 1 : -1
+    let z = i & 4 ? 1 : -1
+    let w = i & 8 ? 1 : -1
+    // Turn in the x–w and z–w planes.
+    ;[x, w] = [x * Math.cos(a) - w * Math.sin(a), x * Math.sin(a) + w * Math.cos(a)]
+    ;[z, w] = [z * Math.cos(b) - w * Math.sin(b), z * Math.sin(b) + w * Math.cos(b)]
+    const k = 1.6 / (3 - w)
+    pts.push([x * k * 0.8, y * k * 0.8, z * k * 0.8])
+  }
+  m.v = pts
+  for (let i = 0; i < 16; i++) {
+    for (let bit = 1; bit < 16; bit <<= 1) if (!(i & bit)) m.e.push([i, i | bit])
+  }
+  return m
+}
+
+/** A huge mothership: a wide layered disc with a ring of lights and a glowing core. */
+export function mothership(): Mesh {
+  const m = lathe(
+    [
+      [0, 0.32],
+      [0.25, 0.28],
+      [0.45, 0.14],
+      [1.05, 0.04],
+      [1.1, 0],
+      [1.05, -0.05],
+      [0.7, -0.12],
+      [0.4, -0.2],
+      [0, -0.24]
+    ],
+    24
+  )
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2
+    polyline(
+      m,
+      ring([0, 0, 0], 0.05, 0.05, 6).map(
+        ([x, y]) => [Math.cos(a) * 0.82 + x, -0.1, Math.sin(a) * 0.82 + y] as V3
+      ),
+      true
+    )
+  }
+  polyline(
+    m,
+    ring([0, 0, 0], 0.55, 0.55, 24).map(([x, y]) => [x, 0.08, y] as V3),
+    true
+  )
+  return m
+}
+
+/** A ring ship: a spinning ring around a core, held by spokes. */
+export function ringship(): Mesh {
+  const path: V3[] = []
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2
+    path.push([Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95])
+  }
+  const m = tube(path, () => 0.1, 6, 1)
+  merge(
+    m,
+    lathe(
+      [
+        [0, 0.5],
+        [0.12, 0.42],
+        [0.2, 0.2],
+        [0.2, -0.2],
+        [0.12, -0.42],
+        [0, -0.5]
+      ],
+      10
+    )
+  )
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2
+    polyline(m, [
+      [Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2],
+      [Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85]
+    ])
+  }
+  return m
+}
+
 export const WIRE_MODELS = [
   { value: 'skull', label: 'Skull' },
   { value: 'saucer', label: 'Flying saucer' },
   { value: 'delta', label: 'Starfighter' },
-  { value: 'cruiser', label: 'Cruiser' }
+  { value: 'cruiser', label: 'Cruiser' },
+  { value: 'mothership', label: 'Mothership' },
+  { value: 'ringship', label: 'Ring ship' },
+  { value: 'geodesic', label: 'Geodesic orb' },
+  { value: 'merkaba', label: 'Star tetrahedron' },
+  { value: 'knot', label: 'Endless knot' },
+  { value: 'tesseract', label: 'Tesseract (4D cube)' }
 ] as const
 
+const BUILDERS: Record<string, () => Mesh> = {
+  skull,
+  saucer,
+  delta,
+  cruiser,
+  mothership,
+  ringship,
+  geodesic,
+  merkaba,
+  knot
+}
+
 const models = new Map<string, Mesh>()
-function model(name: string): Mesh {
+function model(name: string, T: number): Mesh {
+  // The tesseract changes shape as it turns through 4D, so it is built every frame.
+  if (name === 'tesseract') return tesseract(T)
   let m = models.get(name)
   if (!m) {
-    m =
-      name === 'saucer'
-        ? saucer()
-        : name === 'delta'
-          ? delta()
-          : name === 'cruiser'
-            ? cruiser()
-            : skull()
+    m = (BUILDERS[name] ?? skull)()
     models.set(name, m)
   }
   return m
@@ -538,20 +759,21 @@ export function motionAngles(
   const motion = s(layer, 'motion')
   const tilt = ((n(layer, 'tilt') || 0) * Math.PI) / 180
   const turnDeg = ((n(layer, 'turn') || 0) * Math.PI) / 180
+  const bank = ((n(layer, 'roll') || 0) * Math.PI) / 180
   switch (motion) {
     case 'spin':
-      return { yaw: turnDeg + T * 0.5, pitch: tilt, roll: 0, bob: 0 }
+      return { yaw: turnDeg + T * 0.5, pitch: tilt, roll: bank, bob: 0 }
     case 'hover':
       return {
         yaw: turnDeg + Math.sin(T * 0.4) * 0.5,
         pitch: tilt + Math.sin(T * 0.7) * 0.08,
-        roll: Math.sin(T * 0.55) * 0.08,
+        roll: bank + Math.sin(T * 0.55) * 0.08,
         bob: Math.sin(T * 1.1) * 0.06
       }
     case 'tumble':
-      return { yaw: turnDeg + T * 0.45, pitch: tilt + T * 0.3, roll: T * 0.2, bob: 0 }
+      return { yaw: turnDeg + T * 0.45, pitch: tilt + T * 0.3, roll: bank + T * 0.2, bob: 0 }
     default:
-      return { yaw: turnDeg, pitch: tilt, roll: 0, bob: 0 }
+      return { yaw: turnDeg, pitch: tilt, roll: bank, bob: 0 }
   }
 }
 
@@ -594,7 +816,7 @@ export function drawWire(
   const T = t * (n(layer, 'speed') || 1)
   ctx.globalAlpha = n(layer, 'opacity')
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'screen') as GlobalCompositeOperation
-  drawMesh(ctx, model(s(layer, 'model')), viewFor(layer, w, h, T, env, 1.2))
+  drawMesh(ctx, model(s(layer, 'model'), T), viewFor(layer, w, h, T, env, 1.2))
 }
 
 export function wireBox(
