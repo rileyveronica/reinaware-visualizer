@@ -292,6 +292,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Hexagon', value: 'hexagon' },
         { label: 'Octagon', value: 'octagon' },
         { label: 'Heart', value: 'heart' },
+        { label: 'Ladder', value: 'ladder' },
         { label: 'Line', value: 'line' }
       ]
     },
@@ -299,7 +300,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       type: 'segment',
       key: 'fill',
       label: 'Fill',
-      showIf: (l) => l.props.shape !== 'line',
+      showIf: (l) => l.props.shape !== 'line' && l.props.shape !== 'ladder',
       options: [
         { label: 'Filled', value: 1 },
         { label: 'Outline only', value: 0 }
@@ -345,6 +346,25 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       step: 0.01,
       percent: true,
       showIf: (l) => l.props.shape !== 'line'
+    },
+    {
+      type: 'slider',
+      key: 'perspective',
+      label: 'Perspective (− wide at top, + wide at bottom)',
+      min: -1,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.shape !== 'line'
+    },
+    {
+      type: 'slider',
+      key: 'rungs',
+      label: 'Rungs',
+      min: 1,
+      max: 30,
+      step: 1,
+      showIf: (l) => l.props.shape === 'ladder'
     },
     { type: 'slider', key: 'rotation', label: 'Rotation', min: -180, max: 180, step: 1, unit: '°' },
     ...pulse,

@@ -193,6 +193,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.5,
     opacity: 1,
     blend: 'source-over',
+    perspective: 0,
+    rungs: 8,
     ...PULSE
   },
   math: {
@@ -304,7 +306,8 @@ export const SHAPES = [
   'diamond',
   'hexagon',
   'octagon',
-  'heart'
+  'heart',
+  'ladder'
 ] as const
 export type ShapeType = (typeof SHAPES)[number]
 

@@ -61,6 +61,26 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('shape', 'Star')
   },
   {
+    id: 'ladder',
+    group: 'Layers',
+    name: 'Ladder (perspective)',
+    description: 'A neon ladder going off into the distance. Perspective works on any shape',
+    art: 'linear-gradient(#120f22, #120f22)',
+    make: () =>
+      makeLayer('shape', 'Ladder', {
+        shape: 'ladder',
+        fill: 0,
+        stroke: 0.3,
+        strokeColor: '#3ff0ff',
+        glow: 0.7,
+        w: 0.35,
+        h: 0.8,
+        perspective: 0.85,
+        rungs: 10,
+        blend: 'screen'
+      })
+  },
+  {
     id: 'flower-rose',
     group: 'Flowers',
     name: 'Rose',

@@ -44,7 +44,8 @@
     diamond: 'Diamond',
     hexagon: 'Hexagon',
     octagon: 'Octagon',
-    heart: 'Heart'
+    heart: 'Heart',
+    ladder: 'Ladder'
   }
 
   function fit(): void {
@@ -554,8 +555,10 @@
       const added = addLayer(
         makeLayer('shape', SHAPE_LABEL[project.shapeType] ?? 'Shape', {
           shape: project.shapeType,
-          fill: project.shapeFilled ? 1 : 0,
-          stroke: project.shapeFilled ? 0 : thickness,
+          // A ladder is lines only, so it always gets an outline; it starts in perspective.
+          fill: project.shapeFilled && project.shapeType !== 'ladder' ? 1 : 0,
+          stroke: project.shapeFilled && project.shapeType !== 'ladder' ? 0 : thickness,
+          perspective: project.shapeType === 'ladder' ? 0.85 : 0,
           fillColor: project.brushColor,
           strokeColor: project.brushColor,
           x: p.x / size.width,
@@ -696,7 +699,8 @@
   function shapeIcon(node: HTMLCanvasElement, type: string): void {
     const ctx = node.getContext('2d')!
     ctx.translate(20, 20)
-    shapePath(ctx, type, 13, 13)
+    // The ladder's icon shows it in perspective, the way it is drawn by default.
+    shapePath(ctx, type, 13, 13, type === 'ladder' ? 0.85 : 0)
     ctx.strokeStyle = '#ece8ff'
     ctx.lineWidth = 2.5
     ctx.lineJoin = 'round'

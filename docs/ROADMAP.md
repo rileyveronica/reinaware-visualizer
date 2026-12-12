@@ -20,6 +20,7 @@ video come from you.
   and TikTok/Reel (9:16, 30–60 s), with a clip you can move along the song
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
+- Ladder shape and a Perspective slider for every shape (wide near, narrow far)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
   poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)

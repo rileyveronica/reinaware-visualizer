@@ -273,63 +273,120 @@ function drawText(
 
 // ---- Shapes ----------------------------------------------------------------------
 
-function polygon(
-  ctx: CanvasRenderingContext2D,
-  sides: number,
-  rx: number,
-  ry: number,
-  rot = -Math.PI / 2
-): void {
+type Pt = [number, number]
+
+/**
+ * Collects a shape as lines (curves sampled into short segments), so it can be bent
+ * into perspective before it is drawn.
+ */
+class Outline {
+  parts: { pts: Pt[]; closed: boolean }[] = []
+  private cur: Pt[] | null = null
+
+  moveTo(x: number, y: number): void {
+    this.cur = [[x, y]]
+    this.parts.push({ pts: this.cur, closed: false })
+  }
+
+  lineTo(x: number, y: number): void {
+    if (!this.cur) this.moveTo(x, y)
+    else this.cur.push([x, y])
+  }
+
+  bezierCurveTo(x1: number, y1: number, x2: number, y2: number, x: number, y: number): void {
+    const p0 = this.cur?.[this.cur.length - 1] ?? [x1, y1]
+    for (let i = 1; i <= 24; i++) {
+      const t = i / 24
+      const u = 1 - t
+      this.lineTo(
+        u * u * u * p0[0] + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
+        u * u * u * p0[1] + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y
+      )
+    }
+  }
+
+  ellipse(rx: number, ry: number): void {
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2
+      if (i === 0) this.moveTo(rx, 0)
+      else this.lineTo(Math.cos(a) * rx, Math.sin(a) * ry)
+    }
+    this.closePath()
+  }
+
+  rect(x: number, y: number, w: number, h: number): void {
+    this.moveTo(x, y)
+    this.lineTo(x + w, y)
+    this.lineTo(x + w, y + h)
+    this.lineTo(x, y + h)
+    this.closePath()
+  }
+
+  closePath(): void {
+    if (this.parts.length) this.parts[this.parts.length - 1].closed = true
+    this.cur = null
+  }
+}
+
+function polygon(o: Outline, sides: number, rx: number, ry: number, rot = -Math.PI / 2): void {
   for (let i = 0; i < sides; i++) {
     const a = rot + (i * Math.PI * 2) / sides
     const x = Math.cos(a) * rx
     const y = Math.sin(a) * ry
-    if (i === 0) ctx.moveTo(x, y)
-    else ctx.lineTo(x, y)
+    if (i === 0) o.moveTo(x, y)
+    else o.lineTo(x, y)
   }
-  ctx.closePath()
+  o.closePath()
 }
 
-/** Trace a shape centered on (0, 0) with half-size (rx, ry). */
-export function shapePath(
-  ctx: CanvasRenderingContext2D,
-  type: string,
-  rx: number,
-  ry: number
-): void {
-  ctx.beginPath()
+function outlineOf(type: string, rx: number, ry: number, rungs: number): Outline {
+  const o = new Outline()
   switch (type) {
     case 'circle':
-      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
+      o.ellipse(rx, ry)
       break
     case 'square':
-      ctx.rect(-rx, -ry, rx * 2, ry * 2)
+      o.rect(-rx, -ry, rx * 2, ry * 2)
       break
     case 'triangle':
-      ctx.moveTo(0, -ry)
-      ctx.lineTo(rx, ry)
-      ctx.lineTo(-rx, ry)
-      ctx.closePath()
+      o.moveTo(0, -ry)
+      o.lineTo(rx, ry)
+      o.lineTo(-rx, ry)
+      o.closePath()
       break
     case 'diamond':
-      polygon(ctx, 4, rx, ry)
+      polygon(o, 4, rx, ry)
       break
     case 'hexagon':
-      polygon(ctx, 6, rx, ry, 0)
+      polygon(o, 6, rx, ry, 0)
       break
     case 'octagon':
-      polygon(ctx, 8, rx, ry, Math.PI / 8)
+      polygon(o, 8, rx, ry, Math.PI / 8)
       break
     case 'line':
-      ctx.moveTo(-rx, 0)
-      ctx.lineTo(rx, 0)
+      o.moveTo(-rx, 0)
+      o.lineTo(rx, 0)
       break
+    case 'ladder': {
+      // Two rails and evenly spaced rungs; perspective bunches the rungs at the far end.
+      const n = Math.max(1, Math.round(rungs))
+      o.moveTo(-rx, -ry)
+      o.lineTo(-rx, ry)
+      o.moveTo(rx, -ry)
+      o.lineTo(rx, ry)
+      for (let i = 0; i < n; i++) {
+        const y = -ry + ((i + 0.5) / n) * ry * 2
+        o.moveTo(-rx, y)
+        o.lineTo(rx, y)
+      }
+      break
+    }
     case 'heart': {
       const top = -ry * 0.45
-      ctx.moveTo(0, ry)
-      ctx.bezierCurveTo(-rx * 1.3, ry * 0.15, -rx * 0.95, -ry * 1.15, 0, top)
-      ctx.bezierCurveTo(rx * 0.95, -ry * 1.15, rx * 1.3, ry * 0.15, 0, ry)
-      ctx.closePath()
+      o.moveTo(0, ry)
+      o.bezierCurveTo(-rx * 1.3, ry * 0.15, -rx * 0.95, -ry * 1.15, 0, top)
+      o.bezierCurveTo(rx * 0.95, -ry * 1.15, rx * 1.3, ry * 0.15, 0, ry)
+      o.closePath()
       break
     }
     default: {
@@ -339,11 +396,50 @@ export function shapePath(
         const r = i % 2 === 0 ? 1 : 0.42
         const x = Math.cos(a) * rx * r
         const y = Math.sin(a) * ry * r
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
+        if (i === 0) o.moveTo(x, y)
+        else o.lineTo(x, y)
       }
-      ctx.closePath()
+      o.closePath()
     }
+  }
+  return o
+}
+
+/**
+ * Perspective, as if the shape lay on a floor going away from you.
+ * `amount` > 0: wide at the bottom, narrowing toward the top (the far end).
+ * `amount` < 0: the other way round. At 1 the far end almost meets in a point.
+ * Spacing shrinks toward the far end too, like real perspective.
+ */
+function perspective(p: Pt, ry: number, amount: number): Pt {
+  if (!amount || !ry) return p
+  const far = 1 - Math.min(0.97, Math.abs(amount)) // width at the far end (near end = 1)
+  // u: 0 at the near edge, 1 at the far edge.
+  const u = amount > 0 ? (ry - p[1]) / (2 * ry) : (p[1] + ry) / (2 * ry)
+  const depth = 1 + u * (1 / far - 1)
+  const scale = 1 / depth
+  const v = (1 - scale) / (1 - far) // how far along on screen, 0..1
+  const y = amount > 0 ? ry - v * 2 * ry : -ry + v * 2 * ry
+  return [p[0] * scale, y]
+}
+
+/** Trace a shape centered on (0, 0) with half-size (rx, ry), with optional perspective. */
+export function shapePath(
+  ctx: CanvasRenderingContext2D,
+  type: string,
+  rx: number,
+  ry: number,
+  persp = 0,
+  rungs = 8
+): void {
+  ctx.beginPath()
+  for (const part of outlineOf(type, rx, ry, rungs).parts) {
+    part.pts.forEach((p, i) => {
+      const [x, y] = perspective(p, ry, persp)
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    })
+    if (part.closed) ctx.closePath()
   }
 }
 
@@ -362,7 +458,14 @@ function drawShape(
   ctx.rotate((num(layer, 'rotation') * Math.PI) / 180)
   ctx.globalAlpha = num(layer, 'opacity')
   ctx.globalCompositeOperation = (str(layer, 'blend') || 'source-over') as GlobalCompositeOperation
-  shapePath(ctx, str(layer, 'shape'), rx, ry)
+  shapePath(
+    ctx,
+    str(layer, 'shape'),
+    rx,
+    ry,
+    num(layer, 'perspective') || 0,
+    num(layer, 'rungs') || 8
+  )
   const glow = num(layer, 'glow')
   if (num(layer, 'fill')) {
     ctx.fillStyle = str(layer, 'fillColor')
