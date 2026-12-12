@@ -41,6 +41,7 @@ interface Pen {
   color: string
   accent: string
   detail: number
+  env: number // the beat, 0..1
 }
 
 function line(p: Pen, pts: P[], width = 1, color = p.color): void {
@@ -97,8 +98,8 @@ function packet(p: Pen, pts: P[], phase: number, speed = 1): void {
   }
 }
 
-function arrow(p: Pen, x: number, y: number, ang: number): void {
-  const a = p.lw * 5
+function arrow(p: Pen, x: number, y: number, ang: number, size = 1): void {
+  const a = p.lw * 5 * size
   line(p, [
     [x - Math.cos(ang - 0.6) * a, y - Math.sin(ang - 0.6) * a],
     [x, y],
@@ -378,6 +379,435 @@ function frame(p: Pen, w: number, h: number, margin: number, withBars: boolean):
   ctx.restore()
 }
 
+// ---- Building pieces ------------------------------------------------------------------
+// Small single parts to build your own circuit: each sits at the layer's x/y, is U across
+// from its center to its edge, and can be rotated, resized, copied and pasted.
+
+export const CIRCUIT_PIECES = [
+  { value: 'trace', label: 'Trace (one bend)' },
+  { value: 'bus', label: 'Bus (parallel traces)' },
+  { value: 'node', label: 'Node' },
+  { value: 'chain', label: 'Circle chain' },
+  { value: 'reticle', label: 'Target reticle' },
+  { value: 'radar', label: 'Radar sweep' },
+  { value: 'chip', label: 'Microchip' },
+  { value: 'hexgrid', label: 'Hexagon cluster' },
+  { value: 'barcode', label: 'Barcode strip' },
+  { value: 'scope', label: 'Oscilloscope' },
+  { value: 'loading', label: 'Loading bar' },
+  { value: 'binary', label: 'Binary code' },
+  { value: 'ruler', label: 'Tick ruler' },
+  { value: 'blocks', label: 'Data blocks' }
+] as const
+
+const PIECES = new Set<string>(CIRCUIT_PIECES.map((c) => c.value))
+
+/** Half the width and height of each piece, in units of U, before it is rotated. */
+const EXTENT: Record<string, [number, number]> = {
+  trace: [1.3, 0.35],
+  bus: [1.12, 0.4],
+  node: [0.35, 0.35],
+  chain: [1, 0.25],
+  reticle: [1, 1],
+  radar: [1, 1],
+  chip: [0.85, 0.85],
+  hexgrid: [1, 1],
+  barcode: [1, 0.32],
+  scope: [1, 0.6],
+  loading: [1, 0.16],
+  binary: [0.7, 1],
+  ruler: [1, 0.2],
+  blocks: [1, 0.12]
+}
+
+function circle(p: Pen, x: number, y: number, r: number, width = 1, color = p.color): void {
+  p.ctx.beginPath()
+  p.ctx.arc(x, y, r, 0, TAU)
+  p.ctx.strokeStyle = color
+  p.ctx.lineWidth = p.lw * width
+  p.ctx.stroke()
+}
+
+/** The path of a trace: a run, a 45° bend, another run. `shift` moves it sideways for a bus. */
+function tracePath(U: number, bend: number, shift: number): P[] {
+  const d = U * 0.4 * bend
+  // Lines on the inside of the bend turn earlier, so the gap between them stays even.
+  const xb = -U * 0.1 + shift * Math.tan(Math.PI / 8) * bend
+  const pts: P[] = [
+    [-U, shift],
+    [xb, shift],
+    [xb + Math.abs(d), shift - d],
+    [U, shift - d]
+  ]
+  // Center it up and down.
+  return pts.map(([x, y]) => [x, y + d / 2] as P)
+}
+
+function traceEnds(p: Pen, pts: P[], ends: string, U: number, scale = 1): void {
+  const [x, y] = pts[pts.length - 1]
+  const [px, py] = pts[pts.length - 2]
+  const ang = Math.atan2(y - py, x - px)
+  // Ends grow with the piece, so a big trace still has a clear node.
+  const k = Math.max(1, U / (p.lw * 24)) * scale
+  const r = p.lw * 4.5 * k
+  if (ends === 'node' || ends === 'both') node(p, x + Math.cos(ang) * r, y, k)
+  if (ends === 'both') node(p, pts[0][0] - r, pts[0][1], k)
+  if (ends === 'arrow') arrow(p, x, y, ang, k * 1.4)
+  if (ends === 'chain') {
+    for (let i = 1; i <= 3; i++) circle(p, x + p.lw * 7 * k * i, y, p.lw * 2.6 * k, 1.3)
+  }
+}
+
+function piece(p: Pen, type: string, U: number, layer: Layer): void {
+  const { ctx, r, T, lw } = p
+  const bend = { up: 1, down: -1 }[s(layer, 'bend')] ?? 0
+  const ends = s(layer, 'ends') || 'node'
+  switch (type) {
+    case 'trace': {
+      const pts = tracePath(U, bend, 0)
+      line(p, pts, 2)
+      packet(p, pts, 0.2, 0.8)
+      traceEnds(p, pts, ends, U)
+      break
+    }
+    case 'bus': {
+      const count = Math.max(2, Math.round(n(layer, 'lines') || 3))
+      const gap = lw * 5
+      for (let k = 0; k < count; k++) {
+        const pts = tracePath(U, bend, (k - (count - 1) / 2) * gap)
+        line(p, pts, k === 0 ? 2.5 : 1)
+        packet(p, pts, k * 0.27, 0.8)
+        // Small ends on a bus, so the lines' nodes don't overlap.
+        traceEnds(p, pts, ends, p.lw * 24, 0.5)
+      }
+      break
+    }
+    case 'node': {
+      node(p, 0, 0, U / (lw * 14))
+      // A dashed ring around it, turning slowly.
+      ctx.save()
+      ctx.setLineDash([lw * 3, lw * 3])
+      ctx.lineDashOffset = p.alive ? -T * lw * 8 : 0
+      circle(p, 0, 0, U * 0.33)
+      ctx.restore()
+      break
+    }
+    case 'chain': {
+      line(p, [
+        [-U, 0],
+        [-U * 0.45, 0]
+      ])
+      for (let k = 0; k < 4; k++) {
+        const x = -U * 0.3 + k * U * 0.4
+        const lit = p.alive && Math.floor(T * 3) % 4 === k
+        circle(p, x, 0, U * 0.13, 1.4, lit ? p.accent : p.color)
+      }
+      break
+    }
+    case 'reticle': {
+      const spin = p.alive ? T * 0.3 : 0
+      circle(p, 0, 0, U * 0.78, 1.5)
+      ctx.save()
+      ctx.setLineDash([lw * 4, lw * 4])
+      circle(p, 0, 0, U * 0.32)
+      ctx.restore()
+      // Crosshairs with a gap in the middle.
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2
+        line(p, [
+          [Math.cos(a) * U * 0.42, Math.sin(a) * U * 0.42],
+          [Math.cos(a) * U * 0.98, Math.sin(a) * U * 0.98]
+        ])
+      }
+      // Ticks around the ring.
+      ctx.beginPath()
+      for (let k = 0; k < 24; k++) {
+        const a = spin + (k / 24) * TAU
+        const l = k % 6 === 0 ? 0.12 : 0.06
+        ctx.moveTo(Math.cos(a) * U * 0.78, Math.sin(a) * U * 0.78)
+        ctx.lineTo(Math.cos(a) * U * (0.78 - l), Math.sin(a) * U * (0.78 - l))
+      }
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = lw
+      ctx.stroke()
+      // Corner brackets.
+      for (const [sx, sy] of [
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1]
+      ]) {
+        line(p, [
+          [sx * U * 0.95, sy * U * 0.7],
+          [sx * U * 0.95, sy * U * 0.95],
+          [sx * U * 0.7, sy * U * 0.95]
+        ])
+      }
+      ctx.beginPath()
+      ctx.arc(0, 0, lw * 2.5 * (1 + p.env * 0.6), 0, TAU)
+      ctx.fillStyle = p.accent
+      ctx.fill()
+      break
+    }
+    case 'radar': {
+      for (const k of [1, 0.66, 0.33]) circle(p, 0, 0, U * k, k === 1 ? 1.5 : 1)
+      line(p, [
+        [-U, 0],
+        [U, 0]
+      ])
+      line(p, [
+        [0, -U],
+        [0, U]
+      ])
+      const a = p.alive ? T * 1.4 : -0.6
+      // The sweep: a fan of lines fading behind the beam.
+      for (let k = 0; k < 18; k++) {
+        ctx.globalAlpha = (1 - k / 18) * 0.7
+        const b = a - k * 0.035
+        line(
+          p,
+          [
+            [0, 0],
+            [Math.cos(b) * U, Math.sin(b) * U]
+          ],
+          k === 0 ? 2 : 1,
+          k === 0 ? p.accent : p.color
+        )
+      }
+      ctx.globalAlpha = 1
+      // Blips glow when the beam passes, then fade.
+      for (let k = 0; k < 6; k++) {
+        const ba = r() * TAU
+        const br = (0.25 + r() * 0.65) * U
+        const since = ((((a - ba) % TAU) + TAU) % TAU) / TAU
+        ctx.globalAlpha = p.alive ? Math.max(0, 1 - since * 1.6) : 0.8
+        ctx.beginPath()
+        ctx.arc(Math.cos(ba) * br, Math.sin(ba) * br, lw * 2.5, 0, TAU)
+        ctx.fillStyle = p.accent
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      break
+    }
+    case 'chip': {
+      const b = U * 0.55
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = lw * 1.6
+      ctx.strokeRect(-b, -b, b * 2, b * 2)
+      ctx.lineWidth = lw
+      ctx.strokeRect(-b * 0.55, -b * 0.55, b * 1.1, b * 1.1)
+      const pins = 6
+      for (let side = 0; side < 4; side++) {
+        ctx.save()
+        ctx.rotate((side * Math.PI) / 2)
+        for (let k = 0; k < pins; k++) {
+          const y = -b + ((k + 0.5) / pins) * b * 2
+          line(
+            p,
+            [
+              [b, y],
+              [U * 0.85, y]
+            ],
+            2
+          )
+        }
+        ctx.restore()
+      }
+      ctx.beginPath()
+      ctx.arc(-b * 0.72, -b * 0.72, lw * 2.2, 0, TAU)
+      ctx.fillStyle = p.accent
+      ctx.fill()
+      // The die inside, lit on the beat.
+      ctx.globalAlpha = 0.25 + 0.6 * p.env
+      ctx.fillStyle = p.accent
+      ctx.fillRect(-b * 0.3, -b * 0.3, b * 0.6, b * 0.6)
+      ctx.globalAlpha = 1
+      break
+    }
+    case 'hexgrid': {
+      const hr = U * 0.22
+      const cells: P[] = []
+      for (let q = -2; q <= 2; q++) {
+        for (let rr = -2; rr <= 2; rr++) {
+          if (Math.abs(q + rr) > 2) continue
+          cells.push([hr * 1.5 * q, hr * Math.sqrt(3) * (rr + q / 2)])
+        }
+      }
+      for (const [x, y] of cells) {
+        const phase = r()
+        const lit = phase < 0.25 && (!p.alive || Math.sin(T * 2 + phase * 60) > 0)
+        ctx.beginPath()
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * TAU
+          const px = x + Math.cos(a) * hr * 0.92
+          const py = y + Math.sin(a) * hr * 0.92
+          if (k === 0) ctx.moveTo(px, py)
+          else ctx.lineTo(px, py)
+        }
+        ctx.closePath()
+        if (lit) {
+          ctx.globalAlpha = 0.6
+          ctx.fillStyle = p.accent
+          ctx.fill()
+          ctx.globalAlpha = 1
+        }
+        ctx.strokeStyle = p.color
+        ctx.lineWidth = lw
+        ctx.stroke()
+      }
+      break
+    }
+    case 'barcode': {
+      let x = -U
+      while (x < U) {
+        const bw = lw * (1 + Math.floor(r() * 4))
+        if (r() < 0.6) {
+          ctx.fillStyle = p.color
+          ctx.fillRect(x, -U * 0.25, bw, U * 0.5)
+        }
+        x += bw + lw * (1 + Math.floor(r() * 2))
+      }
+      if (p.alive) {
+        const sx = -U + ((T * 0.5) % 1) * U * 2
+        line(
+          p,
+          [
+            [sx, -U * 0.32],
+            [sx, U * 0.32]
+          ],
+          2,
+          p.accent
+        )
+      }
+      break
+    }
+    case 'scope': {
+      const hh = U * 0.55
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = lw * 1.4
+      ctx.strokeRect(-U, -hh, U * 2, hh * 2)
+      ctx.globalAlpha = 0.35
+      ctx.beginPath()
+      for (let k = 1; k < 8; k++) {
+        const x = -U + (k / 8) * U * 2
+        ctx.moveTo(x, -hh)
+        ctx.lineTo(x, hh)
+      }
+      for (let k = 1; k < 4; k++) {
+        const y = -hh + (k / 4) * hh * 2
+        ctx.moveTo(-U, y)
+        ctx.lineTo(U, y)
+      }
+      ctx.lineWidth = lw * 0.7
+      ctx.stroke()
+      ctx.globalAlpha = 1
+      // The wave grows on the beat.
+      const amp = hh * (0.35 + 0.45 * p.env)
+      ctx.beginPath()
+      for (let k = 0; k <= 80; k++) {
+        const f = k / 80
+        const x = -U + f * U * 2
+        const y = Math.sin(f * 14 + T * 4) * amp * 0.8 + Math.sin(f * 37 - T * 7) * amp * 0.2
+        if (k === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.strokeStyle = p.accent
+      ctx.lineWidth = lw * 1.6
+      ctx.stroke()
+      break
+    }
+    case 'loading': {
+      const hh = U * 0.12
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = lw * 1.4
+      ctx.strokeRect(-U, -hh, U * 2, hh * 2)
+      const segs = 14
+      const filled = p.alive ? Math.floor(((T * 0.25 + 0.6) % 1.15) * segs) : Math.round(segs * 0.7)
+      const sw = (U * 2 - lw * 6) / segs
+      for (let k = 0; k < Math.min(segs, filled); k++) {
+        ctx.fillStyle = k === filled - 1 ? p.accent : p.color
+        ctx.fillRect(-U + lw * 3 + k * sw, -hh + lw * 3, sw - lw * 2, hh * 2 - lw * 6)
+      }
+      break
+    }
+    case 'binary': {
+      const cols = 6
+      const rows = 12
+      const fs = U * 0.15
+      ctx.font = `600 ${fs}px ui-monospace, Menlo, monospace`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const seed = r() * 1000
+      for (let c = 0; c < cols; c++) {
+        const speed = 2 + ((c * 7 + seed) % 5)
+        const shift = p.alive ? Math.floor(T * speed) : 0
+        for (let k = 0; k < rows; k++) {
+          const v = Math.sin((k - shift) * 12.9898 + c * 78.233 + seed) * 43758.5453
+          const bit = v - Math.floor(v) > 0.5 ? '1' : '0'
+          ctx.globalAlpha = 0.35 + 0.65 * (k / rows)
+          ctx.fillStyle = (v * 7) % 1 > 0.88 ? p.accent : p.color
+          ctx.fillText(
+            bit,
+            -U * 0.6 + (c / (cols - 1)) * U * 1.2,
+            -U * 0.92 + (k / (rows - 1)) * U * 1.84
+          )
+        }
+      }
+      ctx.globalAlpha = 1
+      break
+    }
+    case 'ruler': {
+      line(
+        p,
+        [
+          [-U, U * 0.12],
+          [U, U * 0.12]
+        ],
+        1.4
+      )
+      ctx.beginPath()
+      const ticks = 40
+      for (let k = 0; k <= ticks; k++) {
+        const x = -U + (k / ticks) * U * 2
+        const l = k % 10 === 0 ? 0.3 : k % 5 === 0 ? 0.2 : 0.1
+        ctx.moveTo(x, U * 0.12)
+        ctx.lineTo(x, U * (0.12 - l))
+      }
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = lw
+      ctx.stroke()
+      if (p.alive) {
+        const x = -U + ((Math.sin(T * 0.7) + 1) / 2) * U * 2
+        line(
+          p,
+          [
+            [x, -U * 0.2],
+            [x, U * 0.16]
+          ],
+          2,
+          p.accent
+        )
+      }
+      break
+    }
+    case 'blocks': {
+      let x = -U
+      while (x < U) {
+        const bw = Math.min(U - x, U * (0.05 + r() * 0.25))
+        block(p, x, -U * 0.08, bw, U * 0.16)
+        x += bw + U * (0.03 + r() * 0.06)
+      }
+      break
+    }
+  }
+}
+
+/** Pieces, dials and bars can be turned; frames and traces fill the whole canvas. */
+export function canRotate(layer: Layer): boolean {
+  const t = s(layer, 'circuit')
+  return PIECES.has(t) || t === 'dial' || t === 'bar'
+}
+
 // ---- Layer -----------------------------------------------------------------------
 
 let scratch: HTMLCanvasElement | OffscreenCanvas | null = null
@@ -418,29 +848,39 @@ export function drawCircuit(
     base,
     color: s(layer, 'color'),
     accent: s(layer, 'color2'),
-    detail: Number.isFinite(n(layer, 'detail')) ? n(layer, 'detail') : 0.5
+    detail: Number.isFinite(n(layer, 'detail')) ? n(layer, 'detail') : 0.5,
+    env
   }
   const type = s(layer, 'circuit')
   const cx = n(layer, 'x') * w
   const cy = n(layer, 'y') * h
   const size = n(layer, 'size')
-  switch (type) {
-    case 'dial':
-      dial(p, cx, cy, base * 0.4 * size)
-      break
-    case 'traces':
-      traces(p, w, h)
-      break
-    case 'bar':
-      g.translate(cx, cy)
-      bar(p, w * 0.8 * size)
-      break
-    case 'corners':
-      frame(p, w, h, n(layer, 'margin'), false)
-      break
-    default:
-      frame(p, w, h, n(layer, 'margin'), true)
-  }
+  const rot = ((n(layer, 'rotation') || 0) * Math.PI) / 180
+  if (PIECES.has(type)) {
+    g.translate(cx, cy)
+    g.rotate(rot)
+    piece(p, type, base * 0.25 * size, layer)
+  } else
+    switch (type) {
+      case 'dial':
+        g.translate(cx, cy)
+        g.rotate(rot)
+        dial(p, 0, 0, base * 0.4 * size)
+        break
+      case 'traces':
+        traces(p, w, h)
+        break
+      case 'bar':
+        g.translate(cx, cy)
+        g.rotate(rot)
+        bar(p, w * 0.8 * size)
+        break
+      case 'corners':
+        frame(p, w, h, n(layer, 'margin'), false)
+        break
+      default:
+        frame(p, w, h, n(layer, 'margin'), true)
+    }
   const glow = n(layer, 'glow') * (1 + (n(layer, 'pulse') || 0) * env)
   ctx.save()
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'screen') as GlobalCompositeOperation
@@ -464,6 +904,17 @@ export function circuitBox(
 ): { x: number; y: number; w: number; h: number } {
   const type = s(layer, 'circuit')
   const base = Math.min(w, h)
+  if (PIECES.has(type)) {
+    const U = base * 0.25 * n(layer, 'size')
+    const [ex, ey] = EXTENT[type] ?? [1, 1]
+    const a = ((n(layer, 'rotation') || 0) * Math.PI) / 180
+    const pad = base * 0.015
+    const dx = Math.abs(Math.cos(a)) * ex * U + Math.abs(Math.sin(a)) * ey * U + pad
+    const dy = Math.abs(Math.sin(a)) * ex * U + Math.abs(Math.cos(a)) * ey * U + pad
+    const cx = n(layer, 'x') * w
+    const cy = n(layer, 'y') * h
+    return { x: cx - dx, y: cy - dy, w: dx * 2, h: dy * 2 }
+  }
   if (type === 'dial') {
     const R = base * 0.4 * n(layer, 'size')
     return { x: n(layer, 'x') * w - R, y: n(layer, 'y') * h - R, w: R * 2.3, h: R * 2 }

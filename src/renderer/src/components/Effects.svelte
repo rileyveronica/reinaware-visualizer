@@ -17,6 +17,7 @@
     'Landscapes',
     'Crop circles',
     'Circuits',
+    'Circuit parts',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',
