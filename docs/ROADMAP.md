@@ -21,6 +21,9 @@ video come from you.
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
+- Text: italic, and Across, Down, Up or Stacked; text can float gently up and down
+- Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
+  group, such as two lines making a V; a pasted group drags as one piece
 
 ## In progress
 
@@ -30,13 +33,23 @@ video come from you.
 
 ## Next
 
+- **Full user guide** on the website, step by step with screenshots (the short
+  bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
+  its settings in Properties. Every kind of layer has its own, for example text has
+  font, italic, direction and float. Also cover picking several layers with ⌘-click
+  or Shift-click to copy, move or merge them together
 - Ship ffmpeg inside the app, so export works without installing it (Mac, Windows, Linux)
 
 ## Later
 
-- **Video editing** (planned for about two weeks from now, late December 2026):
+- **Video editing** (planned for about two weeks from now, late December 2026; once the
+  app is solid and usable). For example, to make social media videos of building a project:
   - Cut, trim and splice your own clips (for example a 30-second video of yourself)
     on the timeline
+  - Import a video, split it, and delete sections
+  - Fades at each cut: the section before fades out, the next one fades in
+  - Fade in at the start of the video, fade out at the end
+  - Transition effects later, such as a TV turning on and turning off, and more like it
   - Video glitch effects that drop, repeat and stutter frames
   - Add an audio file that plays along with the video
 - Layer groups and folders

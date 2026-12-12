@@ -27,6 +27,7 @@ import {
   useAsSong
 } from './media'
 import { exportSheets, importSheets } from './masks'
+import { duplicateLayers } from './clipboard.svelte'
 import { clearMulti } from './selection.svelte'
 import { redo, resetHistory, undo } from './history.svelte'
 
@@ -387,6 +388,7 @@ export async function handleMenu(action: string): Promise<void> {
   else if (action === 'open') await openProject()
   else if (action === 'save') await save()
   else if (action === 'save-as') await saveAs()
+  else if (action === 'duplicate') duplicateLayers()
   else if (action === 'undo' || action === 'redo') {
     // In a text box, undo the typing like any other app; elsewhere, the project.
     const el = document.activeElement as HTMLElement | null

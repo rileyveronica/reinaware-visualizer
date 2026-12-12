@@ -29,6 +29,7 @@
     startTracking
   } from './lib/projectfile.svelte'
   import { historyKey, noteHistory } from './lib/history.svelte'
+  import { copyLayers, cutLayers, isOurCopy, pasteLayers } from './lib/clipboard.svelte'
 
   void preloadFonts()
 
@@ -67,7 +68,7 @@
 
   let dragging = $state(false)
 
-  function isTyping(e: KeyboardEvent): boolean {
+  function isTyping(e: Event): boolean {
     const el = e.target as HTMLElement
     return (
       el.tagName === 'INPUT' ||
@@ -96,6 +97,23 @@
     }
   }
 
+  // Copy, cut and paste layers. The Edit menu (or Cmd/Ctrl+C, X, V) sends these; in a
+  // text box they copy and paste text as usual.
+  function onClipboard(e: ClipboardEvent): void {
+    if (isTyping(e)) return
+    if (e.type === 'paste') {
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      if (!isOurCopy(text)) return
+      e.preventDefault()
+      pasteLayers()
+      return
+    }
+    const text = e.type === 'cut' ? cutLayers() : copyLayers()
+    if (!text) return
+    e.preventDefault()
+    e.clipboardData?.setData('text/plain', text)
+  }
+
   const hasFiles = (e: DragEvent): boolean => e.dataTransfer?.types.includes('Files') ?? false
 
   // Files dropped anywhere except the canvas go into the Assets library.
@@ -110,7 +128,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} oncopy={onClipboard} oncut={onClipboard} onpaste={onClipboard} />
 
 <div
   class="app"
