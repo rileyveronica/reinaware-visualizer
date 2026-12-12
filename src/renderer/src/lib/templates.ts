@@ -16,6 +16,7 @@ export interface Template {
     | 'Skulls'
     | 'Spaceships'
     | 'Landscapes'
+    | 'Crop circles'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -653,6 +654,97 @@ export const TEMPLATES: Template[] = [
         color: '#ff2fa6',
         color2: '#3ff0ff',
         horizon: 0.55
+      })
+  },
+  {
+    id: 'crop-rings',
+    group: 'Crop circles',
+    name: 'Neon crop circle',
+    description: 'Mint rings with satellite circles, slowly turning',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () => makeLayer('crop', 'Neon crop circle', { crop: 'rings' })
+  },
+  {
+    id: 'crop-galaxy',
+    group: 'Crop circles',
+    name: 'Galaxy spiral',
+    description: 'Six arms of circles winding out, drawing themselves in',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () =>
+      makeLayer('crop', 'Galaxy spiral', {
+        crop: 'spiral',
+        motion: 'draw',
+        color: '#ff2fa6',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'crop-julia',
+    group: 'Crop circles',
+    name: 'Julia set spiral',
+    description: 'One long curl of shrinking circles, like the famous field design',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () =>
+      makeLayer('crop', 'Julia set spiral', {
+        crop: 'julia',
+        color: '#3ff0ff',
+        color2: '#ff2fa6',
+        motion: 'draw'
+      })
+  },
+  {
+    id: 'crop-triskelion',
+    group: 'Crop circles',
+    name: 'Triskelion',
+    description: 'Three curling arms inside a ring, in rainbow',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () => makeLayer('crop', 'Triskelion', { crop: 'triskelion', colors: 'rainbow' })
+  },
+  {
+    id: 'crop-seed',
+    group: 'Crop circles',
+    name: 'Seed of life',
+    description: 'Overlapping circles in glowing outlines',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () =>
+      makeLayer('crop', 'Seed of life', {
+        crop: 'seed',
+        filled: 0,
+        color: '#ff2fa6',
+        color2: '#3ff0ff',
+        motion: 'static',
+        count: 0.6
+      })
+  },
+  {
+    id: 'crop-moons',
+    group: 'Crop circles',
+    name: 'Moon phases',
+    description: 'A ring of moons going through their phases',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () =>
+      makeLayer('crop', 'Moon phases', {
+        crop: 'moons',
+        color: '#f4f1ff',
+        color2: '#3ff0ff',
+        motion: 'static'
+      })
+  },
+  {
+    id: 'crop-field',
+    group: 'Crop circles',
+    name: 'Wheat field circle',
+    description: 'A crop circle pressed into a golden field, seen from a low plane',
+    art: 'radial-gradient(circle, #3ddc97 0 14%, transparent 15% 34%, #3ddc97 35% 38%, #120f22 39%)',
+    make: () =>
+      makeLayer('crop', 'Wheat field circle', {
+        crop: 'spiral',
+        style: 'field',
+        color: '#f4e2a1',
+        color2: '#b8862f',
+        tilt: 0.45,
+        motion: 'static',
+        size: 0.75
       })
   },
   {
