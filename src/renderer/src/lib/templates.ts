@@ -8,7 +8,14 @@ export interface Template {
   /** CSS background for the preview tile. */
   art: string
   group:
-    'Layers' | 'Hearts' | 'Tunnels' | 'Sacred geometry' | 'Math shapes' | 'Effects' | 'Overlays'
+    | 'Layers'
+    | 'Hearts'
+    | 'Flowers'
+    | 'Tunnels'
+    | 'Sacred geometry'
+    | 'Math shapes'
+    | 'Effects'
+    | 'Overlays'
   make?: () => Layer
 }
 
@@ -52,6 +59,182 @@ export const TEMPLATES: Template[] = [
     description: 'Star, heart, circle, square, triangle, hexagon, octagon…',
     art: 'radial-gradient(circle, #ff2fa6 0 30%, transparent 31%), #120f22',
     make: () => makeLayer('shape', 'Star')
+  },
+  {
+    id: 'flower-rose',
+    group: 'Flowers',
+    name: 'Rose',
+    description: 'A red rose, petals spiralling by the golden angle',
+    art: 'radial-gradient(circle, #ffd23f 0 12%, #ff2f4f 14% 40%, transparent 42%), #120f22',
+    make: () => makeLayer('flower', 'Rose', { flower: 'rose', color: '#ff2f4f', color2: '#6a0a24' })
+  },
+  {
+    id: 'flower-daisy',
+    group: 'Flowers',
+    name: 'Daisy',
+    description: 'White petals around a golden center',
+    art: 'radial-gradient(circle, #ffcc33 0 12%, #ffffff 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Daisy', {
+        flower: 'daisy',
+        color: '#ffffff',
+        color2: '#d9d2ff',
+        centerColor: '#ffcc33',
+        petals: 18
+      })
+  },
+  {
+    id: 'flower-sunflower',
+    group: 'Flowers',
+    name: 'Sunflower',
+    description: 'Golden petals and a spiral of seeds, like nature makes them',
+    art: 'radial-gradient(circle, #6b3a12 0 12%, #ffc21a 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Sunflower', {
+        flower: 'sunflower',
+        color: '#ffc21a',
+        color2: '#e0701a',
+        centerColor: '#6b3a12',
+        petals: 20
+      })
+  },
+  {
+    id: 'flower-lotus',
+    group: 'Flowers',
+    name: 'Lotus',
+    description: 'A pink lotus opening on its leaves',
+    art: 'radial-gradient(circle, #ffd23f 0 12%, #ff7ac8 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Lotus', {
+        flower: 'lotus',
+        color: '#ff7ac8',
+        color2: '#ffe1f2',
+        leafColor: '#3ddc97',
+        motion: 'bloom'
+      })
+  },
+  {
+    id: 'flower-tulip',
+    group: 'Flowers',
+    name: 'Tulip',
+    description: 'A red tulip on its stem, swaying',
+    art: 'radial-gradient(circle, #ffd23f 0 12%, #ff3b5c 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Tulip', {
+        flower: 'tulip',
+        color: '#ff3b5c',
+        color2: '#ff9a3d',
+        leafColor: '#3ddc97'
+      })
+  },
+  {
+    id: 'flower-cherry',
+    group: 'Flowers',
+    name: 'Cherry blossom',
+    description: 'Five notched pink petals and little stamens',
+    art: 'radial-gradient(circle, #ff2fa6 0 12%, #ffb7d9 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Cherry blossom', {
+        flower: 'cherry',
+        color: '#ffb7d9',
+        color2: '#ffffff',
+        centerColor: '#ff2fa6'
+      })
+  },
+  {
+    id: 'flower-lily',
+    group: 'Flowers',
+    name: 'Lily',
+    description: 'Six pointed petals with stripes and long stamens',
+    art: 'radial-gradient(circle, #ff8a1f 0 12%, #fff0f8 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Lily', {
+        flower: 'lily',
+        color: '#fff0f8',
+        color2: '#ff5fb2',
+        centerColor: '#ff8a1f'
+      })
+  },
+  {
+    id: 'flower-poppy',
+    group: 'Flowers',
+    name: 'Poppy',
+    description: 'Wide orange-red petals and a dark center',
+    art: 'radial-gradient(circle, #1a0a12 0 12%, #ff4a1f 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Poppy', {
+        flower: 'poppy',
+        color: '#ff4a1f',
+        color2: '#b3120a',
+        centerColor: '#1a0a12'
+      })
+  },
+  {
+    id: 'flower-neon-rose',
+    group: 'Flowers',
+    name: 'Neon rose',
+    description: 'The rose as glowing pink lines',
+    art: 'radial-gradient(circle, #ffd23f 0 12%, #ff2fa6 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Neon rose', {
+        flower: 'rose',
+        style: 'neon',
+        color: '#ff2fa6',
+        glow: 0.8,
+        blend: 'screen'
+      })
+  },
+  {
+    id: 'flower-neon-lotus',
+    group: 'Flowers',
+    name: 'Neon lotus',
+    description: 'A mint and cyan lotus in neon, blooming',
+    art: 'radial-gradient(circle, #ffd23f 0 12%, #3ff0ff 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Neon lotus', {
+        flower: 'lotus',
+        style: 'neon',
+        color: '#3ff0ff',
+        leafColor: '#3ddc97',
+        glow: 0.8,
+        motion: 'bloom',
+        blend: 'screen'
+      })
+  },
+  {
+    id: 'flower-rainbow-daisy',
+    group: 'Flowers',
+    name: 'Rainbow daisy',
+    description: 'Neon daisy with every petal a different color, spinning',
+    art: 'radial-gradient(circle, #ffffff 0 12%, #ff2fa6 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Rainbow daisy', {
+        flower: 'daisy',
+        style: 'neon',
+        colors: 'rainbow',
+        centerColor: '#ffffff',
+        glow: 0.8,
+        motion: 'spin',
+        blend: 'screen'
+      })
+  },
+  {
+    id: 'flower-field',
+    group: 'Flowers',
+    name: 'Cherry blossom field',
+    description: 'Lots of blossoms scattered and opening',
+    art: 'radial-gradient(circle, #ff2fa6 0 12%, #ffb7d9 14% 40%, transparent 42%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Cherry blossom field', {
+        flower: 'cherry',
+        color: '#ffb7d9',
+        color2: '#ffffff',
+        centerColor: '#ff2fa6',
+        count: 24,
+        size: 0.22,
+        spread: 0.9,
+        motion: 'bloom'
+      })
   },
   {
     id: 'tunnel-square',

@@ -20,6 +20,8 @@ video come from you.
   and TikTok/Reel (9:16, 30–60 s), with a clip you can move along the song
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
+- Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
+  poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
 - Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
@@ -33,6 +35,9 @@ video come from you.
 
 ## Next
 
+- **More math art** (in this order): fractals (Mandelbrot and Julia zooms, fractal trees,
+  Koch snowflake, Sierpinski), antlers that grow branch by branch, canyons and Tron-style
+  glowing mountain peaks, geometric low-poly skulls
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has

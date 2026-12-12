@@ -47,6 +47,8 @@
         return 'background:radial-gradient(circle at 50% 55%,#ff2fa6 0 30%,#2a0f22 32%)'
       case 'math':
         return 'background:conic-gradient(#ff2fa6,#9b5cff,#3ff0ff,#ff2fa6)'
+      case 'flower':
+        return `background:radial-gradient(circle,${layer.props.centerColor} 0 18%,${layer.props.color} 20% 55%,#120f22 58%)`
       default:
         return 'background:#222'
     }

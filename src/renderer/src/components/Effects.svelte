@@ -8,6 +8,7 @@
   const groups = [
     'Layers',
     'Hearts',
+    'Flowers',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',
