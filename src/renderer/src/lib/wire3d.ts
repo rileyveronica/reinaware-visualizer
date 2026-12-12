@@ -1,0 +1,607 @@
+// A small 3D wireframe engine: meshes are points joined by edges, turned in 3D, seen in
+// perspective, and drawn as neon lines that glow up close and fade into the distance.
+// Also the models: a low-poly skull and spaceships, all built with math.
+import type { Layer } from './project.svelte'
+
+export type V3 = [number, number, number]
+
+export interface Mesh {
+  v: V3[]
+  e: [number, number][]
+}
+
+export function mesh(): Mesh {
+  return { v: [], e: [] }
+}
+
+/** Add a point; returns its index. */
+function pt(m: Mesh, p: V3): number {
+  m.v.push(p)
+  return m.v.length - 1
+}
+
+function edge(m: Mesh, a: number, b: number): void {
+  m.e.push([a, b])
+}
+
+/** A line through several points (closed joins the last back to the first). */
+export function polyline(m: Mesh, pts: V3[], closed = false): number[] {
+  const ids = pts.map((p) => pt(m, p))
+  for (let i = 1; i < ids.length; i++) edge(m, ids[i - 1], ids[i])
+  if (closed && ids.length > 2) edge(m, ids[ids.length - 1], ids[0])
+  return ids
+}
+
+export function merge(into: Mesh, add: Mesh): void {
+  const off = into.v.length
+  into.v.push(...add.v)
+  for (const [a, b] of add.e) into.e.push([a + off, b + off])
+}
+
+/**
+ * A tube around a 3D path: a ring of `sides` points every few steps, joined along the
+ * length. `radius(f)` gives the thickness at fraction f (0 at the start, 1 at the end).
+ */
+export function tube(path: V3[], radius: (f: number) => number, sides = 6, every = 2): Mesh {
+  const m = mesh()
+  let prev: number[] | null = null
+  for (let i = 0; i < path.length; i += every) {
+    const idx = Math.min(i, path.length - 1)
+    const p = path[idx]
+    const q = path[Math.min(path.length - 1, idx + 1)]
+    const o = path[Math.max(0, idx - 1)]
+    // Direction along the path, and two directions across it.
+    let d: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]]
+    const dl = Math.hypot(...d) || 1
+    d = [d[0] / dl, d[1] / dl, d[2] / dl]
+    const up: V3 = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]
+    let a = cross(d, up)
+    const al = Math.hypot(...a) || 1
+    a = [a[0] / al, a[1] / al, a[2] / al]
+    const b = cross(d, a)
+    const r = radius(idx / Math.max(1, path.length - 1))
+    const ring: number[] = []
+    for (let k = 0; k < sides; k++) {
+      const t = (k / sides) * Math.PI * 2
+      const c = Math.cos(t) * r
+      const s = Math.sin(t) * r
+      ring.push(
+        pt(m, [p[0] + a[0] * c + b[0] * s, p[1] + a[1] * c + b[1] * s, p[2] + a[2] * c + b[2] * s])
+      )
+    }
+    for (let k = 0; k < sides; k++) edge(m, ring[k], ring[(k + 1) % sides])
+    if (prev) for (let k = 0; k < sides; k++) edge(m, prev[k], ring[k])
+    prev = ring
+    if (idx === path.length - 1) break
+  }
+  // A point at the tip.
+  if (prev) {
+    const tip = pt(m, path[path.length - 1])
+    for (const k of prev) edge(m, k, tip)
+  }
+  return m
+}
+
+function cross(a: V3, b: V3): V3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+/**
+ * A surface turned around the vertical axis (like a vase on a potter's wheel), from a profile
+ * of [radius, height] pairs. `sides` lines go around; every profile point makes a ring.
+ */
+export function lathe(profile: [number, number][], sides: number, sx = 1, sz = 1): Mesh {
+  const m = mesh()
+  const rings: number[][] = []
+  for (const [r, y] of profile) {
+    const ring: number[] = []
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2
+      ring.push(pt(m, [Math.cos(a) * r * sx, y, Math.sin(a) * r * sz]))
+    }
+    rings.push(ring)
+  }
+  rings.forEach((ring, i) => {
+    for (let k = 0; k < sides; k++) {
+      if (profile[i][0] > 1e-6) edge(m, ring[k], ring[(k + 1) % sides])
+      if (i > 0) edge(m, rings[i - 1][k], ring[k])
+    }
+  })
+  return m
+}
+
+// ---- Drawing ---------------------------------------------------------------------
+
+export interface View {
+  /** Center on screen, and how many pixels one model unit is. */
+  cx: number
+  cy: number
+  scale: number
+  yaw: number
+  pitch: number
+  roll: number
+  /** Line width in pixels, glow 0..1. */
+  width: number
+  glow: number
+  /** Color for the near side and the far side (they blend with depth), or rainbow. */
+  near: string
+  far: string
+  rainbow: boolean
+  hue: number
+  /** 0: far lines as bright as near ones; 1: far lines fade almost away. */
+  fade: number
+}
+
+function rgb(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex)
+  const v = m ? parseInt(m[1], 16) : 0xffffff
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+}
+
+/** Turn a point: yaw (around the vertical), pitch (tip forward/back), roll (tilt sideways). */
+function turn(p: V3, v: View): V3 {
+  let [x, y, z] = p
+  const cy = Math.cos(v.yaw)
+  const sy = Math.sin(v.yaw)
+  ;[x, z] = [x * cy + z * sy, -x * sy + z * cy]
+  const cp = Math.cos(v.pitch)
+  const sp = Math.sin(v.pitch)
+  ;[y, z] = [y * cp - z * sp, y * sp + z * cp]
+  const cr = Math.cos(v.roll)
+  const sr = Math.sin(v.roll)
+  ;[x, y] = [x * cr - y * sr, x * sr + y * cr]
+  return [x, y, z]
+}
+
+const BANDS = 6
+
+/**
+ * Draw a mesh. Edges are sorted into a few depth bands, far to near; each band is one neon
+ * stroke, so even big meshes stay fast.
+ */
+export function drawMesh(ctx: CanvasRenderingContext2D, m: Mesh, v: View): void {
+  const camera = 4 // distance of the eye from the middle, in model units
+  const proj: [number, number, number][] = m.v.map((p) => {
+    const [x, y, z] = turn(p, v)
+    const k = camera / (camera - z)
+    // Screen y goes down, model y goes up.
+    return [v.cx + x * k * v.scale, v.cy - y * k * v.scale, z]
+  })
+  let zmin = Infinity
+  let zmax = -Infinity
+  for (const p of proj) {
+    zmin = Math.min(zmin, p[2])
+    zmax = Math.max(zmax, p[2])
+  }
+  const span = zmax - zmin || 1
+  const bands: number[][] = Array.from({ length: BANDS }, () => [])
+  m.e.forEach(([a, b], i) => {
+    const z = (proj[a][2] + proj[b][2]) / 2
+    const band = Math.min(BANDS - 1, Math.floor(((z - zmin) / span) * BANDS))
+    bands[band].push(i)
+  })
+  const near = rgb(v.near)
+  const far = rgb(v.far)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  const alpha = ctx.globalAlpha
+  for (let bnd = 0; bnd < BANDS; bnd++) {
+    if (!bands[bnd].length) continue
+    const f = (bnd + 0.5) / BANDS // 0 far .. 1 near
+    const color = v.rainbow
+      ? `hsl(${(v.hue + f * 160) % 360}, 95%, ${55 + f * 10}%)`
+      : `rgb(${far.map((c, i) => Math.round(c + (near[i] - c) * f)).join(',')})`
+    ctx.beginPath()
+    for (const i of bands[bnd]) {
+      const [a, b] = m.e[i]
+      ctx.moveTo(proj[a][0], proj[a][1])
+      ctx.lineTo(proj[b][0], proj[b][1])
+    }
+    ctx.globalAlpha = alpha * (1 - v.fade * 0.85 * (1 - f))
+    ctx.strokeStyle = color
+    ctx.lineWidth = v.width * (0.6 + 0.5 * f)
+    ctx.shadowColor = color
+    ctx.shadowBlur = v.scale * 0.08 * v.glow
+    ctx.stroke()
+    if (v.glow > 0.15 && f > 0.5) {
+      ctx.shadowBlur = 0
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+      ctx.lineWidth = Math.max(0.5, v.width * 0.3)
+      ctx.stroke()
+    }
+  }
+  ctx.globalAlpha = alpha
+  ctx.shadowBlur = 0
+}
+
+// ---- Skull -----------------------------------------------------------------------
+
+/** A ring of points in 3D: center, radii across (rx) and up (ry), facing +z (forward). */
+function ring(c: V3, rx: number, ry: number, steps: number, zBulge = 0): V3[] {
+  const out: V3[] = []
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2
+    out.push([c[0] + Math.cos(a) * rx, c[1] + Math.sin(a) * ry, c[2] + zBulge * Math.sin(a) ** 2])
+  }
+  return out
+}
+
+/** A low-poly skull, about 2 units tall, facing +z. */
+export function skull(): Mesh {
+  const m = mesh()
+  // Cranium and face: a sphere grid, squeezed and shaped. φ from top (0) to chin (π).
+  const LAT = 9
+  const LON = 16
+  const grid: number[][] = []
+  for (let i = 0; i <= LAT; i++) {
+    const phi = (i / LAT) * Math.PI * 0.82 // stop above the chin; the jaw is separate
+    const row: number[] = []
+    for (let k = 0; k < LON; k++) {
+      const th = (k / LON) * Math.PI * 2
+      let x = Math.sin(phi) * Math.cos(th)
+      let y = Math.cos(phi)
+      let z = Math.sin(phi) * Math.sin(th)
+      x *= 0.78
+      y *= 0.95
+      z *= 0.98
+      if (y < 0) {
+        // Below the brow: the face narrows, the back of the skull tucks in.
+        x *= 1 - 0.35 * -y
+        if (z < 0) z *= 1 - 0.45 * -y
+        else z *= 1 - 0.1 * -y
+      }
+      row.push(pt(m, [x, y + 0.2, z]))
+    }
+    grid.push(row)
+  }
+  for (let i = 0; i <= LAT; i++) {
+    for (let k = 0; k < LON; k++) {
+      edge(m, grid[i][k], grid[i][(k + 1) % LON])
+      if (i > 0) {
+        edge(m, grid[i - 1][k], grid[i][k])
+        // Diagonals make the low-poly triangle look.
+        if ((i + k) % 2 === 0) edge(m, grid[i - 1][k], grid[i][(k + 1) % LON])
+      }
+    }
+  }
+  // Eye sockets: a rim, and a smaller ring set back inside, joined like a funnel.
+  for (const side of [-1, 1]) {
+    const rim = ring([side * 0.3, 0.02, 0.82], 0.2, 0.17, 10)
+    const deep = ring([side * 0.28, 0.0, 0.55], 0.1, 0.08, 10)
+    const r1 = polyline(m, rim, true)
+    const r2 = polyline(m, deep, true)
+    r1.forEach((id, i) => edge(m, id, r2[i]))
+    // Cheekbone: an arc from under the eye back toward the ear.
+    polyline(m, [
+      [side * 0.42, -0.18, 0.72],
+      [side * 0.6, -0.2, 0.45],
+      [side * 0.66, -0.12, 0.15]
+    ])
+  }
+  // Nose: an upside-down heart-shaped hole.
+  const nose = polyline(
+    m,
+    [
+      [0, -0.12, 0.92],
+      [-0.08, -0.22, 0.9],
+      [-0.1, -0.33, 0.86],
+      [-0.04, -0.38, 0.88],
+      [0, -0.34, 0.9],
+      [0.04, -0.38, 0.88],
+      [0.1, -0.33, 0.86],
+      [0.08, -0.22, 0.9]
+    ],
+    true
+  )
+  const noseBack = pt(m, [0, -0.28, 0.6])
+  for (const id of nose) edge(m, id, noseBack)
+  // Upper teeth along an arc.
+  const TEETH = 10
+  const upper: V3[] = []
+  for (let i = 0; i <= TEETH; i++) {
+    const a = (-0.5 + i / TEETH) * Math.PI * 0.75
+    upper.push([Math.sin(a) * 0.36, -0.5, 0.55 + Math.cos(a) * 0.3])
+  }
+  polyline(m, upper)
+  polyline(
+    m,
+    upper.map(([x, y, z]) => [x * 0.97, y - 0.1, z * 0.99])
+  )
+  for (const [x, y, z] of upper)
+    polyline(m, [
+      [x, y, z],
+      [x * 0.97, y - 0.1, z * 0.99]
+    ])
+  // Jaw: a U-shaped bone with the lower teeth, rising at the back to meet the skull.
+  const jaw = (dy: number, inset: number): V3[] => {
+    const out: V3[] = [[-0.55 + inset, -0.15, 0.05]]
+    for (let i = 0; i <= 12; i++) {
+      const a = (-0.5 + i / 12) * Math.PI
+      out.push([Math.sin(a) * (0.46 - inset), -0.72 + dy, 0.35 + Math.cos(a) * (0.45 - inset)])
+    }
+    out.push([0.55 - inset, -0.15, 0.05])
+    return out
+  }
+  const j1 = polyline(m, jaw(0, 0))
+  const j2 = polyline(m, jaw(-0.1, 0.03))
+  j1.forEach((id, i) => {
+    if (i % 2 === 0) edge(m, id, j2[i])
+  })
+  const lowerTeeth: V3[] = []
+  for (let i = 0; i <= TEETH; i++) {
+    const a = (-0.5 + i / TEETH) * Math.PI * 0.7
+    lowerTeeth.push([Math.sin(a) * 0.34, -0.62, 0.53 + Math.cos(a) * 0.28])
+  }
+  polyline(m, lowerTeeth)
+  for (const [x, y, z] of lowerTeeth)
+    polyline(m, [
+      [x, y, z],
+      [x, y - 0.08, z]
+    ])
+  return m
+}
+
+// ---- Spaceships ------------------------------------------------------------------
+
+/** A flying saucer: a lens-shaped hull with a dome, landing lights and a soft beam ring. */
+export function saucer(): Mesh {
+  const m = lathe(
+    [
+      [0, 0.55],
+      [0.18, 0.53],
+      [0.3, 0.45],
+      [0.36, 0.3],
+      [0.42, 0.18],
+      [0.85, 0.08],
+      [1.1, 0],
+      [0.85, -0.1],
+      [0.5, -0.2],
+      [0.3, -0.24],
+      [0, -0.25]
+    ],
+    24
+  )
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2
+    const c: V3 = [Math.cos(a) * 0.95, -0.06, Math.sin(a) * 0.95]
+    const light = ring([0, 0, 0], 0.05, 0.05, 6).map(
+      ([x, y]) => [c[0] + x * Math.sin(a), c[1] + y, c[2] - x * Math.cos(a)] as V3
+    )
+    polyline(m, light, true)
+  }
+  merge(
+    m,
+    lathe(
+      [
+        [0.35, -0.4],
+        [0.6, -0.75],
+        [0.9, -1.1]
+      ],
+      16
+    )
+  )
+  return m
+}
+
+/** A sleek delta-wing starfighter, nose forward (+z): a slim body, swept wings, a tail fin. */
+export function delta(): Mesh {
+  const body = lathe(
+    [
+      [0, 1.35],
+      [0.07, 1.1],
+      [0.14, 0.7],
+      [0.19, 0.2],
+      [0.2, -0.4],
+      [0.17, -0.85],
+      [0.12, -0.95]
+    ],
+    8
+  )
+  // The lathe stands up; lay it along z and flatten it a little.
+  body.v = body.v.map(([x, y, z]) => [x, z * 0.6, y] as V3)
+  const m = mesh()
+  merge(m, body)
+  for (const side of [-1, 1]) {
+    // Swept wing: root along the body, tip far out and back.
+    const front: V3 = [side * 0.16, -0.02, 0.55]
+    const back: V3 = [side * 0.17, -0.02, -0.8]
+    const tip: V3 = [side * 1.15, -0.08, -0.85]
+    const tipBack: V3 = [side * 1.12, -0.08, -1.0]
+    polyline(m, [front, tip, tipBack, back], true)
+    // Panel lines across the wing.
+    for (let i = 1; i <= 3; i++) {
+      const f = i / 4
+      polyline(m, [
+        [front[0] + (tip[0] - front[0]) * f, -0.04, front[2] + (tip[2] - front[2]) * f],
+        [back[0] + (tipBack[0] - back[0]) * f, -0.04, back[2] + (tipBack[2] - back[2]) * f]
+      ])
+    }
+    // Engine ring at the back.
+    polyline(
+      m,
+      ring([side * 0.1, 0, -0.95], 0.09, 0.07, 10).map(([x, y]) => [x, y, -0.95] as V3),
+      true
+    )
+  }
+  // Tail fin and cockpit canopy.
+  polyline(
+    m,
+    [
+      [0, 0.1, -0.35],
+      [0, 0.55, -0.95],
+      [0, 0.5, -1.05],
+      [0, 0.1, -0.9]
+    ],
+    true
+  )
+  polyline(
+    m,
+    ring([0, 0, 0], 0.1, 0.32, 12).map(
+      ([x, y]) => [x, 0.12 + Math.abs(x) * -0.4 + 0.04, 0.55 + y] as V3
+    ),
+    true
+  )
+  return m
+}
+
+/** A long cruiser: a six-sided armored hull, pointed nose, engine block and fins. */
+export function cruiser(): Mesh {
+  const m = lathe(
+    [
+      [0, 1.6],
+      [0.12, 1.25],
+      [0.26, 0.7],
+      [0.3, 0.2],
+      [0.3, -0.6],
+      [0.36, -0.75],
+      [0.36, -1.15],
+      [0.28, -1.25],
+      [0.2, -1.4]
+    ],
+    6
+  )
+  // The lathe stands up; lay it along z (nose forward).
+  m.v = m.v.map(([x, y, z]) => [x, z, y] as V3)
+  for (const side of [-1, 1]) {
+    polyline(
+      m,
+      [
+        [side * 0.3, 0, -0.35],
+        [side * 0.85, -0.05, -0.95],
+        [side * 0.85, -0.05, -1.15],
+        [side * 0.36, 0, -1.1]
+      ],
+      true
+    )
+    // Engine nozzles.
+    for (const dy of [-0.13, 0.13]) {
+      polyline(
+        m,
+        ring([side * 0.13, dy, 0], 0.08, 0.08, 10).map(([x, y]) => [x, y, -1.45] as V3),
+        true
+      )
+    }
+  }
+  polyline(
+    m,
+    [
+      [0, 0.3, -0.5],
+      [0, 0.65, -1.0],
+      [0, 0.65, -1.15],
+      [0, 0.36, -1.1]
+    ],
+    true
+  )
+  // Glowing bands around the hull.
+  for (const z of [-0.3, 0.05, 0.4]) {
+    polyline(
+      m,
+      ring([0, 0, 0], 0.36, 0.36, 16).map(([x, y]) => [x, y, z] as V3),
+      true
+    )
+  }
+  return m
+}
+
+export const WIRE_MODELS = [
+  { value: 'skull', label: 'Skull' },
+  { value: 'saucer', label: 'Flying saucer' },
+  { value: 'delta', label: 'Starfighter' },
+  { value: 'cruiser', label: 'Cruiser' }
+] as const
+
+const models = new Map<string, Mesh>()
+function model(name: string): Mesh {
+  let m = models.get(name)
+  if (!m) {
+    m =
+      name === 'saucer'
+        ? saucer()
+        : name === 'delta'
+          ? delta()
+          : name === 'cruiser'
+            ? cruiser()
+            : skull()
+    models.set(name, m)
+  }
+  return m
+}
+
+const n = (l: Layer, k: string): number => Number(l.props[k])
+const s = (l: Layer, k: string): string => String(l.props[k])
+
+/** How a model is turned at time T, for the layer's motion. */
+export function motionAngles(
+  layer: Layer,
+  T: number
+): { yaw: number; pitch: number; roll: number; bob: number } {
+  const motion = s(layer, 'motion')
+  const tilt = ((n(layer, 'tilt') || 0) * Math.PI) / 180
+  const turnDeg = ((n(layer, 'turn') || 0) * Math.PI) / 180
+  switch (motion) {
+    case 'spin':
+      return { yaw: turnDeg + T * 0.5, pitch: tilt, roll: 0, bob: 0 }
+    case 'hover':
+      return {
+        yaw: turnDeg + Math.sin(T * 0.4) * 0.5,
+        pitch: tilt + Math.sin(T * 0.7) * 0.08,
+        roll: Math.sin(T * 0.55) * 0.08,
+        bob: Math.sin(T * 1.1) * 0.06
+      }
+    case 'tumble':
+      return { yaw: turnDeg + T * 0.45, pitch: tilt + T * 0.3, roll: T * 0.2, bob: 0 }
+    default:
+      return { yaw: turnDeg, pitch: tilt, roll: 0, bob: 0 }
+  }
+}
+
+export function viewFor(
+  layer: Layer,
+  w: number,
+  h: number,
+  T: number,
+  env: number,
+  unit = 1
+): View {
+  const base = Math.min(w, h)
+  const a = motionAngles(layer, T)
+  const scale = ((n(layer, 'size') * base) / 2 / unit) * (1 + (n(layer, 'pulse') || 0) * 0.3 * env)
+  return {
+    cx: n(layer, 'x') * w,
+    cy: n(layer, 'y') * h - a.bob * scale,
+    scale,
+    yaw: a.yaw,
+    pitch: a.pitch,
+    roll: a.roll,
+    width: Math.max(0.6, (n(layer, 'thickness') || 0.3) * base * 0.006),
+    glow: n(layer, 'glow'),
+    near: s(layer, 'color'),
+    far: s(layer, 'color2'),
+    rainbow: s(layer, 'colors') === 'rainbow',
+    hue: (T * 30) % 360,
+    fade: Number.isFinite(n(layer, 'fade')) ? n(layer, 'fade') : 0.5
+  }
+}
+
+export function drawWire(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  t: number,
+  env: number
+): void {
+  const T = t * (n(layer, 'speed') || 1)
+  ctx.globalAlpha = n(layer, 'opacity')
+  ctx.globalCompositeOperation = (s(layer, 'blend') || 'screen') as GlobalCompositeOperation
+  drawMesh(ctx, model(s(layer, 'model')), viewFor(layer, w, h, T, env, 1.2))
+}
+
+export function wireBox(
+  layer: Layer,
+  w: number,
+  h: number
+): { x: number; y: number; w: number; h: number } {
+  const r = (n(layer, 'size') * Math.min(w, h)) / 2
+  return { x: n(layer, 'x') * w - r, y: n(layer, 'y') * h - r, w: r * 2, h: r * 2 }
+}

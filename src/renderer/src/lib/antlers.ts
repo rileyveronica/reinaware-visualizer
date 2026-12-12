@@ -1,6 +1,7 @@
 // Antlers drawn with math: a curved main beam with tines (points) branching off it,
 // mirrored left and right. Thick at the base and tapering to the tips. They can grow in.
 import type { Layer } from './project.svelte'
+import { drawMesh, merge, mesh, polyline, tube, viewFor, type V3 } from './wire3d'
 
 export const ANTLER_TYPES = [
   { value: 'deer', label: 'Deer' },
@@ -204,6 +205,11 @@ export function drawAntlers(
   // Grow in over about 4 s, hold, then grow again.
   const grown = motion === 'grow' ? Math.min(1, ((T * 0.22) % 1.5) / 1) : 1
 
+  if (s(layer, 'style') === 'wire') {
+    drawWireAntlers(ctx, layer, w, h, T, env, shape, grown)
+    return
+  }
+
   ctx.globalAlpha = n(layer, 'opacity')
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
   ctx.translate(n(layer, 'x') * w, n(layer, 'y') * h)
@@ -307,6 +313,60 @@ export function drawAntlers(
     ctx.restore()
   }
   ctx.shadowBlur = 0
+}
+
+/**
+ * 3D wireframe antlers: every branch becomes a tube, curving a little toward you, and the
+ * pair turns in space.
+ */
+function drawWireAntlers(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  w: number,
+  h: number,
+  T: number,
+  env: number,
+  shape: ReturnType<typeof build>,
+  grown: number
+): void {
+  const thick = (n(layer, 'thickness') || 0.5) * 2
+  const m = mesh()
+  const to3d = (side: number, [x, y]: Pt): V3 => {
+    const d = Math.min(1, Math.hypot(x, y) / 1.3)
+    return [side * (0.14 + x), -(0.55 + y), 0.35 * Math.sin((d * Math.PI) / 2)]
+  }
+  for (const side of [1, -1]) {
+    for (const b of shape.branches) {
+      const g = Math.min(1, Math.max(0, (grown - b.start) / (b.end - b.start)))
+      if (g <= 0) continue
+      const last = Math.max(1, Math.round((b.pts.length - 1) * g))
+      const path = b.pts.slice(0, last + 1).map((p) => to3d(side, p))
+      const full = b.pts.length - 1
+      merge(
+        m,
+        tube(path, (f) => ((b.w0 + (b.w1 - b.w0) * ((f * last) / full)) * thick) / 2, 6, 2)
+      )
+    }
+    for (const p of shape.palms) {
+      const g = Math.min(1, Math.max(0, (grown - p.start) / (p.end - p.start)))
+      if (g <= 0) continue
+      const [ox, oy] = p.pts[0]
+      const pts = p.pts.map(([x, y]) => to3d(side, [ox + (x - ox) * g, oy + (y - oy) * g]))
+      polyline(m, pts, true)
+      // Lines across the palm, from its root out to every point.
+      for (let i = 3; i < pts.length - 1; i += 3) polyline(m, [pts[1], pts[i]])
+    }
+  }
+  const motion = s(layer, 'motion')
+  const view = viewFor(layer, w, h, T, env, 1)
+  // A three-quarter view shows the depth; sway and grow turn gently, spin goes all the way round.
+  view.yaw = motion === 'spin' ? T * 0.5 : motion === 'static' ? 0.45 : 0.45 * Math.sin(T * 0.5)
+  view.pitch = 0.12
+  view.roll = 0
+  view.cy = n(layer, 'y') * h
+  ctx.globalAlpha = n(layer, 'opacity')
+  ctx.globalCompositeOperation = (s(layer, 'blend') || 'screen') as GlobalCompositeOperation
+  drawMesh(ctx, m, view)
 }
 
 export function antlerBox(
