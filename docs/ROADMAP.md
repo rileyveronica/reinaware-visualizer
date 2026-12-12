@@ -42,9 +42,14 @@ video come from you.
 
 ## Later
 
-- **Video editing** (planned for about two weeks from now, late December 2026):
+- **Video editing** (planned for about two weeks from now, late December 2026; once the
+  app is solid and usable). For example, to make social media videos of building a project:
   - Cut, trim and splice your own clips (for example a 30-second video of yourself)
     on the timeline
+  - Import a video, split it, and delete sections
+  - Fades at each cut: the section before fades out, the next one fades in
+  - Fade in at the start of the video, fade out at the end
+  - Transition effects later, such as a TV turning on and turning off, and more like it
   - Video glitch effects that drop, repeat and stutter frames
   - Add an audio file that plays along with the video
 - Layer groups and folders
