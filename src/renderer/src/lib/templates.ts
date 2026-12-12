@@ -18,6 +18,7 @@ export interface Template {
     | 'Alien shapes'
     | 'Landscapes'
     | 'Crop circles'
+    | 'Circuits'
     | 'Tunnels'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -899,6 +900,95 @@ export const TEMPLATES: Template[] = [
         color: '#3ddc97',
         color2: '#ff2fa6'
       })
+  },
+  {
+    id: 'circuit-frame',
+    group: 'Circuits',
+    name: 'Neon circuit frame',
+    description: 'Cyberpunk corner brackets and data bars around the edges, with data flowing',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Neon circuit frame', { circuit: 'frame' })
+  },
+  {
+    id: 'circuit-engage',
+    group: 'Circuits',
+    name: 'Ink circuit frame',
+    description: 'Gray ink circuits with a gold accent, like a tech blueprint',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Ink circuit frame', {
+        circuit: 'frame',
+        style: 'ink',
+        color: '#a9a6b8',
+        color2: '#ffd23f',
+        blend: 'source-over',
+        seed: 7
+      })
+  },
+  {
+    id: 'circuit-corners',
+    group: 'Circuits',
+    name: 'Corner brackets',
+    description: 'Just the four chamfered corners, in mint',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Corner brackets', {
+        circuit: 'corners',
+        color: '#3ddc97',
+        color2: '#3ff0ff',
+        seed: 3
+      })
+  },
+  {
+    id: 'circuit-dial',
+    group: 'Circuits',
+    name: 'HUD dial',
+    description: 'Segmented rings turning around a gold core',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'HUD dial', {
+        circuit: 'dial',
+        color: '#3ff0ff',
+        color2: '#ffd23f',
+        seed: 4
+      })
+  },
+  {
+    id: 'circuit-dial-pink',
+    group: 'Circuits',
+    name: 'Pink core dial',
+    description: 'Violet rings around a pink core',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Pink core dial', {
+        circuit: 'dial',
+        color: '#9b5cff',
+        color2: '#ff2fa6',
+        seed: 12,
+        size: 0.75
+      })
+  },
+  {
+    id: 'circuit-traces',
+    group: 'Circuits',
+    name: 'Circuit traces',
+    description: 'Circuit lines branching from hubs, with light running along them',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Circuit traces', {
+        circuit: 'traces',
+        color: '#3ddc97',
+        color2: '#ff2fa6',
+        seed: 5
+      })
+  },
+  {
+    id: 'circuit-bar',
+    group: 'Circuits',
+    name: 'Data bar',
+    description: 'Stacked lines with jogs and blinking blocks',
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () => makeLayer('circuit', 'Data bar', { circuit: 'bar', y: 0.2, size: 0.7, seed: 9 })
   },
   {
     id: 'tunnel-square',

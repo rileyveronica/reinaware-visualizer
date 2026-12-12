@@ -16,6 +16,7 @@
     'Alien shapes',
     'Landscapes',
     'Crop circles',
+    'Circuits',
     'Tunnels',
     'Sacred geometry',
     'Math shapes',
