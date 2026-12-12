@@ -23,6 +23,7 @@ import {
 } from './media'
 import { exportSheets, importSheets } from './masks'
 import { clearMulti } from './selection.svelte'
+import { redo, resetHistory, undo } from './history.svelte'
 
 const VERSION = 1
 
@@ -191,6 +192,7 @@ export async function newProject(): Promise<void> {
   doc.path = ''
   doc.busy = false
   markSaved()
+  resetHistory()
   void window.api.clearRecovery()
 }
 
@@ -211,12 +213,21 @@ export async function openPath(path: string): Promise<void> {
   }
   await load(data, path)
   markSaved()
+  resetHistory()
   void window.api.clearRecovery()
 }
 
 /** Find a moved media file: next to the project first, then ask the user. */
 async function findFile(asset: SavedAsset, projectPath: string): Promise<string | null> {
   if (await window.api.mediaExists(asset.path)) return asset.path
+  // A built-in background, saved with the path inside an older or moved copy of the app.
+  if (/[\\/]resources[\\/]backgrounds[\\/]/.test(asset.path)) {
+    const name = asset.path.split(/[\\/]/).pop()
+    const builtIn = (await window.api.listBackgrounds()).find(
+      (b) => b.path.split(/[\\/]/).pop() === name
+    )
+    if (builtIn) return builtIn.path
+  }
   if (projectPath) {
     const near = await window.api.findNear(projectPath, asset.path)
     if (near) return near
@@ -319,6 +330,7 @@ export async function restoreRecovery(): Promise<void> {
   // Restored work hasn't been saved to its project file yet.
   savedFingerprint = ''
   noteChange()
+  resetHistory()
 }
 
 export function discardRecovery(): void {
@@ -328,6 +340,7 @@ export function discardRecovery(): void {
 /** The starting state counts as saved, so a fresh window isn't "unsaved". */
 export function startTracking(): void {
   markSaved()
+  resetHistory()
 }
 
 /** Menu and window actions from the main process. */
@@ -336,7 +349,15 @@ export async function handleMenu(action: string): Promise<void> {
   else if (action === 'open') await openProject()
   else if (action === 'save') await save()
   else if (action === 'save-as') await saveAs()
-  else if (action === 'close') {
+  else if (action === 'undo' || action === 'redo') {
+    // In a text box, undo the typing like any other app; elsewhere, the project.
+    const el = document.activeElement as HTMLElement | null
+    const typing =
+      !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+    if (typing) document.execCommand(action)
+    else if (action === 'undo') undo()
+    else redo()
+  } else if (action === 'close') {
     if (await okToLeave()) {
       void window.api.clearRecovery()
       window.api.closeNow()

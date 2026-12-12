@@ -487,3 +487,40 @@ export function tapTempo(): void {
     project.bpm = Math.round(60000 / avg)
   }
 }
+
+// ---- Built-in backgrounds ---------------------------------------------------------
+// Looping mist videos that ship with the app, drawn with math in ffmpeg
+// (scripts/make-backgrounds.py). Using one adds it to Assets like an imported file.
+
+export interface Background {
+  title: string
+  path: string
+  thumb: string
+}
+
+/** Add a built-in background as the bottom layer, filling the frame. */
+export async function addBackground(bg: Background): Promise<void> {
+  let asset = project.assets.find((a) => sourcePaths.get(a.id) === bg.path && !a.missing)
+  if (!asset) {
+    try {
+      asset = await loadAssetFromPath(newId('asset'), 'video', bg.path)
+    } catch (err) {
+      toast(`${bg.title}: ${(err as Error).message}`)
+      return
+    }
+    asset.name = bg.title
+    project.assets.push(asset)
+  }
+  if (!canUseVideo(asset)) return
+  const layer = makeLayer('blank', bg.title)
+  if (!addLayer(layer)) return
+  const live = project.layers.find((l) => l.id === layer.id)!
+  useAssetInLayer(live, asset)
+  // A background always fills the frame and sits under everything else.
+  live.props.fit = 'cover'
+  live.props.blend = 'source-over'
+  live.name = bg.title
+  project.layers.splice(project.layers.indexOf(live), 1)
+  project.layers.push(live)
+  toast(`${bg.title} added as the bottom layer`)
+}

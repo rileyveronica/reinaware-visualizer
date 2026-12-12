@@ -15,6 +15,8 @@ video come from you.
 - Eraser with soft or hard edges; move, resize and rotate on the canvas
 - Song waveform, BPM and tap tempo; everything can pulse on the beat
 - Save and open projects (`.reinaware`), with auto-recovery after a crash
+- Undo and redo (⌘Z, ⇧⌘Z) for layers, settings and eraser strokes
+- Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
 
 ## In progress
 
@@ -33,7 +35,6 @@ video come from you.
     on the timeline
   - Video glitch effects that drop, repeat and stutter frames
   - Add an audio file that plays along with the video
-- Undo and redo
 - Layer groups and folders
 - Click on part of an image to animate it (selection by color and edges, not AI)
 - Brush tool

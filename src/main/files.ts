@@ -102,7 +102,32 @@ async function writeSafely(path: string, text: string): Promise<void> {
 
 const projectFilter = { name: 'ReinaWare project', extensions: [PROJECT_EXT] }
 
+/** The mist backgrounds that ship with the app (see scripts/make-backgrounds.py). */
+function backgroundsDir(): string {
+  // Packaged apps keep resources unpacked next to app.asar, so ffmpeg can read them too.
+  return join(app.getAppPath(), 'resources', 'backgrounds').replace('app.asar', 'app.asar.unpacked')
+}
+
+async function listBackgrounds(): Promise<{ title: string; path: string; thumb: string }[]> {
+  const dir = backgroundsDir()
+  try {
+    const items = JSON.parse(await fs.readFile(join(dir, 'backgrounds.json'), 'utf8')) as {
+      file: string
+      thumb: string
+      title: string
+    }[]
+    return items.map((i) => ({
+      title: i.title,
+      path: join(dir, i.file),
+      thumb: join(dir, i.thumb)
+    }))
+  } catch {
+    return []
+  }
+}
+
 function handleIpc(): void {
+  ipcMain.handle('backgrounds:list', () => listBackgrounds())
   ipcMain.handle('project:save-dialog', async (e, suggested: string) => {
     const win = BrowserWindow.fromWebContents(e.sender)!
     const r = await dialog.showSaveDialog(win, {
@@ -244,7 +269,20 @@ function buildMenu(): void {
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
     },
-    { role: 'editMenu' },
+    {
+      // Undo and redo go to the page: it undoes typing in a text box, or project changes.
+      label: 'Edit',
+      submenu: [
+        { label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: send('undo') },
+        { label: 'Redo', accelerator: 'Shift+CmdOrCtrl+Z', click: send('redo') },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'delete' },
+        { role: 'selectAll' }
+      ]
+    },
     { role: 'viewMenu' },
     { role: 'windowMenu' }
   ]

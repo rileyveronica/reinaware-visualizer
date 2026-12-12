@@ -6,6 +6,12 @@ import { guardClose, registerMediaScheme, setUpFiles } from './files'
 
 registerMediaScheme()
 
+// Development and test runs keep their own settings and recovery copy, so trying things
+// out can never overwrite unsaved work from the installed app.
+if (is.dev || process.env.VITE_TEST_HOOKS === '1') {
+  app.setPath('userData', `${app.getPath('userData')}-dev`)
+}
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({

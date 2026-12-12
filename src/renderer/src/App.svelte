@@ -19,6 +19,7 @@
     restoreRecovery,
     startTracking
   } from './lib/projectfile.svelte'
+  import { historyKey, noteHistory } from './lib/history.svelte'
 
   void preloadFonts()
 
@@ -35,6 +36,12 @@
   $effect(() => {
     fingerprint()
     untrack(noteChange)
+  })
+
+  // Each settled change becomes one undo step.
+  $effect(() => {
+    historyKey()
+    untrack(noteHistory)
   })
 
   $effect(() => {
