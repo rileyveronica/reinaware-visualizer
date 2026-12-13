@@ -13,6 +13,7 @@ video come from you.
   Merkaba, Torus, Sri Yantra, Tree of Life, Golden spiral
 - Filters for images and videos: Neon, B&W, Duotone, Glitch, VHS, Rainbow
 - Eraser with soft or hard edges; move, resize and rotate on the canvas
+- Zoom and pan the canvas (up to 1600%) for close-up erasing, with any tool
 - Song waveform, BPM and tap tempo; everything can pulse on the beat
 - Save and open projects (`.reinaware`), with auto-recovery after a crash
 - Undo and redo (⌘Z, ⇧⌘Z) for layers, settings and eraser strokes
