@@ -26,7 +26,7 @@
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
   import { clearMulti, multi } from '../lib/selection.svelte'
 
-  let area: HTMLElement
+  let view: HTMLElement
   let canvas: HTMLCanvasElement
   let overlay: HTMLCanvasElement
   let frameW = $state(0)
@@ -50,18 +50,102 @@
   }
 
   function fit(): void {
-    if (!area) return
-    const availW = area.clientWidth - 40
-    const availH = area.clientHeight - 130
+    if (!view) return
+    const availW = view.clientWidth - 40
+    const availH = view.clientHeight - 24
     const scale = Math.min(availW / size.width, availH / size.height)
     frameW = Math.max(100, Math.floor(size.width * scale))
     frameH = Math.max(100, Math.floor(size.height * scale))
+    clampPan()
   }
 
   $effect(() => {
     void project.format
+    zoom = 1
+    panX = panY = 0
     fit()
   })
+
+  // ---- Zoom and pan (view only: never changes the picture or the export) ----
+  // zoom 1 = the whole canvas fits the window. The frame is scaled with a CSS transform, so
+  // toCanvas() and screenScale() (which read its on-screen rectangle) stay right at any zoom.
+  const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16]
+  const MIN_ZOOM = ZOOM_STEPS[0]
+  const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1]
+  let zoom = $state(1)
+  let panX = $state(0)
+  let panY = $state(0)
+
+  /** Keep some of the canvas in view: its edge can come to the middle, no further. */
+  function clampPan(): void {
+    if (zoom <= 1) {
+      panX = panY = 0
+      return
+    }
+    const limX = (frameW * zoom) / 2
+    const limY = (frameH * zoom) / 2
+    panX = Math.min(limX, Math.max(-limX, panX))
+    panY = Math.min(limY, Math.max(-limY, panY))
+  }
+
+  /** Zoom to `next`, keeping the point under the screen position (clientX, clientY) still. */
+  function zoomTo(next: number, clientX?: number, clientY?: number): void {
+    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next))
+    const r = view.getBoundingClientRect()
+    // The point, measured from the middle of the view (where the frame's center sits unpanned).
+    const sx = clientX === undefined ? 0 : clientX - (r.left + r.width / 2)
+    const sy = clientY === undefined ? 0 : clientY - (r.top + r.height / 2)
+    const k = z / zoom
+    panX = sx - (sx - panX) * k
+    panY = sy - (sy - panY) * k
+    zoom = z
+    clampPan()
+  }
+
+  function zoomStep(dir: 1 | -1, clientX?: number, clientY?: number): void {
+    const next =
+      dir > 0
+        ? (ZOOM_STEPS.find((s) => s > zoom + 1e-3) ?? MAX_ZOOM)
+        : ([...ZOOM_STEPS].reverse().find((s) => s < zoom - 1e-3) ?? MIN_ZOOM)
+    zoomTo(next, clientX, clientY)
+  }
+
+  function zoomFit(): void {
+    zoom = 1
+    panX = panY = 0
+  }
+
+  /** Pinch or ⌘/Ctrl + scroll zooms at the pointer; plain scroll moves around when zoomed in. */
+  function onWheel(e: WheelEvent): void {
+    e.preventDefault()
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1
+    const dx = e.deltaX * unit
+    const dy = e.deltaY * unit
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      // Trackpad pinches send small steps; a mouse wheel notch sends ~100. Cap it so both feel even.
+      const d = Math.max(-60, Math.min(60, dy))
+      zoomTo(zoom * Math.exp(-d * 0.01), e.clientX, e.clientY)
+    } else if (zoom > 1) {
+      panX -= dx
+      panY -= dy
+      clampPan()
+    }
+  }
+
+  function onZoomKey(e: KeyboardEvent): void {
+    const el = e.target as HTMLElement
+    const typing =
+      el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' ||
+      el.isContentEditable
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === '=' || e.key === '+') zoomStep(1)
+    else if (e.key === '-' || e.key === '_') zoomStep(-1)
+    else if (e.key === '0') zoomFit()
+    else return
+    e.preventDefault()
+  }
 
   // ---- Overlay: selection box and brush cursor (never exported) ----
   let pointer: { x: number; y: number } | null = null
@@ -74,19 +158,21 @@
     const ctx = overlay.getContext('2d')!
     ctx.clearRect(0, 0, overlay.width, overlay.height)
     const painting = project.tool === 'brush' || project.tool === 'eraser'
+    // Overlay lines are sized in screen pixels, so they stay thin when zoomed in.
+    const k = screenScale()
     if (painting && pointer) {
       ctx.save()
       ctx.strokeStyle = '#fff'
-      ctx.lineWidth = 2
+      ctx.lineWidth = k
       ctx.shadowColor = '#000'
-      ctx.shadowBlur = 4
+      ctx.shadowBlur = 2 * k
       ctx.beginPath()
       ctx.arc(pointer.x, pointer.y, brushPx(), 0, Math.PI * 2)
       ctx.stroke()
       // Inner dashed ring: where the soft edge starts fading.
       if (project.brushSoftness >= 0.02) {
-        ctx.setLineDash([6, 6])
-        ctx.lineWidth = 1.5
+        ctx.setLineDash([3 * k, 3 * k])
+        ctx.lineWidth = 0.75 * k
         ctx.beginPath()
         ctx.arc(pointer.x, pointer.y, brushPx() * (1 - project.brushSoftness), 0, Math.PI * 2)
         ctx.stroke()
@@ -98,8 +184,8 @@
     // The rest of a picked group: pink outlines, to show they move along.
     ctx.save()
     ctx.strokeStyle = 'rgba(255,47,166,0.9)'
-    ctx.lineWidth = 2
-    ctx.setLineDash([10, 8])
+    ctx.lineWidth = k
+    ctx.setLineDash([5 * k, 4 * k])
     for (const other of project.layers) {
       if (other.id === layer.id || !multi.ids.includes(other.id)) continue
       const b = layerBox(other, size.width, size.height)
@@ -110,14 +196,14 @@
     if (!box) return
     ctx.save()
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'
-    ctx.lineWidth = 2
-    ctx.setLineDash([10, 8])
+    ctx.lineWidth = k
+    ctx.setLineDash([5 * k, 4 * k])
     ctx.strokeRect(box.x, box.y, box.w, box.h)
     ctx.setLineDash([])
     ctx.fillStyle = '#fff'
-    const hs = 5 * screenScale()
+    const hs = 5 * k
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'
-    ctx.lineWidth = screenScale()
+    ctx.lineWidth = k
     if (isLine(layer)) {
       // Round handles on both ends: drag one to pivot around the other.
       for (const q of lineEnds(layer)) {
@@ -197,6 +283,8 @@
   let slowDismissed = false
   let fps = $state(60)
   const quality = $derived(light ? 0.5 : 1)
+  // Past 2 screen pixels per canvas pixel, show crisp pixels so erased edges are easy to judge.
+  const pixelated = $derived((frameW * zoom) / (size.width * quality) >= 2)
 
   function setLight(on: boolean): void {
     light = on
@@ -248,10 +336,13 @@
     }
     raf = requestAnimationFrame(loop)
     const ro = new ResizeObserver(fit)
-    ro.observe(area)
+    ro.observe(view)
+    // Not passive, so a pinch zooms the canvas instead of the page.
+    view.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      view.removeEventListener('wheel', onWheel)
     }
   })
 
@@ -402,6 +493,8 @@
     | { mode: 'paint'; layer: Layer }
     | { mode: 'shape'; layer: Layer; sx: number; sy: number }
     | { mode: 'line'; layer: Layer; sx: number; sy: number }
+    /** Moving the view around (middle mouse button, or the Zoom tool). In screen pixels. */
+    | { mode: 'pan'; cx: number; cy: number; px: number; py: number; moved: boolean }
   let drag: Drag | null = null
   let lastPoint = { x: 0, y: 0 }
 
@@ -455,7 +548,14 @@
     const p = toCanvas(e)
     const tool = project.tool
 
-    if (tool === 'move' && endAt(p)) {
+    if (e.button === 1 || tool === 'zoom') {
+      // Middle button with any tool, or the Zoom tool: drag moves the view; a click zooms.
+      e.preventDefault()
+      drag = { mode: 'pan', cx: e.clientX, cy: e.clientY, px: panX, py: panY, moved: false }
+      hoverCursor = 'grabbing'
+    } else if (e.button !== 0) {
+      return
+    } else if (tool === 'move' && endAt(p)) {
       // Grab a line end: the other end stays put as the anchor.
       const { layer, end } = endAt(p)!
       drag = { mode: 'end', layer, end, fixed: lineEnds(layer)[end === 0 ? 1 : 0] }
@@ -582,7 +682,8 @@
     const p = toCanvas(e)
     pointer = p
     if (!drag) {
-      if (project.tool !== 'move') hoverCursor = ''
+      if (project.tool === 'zoom') hoverCursor = e.altKey ? 'zoom-out' : ''
+      else if (project.tool !== 'move') hoverCursor = ''
       else if (endAt(p)) hoverCursor = 'grab'
       else if (rotateAt(p)) hoverCursor = ROTATE_CURSOR
       else {
@@ -591,7 +692,16 @@
       }
       return
     }
-    if (drag.mode === 'end') {
+    if (drag.mode === 'pan') {
+      const dx = e.clientX - drag.cx
+      const dy = e.clientY - drag.cy
+      if (Math.hypot(dx, dy) > 3) drag.moved = true
+      if (drag.moved) {
+        panX = drag.px + dx
+        panY = drag.py + dy
+        clampPan()
+      }
+    } else if (drag.mode === 'end') {
       let q = snapToLineEnds(p, drag.layer)
       if (q === p && e.shiftKey) {
         // Snap the angle to 45° steps around the anchor.
@@ -653,7 +763,14 @@
     }
   }
 
-  function onPointerUp(): void {
+  function onPointerUp(e: PointerEvent): void {
+    if (drag?.mode === 'pan') {
+      // A click (no drag) with the Zoom tool zooms in there; Option/Alt-click zooms out.
+      if (!drag.moved && project.tool === 'zoom' && e.button === 0) {
+        zoomStep(e.altKey ? -1 : 1, e.clientX, e.clientY)
+      }
+      hoverCursor = ''
+    }
     if (drag?.mode === 'line' && Number(drag.layer.props.w) * size.width < 10) {
       // A click without dragging places a default-length horizontal line.
       drag.layer.props.w = 0.25
@@ -712,7 +829,9 @@
   const toolName = $derived(TOOL_INFO[project.tool].label.split(':')[0])
 </script>
 
-<section class="stage" bind:this={area}>
+<svelte:window onkeydown={onZoomKey} />
+
+<section class="stage">
   <div class="options">
     <span class="tool-name">{toolName}</span>
     {#if project.tool === 'brush' || project.tool === 'eraser'}
@@ -797,6 +916,11 @@
       </span>
     {:else if project.tool === 'text'}
       <span class="note">Click on the canvas where you want the words, then type them</span>
+    {:else if project.tool === 'zoom'}
+      <span class="note">
+        Click to zoom in · Option/Alt-click to zoom out · drag to move around · 0 fits the canvas.
+        With any tool: pinch or ⌘ + scroll to zoom, scroll to move around
+      </span>
     {:else if project.tool === 'shape'}
       <div class="shapes">
         {#each SHAPES as s (s)}
@@ -855,39 +979,62 @@
     {/if}
   </div>
 
-  <div
-    class="frame"
-    class:drop={dropHover}
-    style="width:{frameW}px;height:{frameH}px"
-    role="region"
-    aria-label="Canvas"
-    ondragover={(e) => {
-      if (!accepts(e)) return
-      e.preventDefault()
-      e.stopPropagation()
-      dropHover = true
-    }}
-    ondragleave={() => (dropHover = false)}
-    ondrop={onDrop}
-  >
-    <canvas bind:this={canvas} width={size.width * quality} height={size.height * quality}></canvas>
-    <canvas
-      bind:this={overlay}
-      class="overlay tool-{project.tool}"
-      style:cursor={hoverCursor || null}
-      width={size.width}
-      height={size.height}
-      onpointerdown={onPointerDown}
-      onpointermove={onPointerMove}
-      onpointerup={onPointerUp}
-      onpointerleave={() => (pointer = null)}
-    ></canvas>
-    {#if empty && !preview.layer}
-      <div class="hint">
-        <strong>Drop images, videos or a song here</strong>
-        <span>or use Add layer → Blank layer, then pick an asset. Space plays.</span>
-      </div>
-    {/if}
+  <div class="view" bind:this={view}>
+    <div
+      class="frame"
+      class:drop={dropHover}
+      class:pixelated
+      style="width:{frameW}px;height:{frameH}px;transform:translate({panX}px, {panY}px) scale({zoom})"
+      role="region"
+      aria-label="Canvas"
+      ondragover={(e) => {
+        if (!accepts(e)) return
+        e.preventDefault()
+        e.stopPropagation()
+        dropHover = true
+      }}
+      ondragleave={() => (dropHover = false)}
+      ondrop={onDrop}
+    >
+      <canvas bind:this={canvas} width={size.width * quality} height={size.height * quality}
+      ></canvas>
+      <canvas
+        bind:this={overlay}
+        class="overlay tool-{project.tool}"
+        style:cursor={hoverCursor || null}
+        width={size.width}
+        height={size.height}
+        onpointerdown={onPointerDown}
+        onpointermove={onPointerMove}
+        onpointerup={onPointerUp}
+        onpointerleave={() => (pointer = null)}
+        onauxclick={(e) => e.preventDefault()}
+      ></canvas>
+      {#if empty && !preview.layer}
+        <div class="hint">
+          <strong>Drop images, videos or a song here</strong>
+          <span>or use Add layer → Blank layer, then pick an asset. Space plays.</span>
+        </div>
+      {/if}
+    </div>
+
+    <div
+      class="zoomctl"
+      title="Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit"
+    >
+      <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => zoomStep(-1)}>
+        −
+      </button>
+      <button class="pct" aria-label="Fit canvas to window" onclick={zoomFit}>
+        {Math.round(zoom * 100)}%
+      </button>
+      <button aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => zoomStep(1)}>
+        +
+      </button>
+      {#if zoom !== 1 || panX || panY}
+        <button class="fit" onclick={zoomFit}>Fit</button>
+      {/if}
+    </div>
   </div>
 
   {#if slow}
@@ -996,6 +1143,7 @@
     overflow: hidden;
     position: relative;
     padding-top: 44px;
+    padding-bottom: 12px;
     background:
       radial-gradient(circle at 50% 40%, rgba(155, 92, 255, 0.08), transparent 60%), var(--bg);
   }
@@ -1136,8 +1284,21 @@
     color: var(--cyan);
   }
 
+  /* The window onto the canvas: fills the space, and clips the canvas when zoomed in. */
+  .view {
+    flex: 1 1 0;
+    min-height: 0;
+    align-self: stretch;
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+
   .frame {
     position: relative;
+    flex-shrink: 0;
+    transform-origin: center;
     border-radius: 4px;
     overflow: hidden;
     box-shadow:
@@ -1159,8 +1320,72 @@
     height: 100%;
   }
 
+  /* Zoomed in close: show the picture's real pixels, crisp, not smoothed. */
+  .frame.pixelated canvas:not(.overlay) {
+    image-rendering: pixelated;
+  }
+
   .overlay.tool-move {
     cursor: move;
+  }
+
+  .overlay.tool-zoom {
+    cursor: zoom-in;
+  }
+
+  .zoomctl {
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(10, 8, 20, 0.75);
+    color: var(--muted);
+    font-size: 12px;
+    opacity: 0.8;
+    transition: opacity 0.15s;
+  }
+
+  .zoomctl:hover {
+    opacity: 1;
+  }
+
+  .zoomctl button {
+    border: 0;
+    background: none;
+    color: inherit;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .zoomctl button:hover:not(:disabled) {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+
+  .zoomctl button:disabled {
+    opacity: 0.35;
+  }
+
+  .zoomctl .pct {
+    min-width: 46px;
+    font:
+      600 12px ui-monospace,
+      Menlo,
+      monospace;
+    color: var(--cyan);
+  }
+
+  .zoomctl .fit {
+    font-size: 12px;
+    color: var(--pink);
   }
 
   .overlay.tool-brush,

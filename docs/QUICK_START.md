@@ -29,6 +29,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - **V** Move: drag, resize with corners, rotate with the pink handle
 - **E** Eraser: rub out parts of a layer to see what's below
 - **N** Line · **U** Shape · **T** Text
+- **Z** Zoom: click to zoom in, Option-click to zoom out, drag to move around
 - Hold Shift for straight lines and even shapes
 - Shapes: **Perspective** makes any shape wide at the bottom or top, like it goes into the distance; try the **Ladder**
 
@@ -41,6 +42,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 ## Shortcuts
 
 - Space play/pause · ⌘Z undo · ⇧⌘Z redo
+- Zoom with any tool (great for erasing right up to an edge): pinch, or ⌘ + scroll, at the
+  spot you want; scroll or middle-drag to move around; **=** and **-** zoom, **0** fits
 - ⌘C copy · ⌘X cut · ⌘V paste · ⌘D duplicate · Delete removes a layer
 - ⌘S save · ⌘O open
 

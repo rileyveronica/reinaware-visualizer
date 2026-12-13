@@ -48,9 +48,9 @@ export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string;
       path: 'M19 5l-1-1a2 2 0 0 0-3 0l-3 3 5 5 3-3a2 2 0 0 0 0-3zM12 7l-8 8v4h4l8-8'
     },
     zoom: {
-      label: 'Zoom',
+      label: 'Zoom: click to zoom in, Option-click to zoom out, drag to move around',
       key: 'Z',
-      ready: false,
+      ready: true,
       path: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6'
     }
   }
