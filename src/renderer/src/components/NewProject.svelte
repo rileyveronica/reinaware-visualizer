@@ -1,12 +1,23 @@
 <script lang="ts">
   // "New project": pick what the project is for. Shown at launch and from File > New.
   import { PROJECT_TYPES, type ProjectType } from '../lib/project.svelte'
-  import { createProject, openProject, picker } from '../lib/projectfile.svelte'
+  import {
+    createProject,
+    createReelFromVideo,
+    openProject,
+    picker
+  } from '../lib/projectfile.svelte'
 
   const types = Object.keys(PROJECT_TYPES) as ProjectType[]
+  let videoInput: HTMLInputElement
+
+  // Reels come two ways: built here from scratch, or from a finished video.
+  const title = (type: ProjectType): string =>
+    type === 'reel' ? `${PROJECT_TYPES[type].label} from scratch` : PROJECT_TYPES[type].label
 
   function lengths(type: ProjectType): string {
     const l = PROJECT_TYPES[type].lengths
+    if (type === 'square') return `Picture, or ${l[0]}–${l[l.length - 1]} s video`
     return l.length ? `${l[0]}–${l[l.length - 1]} s` : 'Whole song'
   }
 </script>
@@ -34,15 +45,45 @@
           {@const info = PROJECT_TYPES[type]}
           <button class="type" onclick={() => void createProject(type)}>
             <span class="slot">
-              <span class="frame" class:tall={info.format === '9:16'}>
+              <span
+                class="frame"
+                class:tall={info.format === '9:16'}
+                class:square={info.format === '1:1'}
+              >
                 <span class="ratio">{info.format}</span>
               </span>
             </span>
-            <strong>{info.label}</strong>
+            <strong>{title(type)}</strong>
             <span class="desc">{info.description}</span>
             <span class="len">{lengths(type)}</span>
           </button>
+          {#if type === 'reel'}
+            <button class="type" onclick={() => videoInput.click()}>
+              <span class="slot">
+                <span class="frame tall from-video">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                </span>
+              </span>
+              <strong>Reel from a video</strong>
+              <span class="desc">
+                Pick a finished music video: choose 30 to 60 seconds of it, turned tall, with its
+                sound. Add text and effects on top.
+              </span>
+              <span class="len">{lengths('reel')}</span>
+            </button>
+          {/if}
         {/each}
+        <input
+          bind:this={videoInput}
+          type="file"
+          accept="video/*"
+          hidden
+          onchange={(e) => {
+            const file = e.currentTarget.files?.[0]
+            e.currentTarget.value = ''
+            if (file) void createReelFromVideo(file)
+          }}
+        />
       </div>
 
       <div class="foot">
@@ -73,7 +114,7 @@
   }
 
   .dialog {
-    width: min(760px, calc(100vw - 48px));
+    width: min(1180px, calc(100vw - 48px));
     padding: 24px 26px 20px;
     border-radius: 14px;
     background: var(--panel);
@@ -96,7 +137,7 @@
 
   .types {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 14px;
   }
 
@@ -145,6 +186,18 @@
   .frame.tall {
     width: 45px;
     height: 80px;
+  }
+
+  .frame.square {
+    width: 66px;
+    height: 66px;
+  }
+
+  .from-video svg {
+    width: 22px;
+    height: 22px;
+    fill: var(--pink);
+    filter: drop-shadow(0 0 4px rgba(255, 47, 166, 0.7));
   }
 
   .ratio {

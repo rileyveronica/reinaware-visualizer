@@ -63,10 +63,11 @@ export const FORMATS: Record<Format, { width: number; height: number; label: str
 }
 
 /**
- * What the project is for. A full video uses the whole song; a Canvas or a TikTok/Reel
- * is a clip: a window of the song that plays (and will export) on its own.
+ * What the project is for. A full video uses the whole song; a Canvas, a TikTok/Reel or a
+ * Square is a clip: a window of the song that plays (and will export) on its own. A Square
+ * is also for still pictures (song covers, show flyers), exported as an image.
  */
-export type ProjectType = 'video' | 'canvas' | 'reel'
+export type ProjectType = 'video' | 'canvas' | 'reel' | 'square'
 
 export const PROJECT_TYPES: Record<
   ProjectType,
@@ -103,6 +104,14 @@ export const PROJECT_TYPES: Record<
     format: '9:16',
     lengths: [30, 45, 60],
     defaultLength: 30
+  },
+  square: {
+    label: 'Square cover or flyer',
+    short: 'Square',
+    description: 'Square 1:1 for posts: a song cover or show flyer picture, or a short video.',
+    format: '1:1',
+    lengths: [10, 15, 30, 60],
+    defaultLength: 15
   }
 }
 
@@ -144,6 +153,9 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     x: 0.5,
     y: 0.5,
     scale: 0.5,
+    /** Fill frame: which part of a picture that doesn't match the frame shows (0.5 = middle). */
+    cropX: 0.5,
+    cropY: 0.5,
     opacity: 1,
     blend: 'source-over',
     speed: 1,
@@ -527,6 +539,20 @@ export function clipRange(): { start: number; end: number } {
   if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
   const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))
   return { start, end: Math.min(project.duration, start + project.clipLength) }
+}
+
+/** Which size properties a layer has, so a corner drag can scale them. */
+export function sizeKeys(layer: Layer): string[] {
+  switch (layer.kind) {
+    case 'media':
+      return ['scale']
+    case 'shape':
+      return ['w', 'h']
+    case 'hearts':
+      return layer.props.mode === 'orbit' ? ['spread'] : ['size']
+    default:
+      return ['size']
+  }
 }
 
 /** Switch what the project is for, with that type's shape and length. */

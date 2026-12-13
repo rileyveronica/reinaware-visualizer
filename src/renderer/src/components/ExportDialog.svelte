@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   // Export window: pick a quality, then watch the progress (or cancel).
   import { clipRange, formatTime, PROJECT_TYPES, project } from '../lib/project.svelte'
   import {
     cancelExport,
     exporter,
+    exportPicture,
     exportVideo,
     MAX_4K_SECONDS,
     QUALITY_LABEL,
@@ -11,16 +13,22 @@
     type Quality
   } from '../lib/exporter.svelte'
 
-  let { open = $bindable(false) }: { open?: boolean } = $props()
+  let {
+    open = $bindable(false),
+    /** Which the window starts on: a still picture (cover / flyer) or the video. */
+    start = 'video'
+  }: { open?: boolean; start?: 'picture' | 'video' } = $props()
 
   const qualities: Quality[] = ['720p', '1080p', '4k']
   let quality = $state<Quality>('1080p')
   let hasFfmpeg = $state(true)
   /** Canvas projects only: export with the song, for an Instagram or TikTok Story. */
   let withSong = $state(false)
+  /** A still picture of the frame at the playhead, or the video. Squares start on picture. */
+  let picture = $state(false)
 
   const length = $derived(clipRange().end - clipRange().start)
-  const tooLongFor4k = $derived(length > MAX_4K_SECONDS)
+  const tooLongFor4k = $derived(!picture && length > MAX_4K_SECONDS)
   const info = $derived(PROJECT_TYPES[project.type])
   const sound = $derived(
     project.type === 'canvas' && !withSong
@@ -41,6 +49,13 @@
     exporter.savedTo = ''
     exporter.error = ''
   })
+
+  // Each time the window opens, start on what was asked for. (Only `open` is tracked,
+  // so picking the other one afterwards sticks.)
+  $effect(() => {
+    if (open) picture = untrack(() => start === 'picture')
+  })
+  const pictureName = $derived(project.type === 'square' ? 'cover / flyer' : 'picture')
 
   function close(): void {
     if (!exporter.running) open = false
@@ -66,12 +81,16 @@
       if (e.target === e.currentTarget) close()
     }}
   >
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="Export video">
-      <h2>Export video</h2>
+    <div class="dialog" role="dialog" aria-modal="true" aria-label="Export">
+      <h2>Export {picture ? pictureName : 'video'}</h2>
       <p class="lead">
-        {info.label} · {project.format} · {formatTime(length, false)}
-        {#if project.type !== 'video'}
-          (clip {formatTime(clipRange().start, false)}–{formatTime(clipRange().end, false)})
+        {#if picture}
+          {info.label} · {project.format} · the frame at {formatTime(project.time, false)}
+        {:else}
+          {info.label} · {project.format} · {formatTime(length, false)}
+          {#if project.type !== 'video'}
+            (clip {formatTime(clipRange().start, false)}–{formatTime(clipRange().end, false)})
+          {/if}
         {/if}
       </p>
 
@@ -96,6 +115,28 @@
           <button class="btn primary" onclick={() => (open = false)}>Done</button>
         </div>
       {:else}
+        <div class="purpose" role="radiogroup" aria-label="What to export">
+          <button
+            class="q"
+            class:on={picture}
+            role="radio"
+            aria-checked={picture}
+            onclick={() => (picture = true)}
+          >
+            <strong>{project.type === 'square' ? 'Cover / flyer' : 'Picture'}</strong>
+            <em>PNG of the frame at the playhead: a song cover, show flyer or thumbnail</em>
+          </button>
+          <button
+            class="q"
+            class:on={!picture}
+            role="radio"
+            aria-checked={!picture}
+            onclick={() => (picture = false)}
+          >
+            <strong>Video</strong>
+            <em>MP4{project.audio ? ' with the song' : ''}</em>
+          </button>
+        </div>
         <div class="qualities" role="radiogroup" aria-label="Quality">
           {#each qualities as q (q)}
             {@const size = sizeFor(project.format, q)}
@@ -125,7 +166,7 @@
             </button>
           {/each}
         </div>
-        {#if project.type === 'canvas'}
+        {#if project.type === 'canvas' && !picture}
           <div class="purpose" role="radiogroup" aria-label="Sound">
             <button
               class="q"
@@ -149,9 +190,15 @@
             </button>
           </div>
         {/if}
-        <p class="note">{sound}. 30 frames per second, MP4.</p>
+        {#if picture}
+          <p class="note">
+            Move the playhead to the moment you want, then export. Saved as PNG, full quality.
+          </p>
+        {:else}
+          <p class="note">{sound}. 30 frames per second, MP4.</p>
+        {/if}
         {#if exporter.error}<p class="error">{exporter.error}</p>{/if}
-        {#if !hasFfmpeg}
+        {#if !hasFfmpeg && !picture}
           <p class="error">
             Export needs ffmpeg, which wasn't found on this computer. On a Mac, install it with
             Homebrew: <code>brew install ffmpeg</code>
@@ -161,8 +208,9 @@
           <button class="btn ghost" onclick={() => (open = false)}>Cancel</button>
           <button
             class="btn primary"
-            disabled={!hasFfmpeg}
-            onclick={() => void exportVideo(quality, undefined, withSong)}
+            disabled={!hasFfmpeg && !picture}
+            onclick={() =>
+              void (picture ? exportPicture(quality) : exportVideo(quality, undefined, withSong))}
           >
             Export…
           </button>

@@ -22,14 +22,18 @@ import {
   imageAsDataUrl,
   loadAssetFromPath,
   loadEmbeddedImage,
+  importFiles,
   noSongLength,
+  seek,
   sourcePaths,
-  useAsSong
+  useAsSong,
+  useAssetInLayer
 } from './media'
 import { exportSheets, importSheets } from './masks'
 import { duplicateLayers } from './clipboard.svelte'
 import { clearMulti } from './selection.svelte'
 import { redo, resetHistory, undo } from './history.svelte'
+import { convertToReel } from './reel'
 
 const VERSION = 1
 
@@ -205,8 +209,8 @@ export function newProject(): void {
 }
 
 /** Start a new project of the chosen type (after asking to save the current one). */
-export async function createProject(type: ProjectType): Promise<void> {
-  if (!(await okToLeave())) return
+export async function createProject(type: ProjectType): Promise<boolean> {
+  if (!(await okToLeave())) return false
   picker.open = false
   doc.busy = true
   resetTo([makeLayer('blank', 'Layer 1')])
@@ -222,9 +226,73 @@ export async function createProject(type: ProjectType): Promise<void> {
   markSaved()
   resetHistory()
   void window.api.clearRecovery()
-  if (type !== 'video') {
+  if (type === 'square') {
+    toast(
+      'New square: add images, text and effects, then Export cover / flyer. Add a song to make a short video too'
+    )
+  } else if (type !== 'video') {
     toast(`New ${PROJECT_TYPES[type].label}: add a song, then pick where the clip starts`)
   }
+  return true
+}
+
+/**
+ * "Reel from a video": a new TikTok/Reel with a finished video filling the tall frame and
+ * its sound as the song. Then pick the 30–60 seconds, slide the video to choose which part
+ * shows, and add text and effects on top.
+ */
+export async function createReelFromVideo(file: File): Promise<void> {
+  if (!(await createProject('reel'))) return
+  doc.busy = true
+  const [asset] = await importFiles([file])
+  if (!asset || asset.kind !== 'video') {
+    doc.busy = false
+    if (asset) toast(`${file.name} isn't a video. Pick an MP4 or MOV file`)
+    return
+  }
+  const layer = project.layers[0]
+  useAssetInLayer(layer, asset)
+  try {
+    await useAsSong(asset)
+  } catch {
+    toast(`Couldn't play the sound in ${file.name}. Add the song from Assets instead`)
+  }
+  project.name = `${asset.name} (Reel)`
+  project.clipStart = 0
+  seek(0)
+  doc.busy = false
+  noteChange()
+  // Undo starts from here, not from the empty project.
+  resetHistory()
+  if (project.audio && project.audio.peaks.length) {
+    toast(
+      'Reel ready. Drag the pink clip bar to pick the part you want, drag the video sideways to choose what shows, then add text and effects on top.'
+    )
+  }
+}
+
+/**
+ * "Make reel": turn this project into a TikTok/Reel copy. The original file is never
+ * changed: the reel is a new, unsaved project, and Save asks where to put it.
+ */
+export async function makeReel(): Promise<void> {
+  if (project.type === 'reel') {
+    toast('This project is already a TikTok / Reel')
+    return
+  }
+  // Offer to save the landscape version first, so it's kept as it is now.
+  if (!(await okToLeave())) return
+  project.playing = false
+  convertToReel()
+  if (!/\(Reel\)$/.test(project.name)) project.name = `${project.name} (Reel)`
+  // The clip starts where the playhead is, so park it on the part of the song you want first.
+  project.clipStart = Math.max(0, Math.min(project.time, project.duration - project.clipLength))
+  seek(project.clipStart)
+  doc.path = ''
+  noteChange()
+  toast(
+    'Made a reel copy. Move layers to fit, drag the pink clip bar to pick the part of the song, then Save it as a new project. Your original is unchanged.'
+  )
 }
 
 export async function openProject(): Promise<void> {

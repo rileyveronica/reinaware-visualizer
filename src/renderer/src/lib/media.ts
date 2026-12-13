@@ -84,7 +84,10 @@ function allowCanvas(el: HTMLMediaElement | HTMLImageElement, src: string): void
 }
 
 async function loadVideo(file: File): Promise<Asset> {
-  return loadVideoFrom(URL.createObjectURL(file), file.name)
+  const asset = await loadVideoFrom(URL.createObjectURL(file), file.name)
+  // Read only if the video's sound becomes the song (Reel from a video), for the waveform.
+  audioData.set(asset.id, () => file.arrayBuffer())
+  return asset
 }
 
 async function loadVideoFrom(src: string, fileName: string, id?: string): Promise<Asset> {
@@ -184,8 +187,10 @@ export async function loadAssetFromPath(
   const src = mediaUrl(path)
   const fileName = path.split(/[\\/]/).pop() ?? path
   let asset: Asset
-  if (kind === 'video') asset = await loadVideoFrom(src, fileName, id)
-  else if (kind === 'image') asset = await loadImageFrom(src, fileName, id)
+  if (kind === 'video') {
+    asset = await loadVideoFrom(src, fileName, id)
+    audioData.set(id, async () => (await fetch(src)).arrayBuffer())
+  } else if (kind === 'image') asset = await loadImageFrom(src, fileName, id)
   else {
     asset = await loadAudioFrom(src, fileName, id)
     audioData.set(id, async () => (await fetch(src)).arrayBuffer())
@@ -385,14 +390,23 @@ export async function useAsSong(asset: Asset): Promise<void> {
   let peaks = peaksCache.get(asset.id)
   if (!peaks) {
     const read = audioData.get(asset.id)
-    peaks = read ? await computePeaks(await read()) : []
+    try {
+      peaks = read ? await computePeaks(await read()) : []
+    } catch {
+      // No waveform (e.g. a video without a sound track): the song still plays and exports.
+      peaks = []
+    }
     peaksCache.set(asset.id, peaks)
   }
   project.audio = { assetId: asset.id, name: asset.name, peaks }
   project.duration = audio.duration
   project.name = stripExtension(asset.name)
   seek(clipRange().start)
-  toast(`Song: ${asset.name}`)
+  if (asset.kind === 'video' && !peaks.length) {
+    toast(
+      `${asset.name} seems to have no sound. Add the song from Assets, or drop it on the timeline`
+    )
+  } else toast(`Song: ${asset.name}`)
 }
 
 /** Remove the song. Playback falls back to a 30-second timer. */

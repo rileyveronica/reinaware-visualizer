@@ -86,7 +86,8 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
     ...video
   )
   if (o.audio) {
-    args.push('-map', '1:a', '-c:a', 'aac', '-b:a', '320k')
+    // '?': a video used as the song might have no sound track; then the reel is silent.
+    args.push('-map', '1:a?', '-c:a', 'aac', '-b:a', '320k')
     if (o.audio.fadeOut > 0) {
       const at = Math.max(0, o.audio.length - o.audio.fadeOut)
       args.push('-af', `afade=t=out:st=${at.toFixed(3)}:d=${o.audio.fadeOut}`)
@@ -155,6 +156,8 @@ async function cancel(sender: number): Promise<void> {
 }
 
 let lastFolder = ''
+/** The picture file chosen in the last "Save picture" window (the only one we may write). */
+let pictureTarget = ''
 
 export function setUpExport(): void {
   ipcMain.handle('export:has-ffmpeg', () => findFfmpeg() !== null)
@@ -178,4 +181,23 @@ export function setUpExport(): void {
   ipcMain.handle('export:finish', (e) => finish(e.sender.id))
   ipcMain.handle('export:cancel', (e) => cancel(e.sender.id))
   ipcMain.handle('export:show', (_e, path: string) => shell.showItemInFolder(path))
+  ipcMain.handle('export:picture-dialog', async (e, suggested: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)!
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Save picture',
+      defaultPath: join(lastFolder || app.getPath('pictures'), suggested),
+      filters: [{ name: 'PNG picture', extensions: ['png'] }]
+    })
+    if (r.canceled || !r.filePath) return null
+    lastFolder = dirname(r.filePath)
+    pictureTarget = r.filePath
+    return r.filePath
+  })
+  // Only writes to the path just chosen in the save window, so the page can't write anywhere else.
+  ipcMain.handle('export:write-picture', async (_e, path: string, bytes: Uint8Array) => {
+    if (!pictureTarget || path !== pictureTarget)
+      throw new Error('Pick where to save the picture first')
+    pictureTarget = ''
+    await fs.writeFile(path, bytes)
+  })
 }
