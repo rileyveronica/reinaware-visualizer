@@ -1,6 +1,6 @@
 <script lang="ts">
   import { canRotate } from '../lib/circuits'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import Icon from './Icon.svelte'
   import { ICONS, TOOL_INFO } from '../lib/icons'
   import { SWATCHES } from '../lib/controls'
@@ -59,11 +59,15 @@
     clampPan()
   }
 
+  // A new canvas shape (16:9, 9:16, 1:1) starts back at "fit". Only the format is tracked:
+  // fit() reads the zoom and pan, and tracking those would undo every zoom straight away.
   $effect(() => {
     void project.format
-    zoom = 1
-    panX = panY = 0
-    fit()
+    untrack(() => {
+      zoom = 1
+      panX = panY = 0
+      fit()
+    })
   })
 
   // ---- Zoom and pan (view only: never changes the picture or the export) ----
