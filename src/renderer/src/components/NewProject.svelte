@@ -69,6 +69,9 @@
                 Pick a finished music video: choose 30 to 60 seconds of it, turned tall, with its
                 sound. Add text and effects on top.
               </span>
+              <span class="tip">
+                Use a version without words or credits on it; add text in the app instead.
+              </span>
               <span class="len">{lengths('reel')}</span>
             </button>
           {/if}
@@ -213,6 +216,14 @@
     color: var(--muted);
     font-size: 12px;
     line-height: 1.4;
+  }
+
+  /* A heads-up under a description, set apart in the accent color. */
+  .tip {
+    color: var(--cyan);
+    font-size: 11px;
+    line-height: 1.4;
+    opacity: 0.85;
   }
 
   .len {
