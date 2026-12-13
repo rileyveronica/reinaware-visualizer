@@ -106,7 +106,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   const songPath = project.audio ? (sourcePaths.get(project.audio.assetId) ?? '') : ''
   const withSound = (project.type !== 'canvas' || story) && !!songPath
   // A clip of a song ends with a short fade instead of a sudden cut (shorter for a Story).
-  const fadeOut = project.type === 'reel' ? 1.5 : story ? 0.75 : 0
+  const fadeOut = project.type === 'reel' || project.type === 'square' ? 1.5 : story ? 0.75 : 0
 
   Object.assign(exporter, { running: true, frame: 0, total, eta: 0, savedTo: '', error: '' })
   cancelled = false
@@ -164,6 +164,38 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
     exporter.running = false
     // Back to where you were, with videos lined up again.
     seek(resumeAt)
+  }
+}
+
+/**
+ * Save the frame at the playhead as a PNG picture (a song cover, a show flyer, a thumbnail).
+ * Needs no ffmpeg. Asks where to save.
+ */
+export async function exportPicture(quality: Quality): Promise<void> {
+  if (exporter.running) return
+  const safe = project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
+  const type = PROJECT_TYPES[project.type].short.replace(/[/\\]/g, '-')
+  const path = await window.api.pictureDialog(`${safe} - ${type} ${QUALITY_LABEL[quality]}.png`)
+  if (!path) return
+  pause()
+  const t = project.time
+  const { width, height } = sizeFor(project.format, quality)
+  Object.assign(exporter, { savedTo: '', error: '' })
+  try {
+    await document.fonts.ready
+    await seekVideos(t)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    renderFrame(canvas.getContext('2d')!, width, height, t)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error("Couldn't make the picture")
+    await window.api.writePicture(path, new Uint8Array(await blob.arrayBuffer()))
+    exporter.savedTo = path
+  } catch (err) {
+    exporter.error = (err as Error).message
+  } finally {
+    seek(t)
   }
 }
 

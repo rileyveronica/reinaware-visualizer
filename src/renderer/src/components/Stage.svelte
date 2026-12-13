@@ -16,6 +16,7 @@
     project,
     selectedLayer,
     SHAPES,
+    sizeKeys,
     toast,
     type Layer
   } from '../lib/project.svelte'
@@ -364,20 +365,6 @@
     ]
   }
 
-  /** Which size properties a layer has, so a corner drag can scale them. */
-  function sizeKeys(layer: Layer): string[] {
-    switch (layer.kind) {
-      case 'media':
-        return ['scale']
-      case 'shape':
-        return ['w', 'h']
-      case 'hearts':
-        return layer.props.mode === 'orbit' ? ['spread'] : ['size']
-      default:
-        return ['size']
-    }
-  }
-
   /** Where the rotate handle sits (just outside the top-right corner), for layers that can rotate. */
   function rotateHandle(layer: Layer, box: Box): { x: number; y: number } | null {
     if (layer.props.rotation === undefined) return null
@@ -396,6 +383,7 @@
   }
 
   type Pt = { x: number; y: number }
+  const isCover = (l: Layer): boolean => l.kind === 'media' && l.props.fit === 'cover'
   const isLine = (l: Layer): boolean => l.kind === 'shape' && l.props.shape === 'line'
 
   /** The two ends of a line layer, in canvas pixels. */
@@ -470,6 +458,8 @@
         mode: 'move'
         /** Every layer that moves: the one grabbed, plus the rest of a picked group. */
         group: { layer: Layer; x: number; y: number }[]
+        /** A Fill-frame picture: the drag slides which part shows (canvas pixels it can slide). */
+        crop?: { layer: Layer; x: number; y: number; slackX: number; slackY: number }
         px: number
         py: number
       }
@@ -589,7 +579,8 @@
       const under = (l: Layer): boolean => {
         if (!l.visible) return false
         const b = layerBox(l, size.width, size.height)
-        return !!b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
+        if (!b) return isCover(l) && l.id === project.selectedId
+        return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
       }
       // Where layers overlap, keep hold of what's already selected (or picked as a group).
       const hit =
@@ -602,6 +593,25 @@
       if (!inGroup) clearMulti()
       project.selectedId = hit.id
       const members = inGroup ? project.layers.filter((l) => multi.ids.includes(l.id)) : [hit]
+      // A selected Fill-frame picture fills the whole canvas: dragging it picks what part shows.
+      const rect = !inGroup && isCover(hit) ? mediaRect(hit, size.width, size.height) : null
+      if (rect) {
+        drag = {
+          mode: 'move',
+          group: [],
+          crop: {
+            layer: hit,
+            x: Number(hit.props.cropX ?? 0.5),
+            y: Number(hit.props.cropY ?? 0.5),
+            slackX: rect.w - size.width,
+            slackY: rect.h - size.height
+          },
+          px: p.x / size.width,
+          py: p.y / size.height
+        }
+        overlay.setPointerCapture(e.pointerId)
+        return
+      }
       drag = {
         mode: 'move',
         group: members
@@ -731,6 +741,13 @@
       for (const m of drag.group) {
         m.layer.props.x = Math.min(1, Math.max(0, m.x + dx))
         m.layer.props.y = Math.min(1, Math.max(0, m.y + dy))
+      }
+      const c = drag.crop
+      if (c) {
+        // The picture follows the pointer: moving right shows more of its left side.
+        const clamp = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000
+        if (c.slackX > 1) c.layer.props.cropX = clamp(c.x - (dx * size.width) / c.slackX)
+        if (c.slackY > 1) c.layer.props.cropY = clamp(c.y - (dy * size.height) / c.slackY)
       }
     } else if (drag.mode === 'paint') {
       strokeOn(drag.layer, lastPoint, p)

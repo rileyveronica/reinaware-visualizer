@@ -50,6 +50,11 @@ const api = {
   exportFinish: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('export:finish'),
   exportCancel: (): Promise<void> => ipcRenderer.invoke('export:cancel'),
   showInFolder: (path: string): Promise<void> => ipcRenderer.invoke('export:show', path),
+  /** Save a still picture (PNG): where to put it, then its bytes. */
+  pictureDialog: (suggested: string): Promise<string | null> =>
+    ipcRenderer.invoke('export:picture-dialog', suggested),
+  writePicture: (path: string, bytes: Uint8Array): Promise<void> =>
+    ipcRenderer.invoke('export:write-picture', path, bytes),
 
   /** Built-in mist backgrounds: title, video path and poster image path. */
   listBackgrounds: (): Promise<{ title: string; path: string; thumb: string }[]> =>

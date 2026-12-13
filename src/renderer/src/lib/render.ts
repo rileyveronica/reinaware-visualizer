@@ -58,7 +58,12 @@ export function mediaRect(layer: Layer, w: number, h: number): Box | null {
         : Math.min(w / asset.width, h / asset.height)
     const dw = asset.width * s
     const dh = asset.height * s
-    return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh }
+    if (fit === 'contain') return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh }
+    // Fill frame crops the sides (or top and bottom): cropX/Y pick which part stays,
+    // 0 = left/top edge, 1 = right/bottom edge. Older projects have neither: the middle.
+    const cx = layer.props.cropX === undefined ? 0.5 : num(layer, 'cropX')
+    const cy = layer.props.cropY === undefined ? 0.5 : num(layer, 'cropY')
+    return { x: (w - dw) * cx, y: (h - dh) * cy, w: dw, h: dh }
   }
   const dh = num(layer, 'scale') * h
   const dw = dh * (asset.width / asset.height)

@@ -4,11 +4,17 @@
   import { ICONS } from '../lib/icons'
   import { FORMATS, PROJECT_TYPES, project, type Format } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
-  import { doc, newProject, openProject, save } from '../lib/projectfile.svelte'
+  import { doc, makeReel, newProject, openProject, save } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
 
   let fileInput: HTMLInputElement
   let exporting = $state(false)
+  let exportStart = $state<'picture' | 'video'>('video')
+
+  function openExport(start: 'picture' | 'video'): void {
+    exportStart = start
+    exporting = true
+  }
   let fullscreen = $state(false)
   window.api.onFullscreenChanged((value) => (fullscreen = value))
 
@@ -70,12 +76,34 @@
   >
     <Icon path={ICONS.fullscreen} />
   </button>
-  <button class="btn primary" title="Export an MP4 video" onclick={() => (exporting = true)}>
-    Export video
-  </button>
+  {#if project.type !== 'reel'}
+    <button
+      class="btn"
+      title="Make a TikTok / Reel (9:16) copy of this project, with the same layers and song, laid out for the tall frame. The original project is not changed."
+      onclick={() => void makeReel()}
+    >
+      Make reel
+    </button>
+  {/if}
+  {#if project.type === 'square'}
+    <button class="btn" title="Export an MP4 video" onclick={() => openExport('video')}>
+      Export video
+    </button>
+    <button
+      class="btn primary"
+      title="Save the picture at the playhead as a PNG: a song cover or a show flyer"
+      onclick={() => openExport('picture')}
+    >
+      Export cover / flyer
+    </button>
+  {:else}
+    <button class="btn primary" title="Export an MP4 video" onclick={() => openExport('video')}>
+      Export video
+    </button>
+  {/if}
 </header>
 
-<ExportDialog bind:open={exporting} />
+<ExportDialog bind:open={exporting} start={exportStart} />
 
 <style>
   .dot {

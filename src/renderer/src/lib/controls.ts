@@ -96,6 +96,26 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       percent: true,
       showIf: isFree
     },
+    {
+      type: 'slider',
+      key: 'cropX',
+      label: 'Show: left ↔ right',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.fit === 'cover'
+    },
+    {
+      type: 'slider',
+      key: 'cropY',
+      label: 'Show: top ↔ bottom',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.fit === 'cover'
+    },
     { type: 'filter', key: 'filter', label: 'Filter' },
     {
       type: 'slider',

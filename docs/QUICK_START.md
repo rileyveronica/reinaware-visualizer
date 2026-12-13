@@ -9,7 +9,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 ## Start
 
-- **New** → pick Music video, Spotify Canvas or TikTok/Reel
+- **New** → pick Music video, Spotify Canvas, TikTok/Reel from scratch, Reel from a video, or
+  Square cover or flyer
 - Drop your song on the timeline; set **BPM** or press **Tap** along with the beat
 - Drop images and videos on the canvas, or into **Assets**
 - Canvas or Reel: drag the pink clip bar on the time ruler to pick which part of the song
@@ -38,6 +39,30 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - **Pulse on beat**: on almost every layer
 - **Effects** tab: click to preview, double-click to add
 - Text: **Float** up and down, and side to side, for a gentle drift
+
+## Make a reel from your music video
+
+- Finished a music video? Put the playhead where the reel should start, then click **Make reel**
+- You get a 9:16 copy with the same layers, effects and song, laid out for the tall frame.
+  Your original project is not changed
+- Move and resize layers to taste, drag the pink clip bar to pick the 30–60 seconds, then **Save**
+- A picture set to **Fill frame** loses its sides in a tall frame: drag it on the canvas (or
+  use **Show: left ↔ right** in Properties) to choose which part shows
+
+## Reel from a finished video (MP4)
+
+- **New** → **Reel from a video**, then pick the video. It fills the tall frame and its sound
+  becomes the song
+- Drag the pink clip bar to pick the 30–60 seconds; drag the video sideways to choose what shows
+- Add text, lyrics and effects on top, then **Export video**
+
+## Square song covers and show flyers
+
+- **New** → **Square cover or flyer** (1:1, for Instagram and other posts)
+- Add photos, text and effects; move the playhead to the moment that looks best
+- **Export cover / flyer** saves that frame as a PNG picture (1080×1080, or 2160×2160 in 4K)
+- Add a song and **Export video** for a 10–60 second square video post
+- Any project can save a picture too: Export → **Picture**
 
 ## Shortcuts
 
