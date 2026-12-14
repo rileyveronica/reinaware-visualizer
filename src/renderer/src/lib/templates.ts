@@ -1235,6 +1235,97 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'circuit-corner-chip',
+    group: 'Circuit parts',
+    name: 'Chip corner',
+    description: 'A corner with a microchip, its pins running out as traces',
+    art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Chip corner', {
+        circuit: 'corner',
+        cornerStyle: 'chip',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.8
+      })
+  },
+  {
+    id: 'circuit-corner-bracket',
+    group: 'Circuit parts',
+    name: 'HUD bracket corner',
+    description: 'A bold angled bracket with tick marks and arrows',
+    art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'HUD bracket corner', {
+        circuit: 'corner',
+        cornerStyle: 'bracket',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.8
+      })
+  },
+  {
+    id: 'circuit-corner-stairs',
+    group: 'Circuit parts',
+    name: 'Data stairs corner',
+    description: 'Parallel lines stepping down from the top edge, data flowing',
+    art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Data stairs corner', {
+        circuit: 'corner',
+        cornerStyle: 'stairs',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.8
+      })
+  },
+  {
+    id: 'circuit-bar-signal',
+    group: 'Circuit parts',
+    name: 'Signal bar',
+    description: 'Level bars bouncing to the music',
+    art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Signal bar', {
+        circuit: 'bar',
+        barStyle: 'signal',
+        y: 0.85,
+        size: 0.5
+      })
+  },
+  {
+    id: 'circuit-bar-segments',
+    group: 'Circuit parts',
+    name: 'Segment bar',
+    description: 'A bracketed strip of blocks lighting up one after another',
+    art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Segment bar', {
+        circuit: 'bar',
+        barStyle: 'segments',
+        y: 0.85,
+        size: 0.5
+      })
+  },
+  {
+    id: 'circuit-bar-pulse',
+    group: 'Circuit parts',
+    name: 'Heartbeat bar',
+    description: 'A heart-monitor line that spikes on the beat',
+    art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Heartbeat bar', {
+        circuit: 'bar',
+        barStyle: 'pulse',
+        y: 0.85,
+        size: 0.5
+      })
+  },
+
+  {
     id: 'part-trace',
     group: 'Circuit parts',
     name: 'Trace',

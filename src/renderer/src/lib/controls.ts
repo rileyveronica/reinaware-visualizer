@@ -7,7 +7,7 @@ import { CROWN_TYPES, WING_TYPES } from './regalia'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
 import { CROP_TYPES } from './crop'
-import { CIRCUIT_PIECES, CIRCUIT_TYPES, canRotate } from './circuits'
+import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -657,6 +657,21 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Down', value: 'down' }
       ],
       showIf: (l) => l.props.circuit === 'trace' || l.props.circuit === 'bus'
+    },
+    {
+      type: 'select',
+      key: 'cornerStyle',
+      label: 'Corner design',
+      options: CORNER_STYLES.map((c) => ({ label: c.label, value: c.value })),
+      showIf: (l) =>
+        l.props.circuit === 'corner' || l.props.circuit === 'corners' || l.props.circuit === 'frame'
+    },
+    {
+      type: 'select',
+      key: 'barStyle',
+      label: 'Bar design',
+      options: BAR_STYLES.map((c) => ({ label: c.label, value: c.value })),
+      showIf: (l) => l.props.circuit === 'bar'
     },
     {
       type: 'select',

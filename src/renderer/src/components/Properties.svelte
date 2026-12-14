@@ -10,6 +10,7 @@
   import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
   import type { Layer } from '../lib/project.svelte'
   import { removeBackground } from '../lib/drawing'
+  import { canSplit, splitFrame } from '../lib/circuitsplit'
 
   const layer = $derived(selectedLayer())
   const controls = $derived(
@@ -229,6 +230,16 @@
         </p>
       </div>
     {/if}
+  {/if}
+
+  {#if canSplit(layer)}
+    <div class="split">
+      <button class="btn" onclick={() => splitFrame(layer)}>Split into separate parts</button>
+      <p>
+        Gives each corner{layer.props.circuit === 'frame' ? ' and data bar' : ''} its own layer, to move,
+        resize or restyle one at a time.
+      </p>
+    </div>
   {/if}
 
   {#each shownControls as c (c.key)}
@@ -546,6 +557,21 @@
 
   .clean-hint b {
     color: var(--text);
+  }
+
+  .split {
+    margin: -4px 0 14px;
+  }
+
+  .split .btn {
+    width: 100%;
+  }
+
+  .split p {
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
   }
 
   .prop {

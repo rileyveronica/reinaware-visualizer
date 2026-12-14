@@ -90,6 +90,10 @@ Tips for the photo:
   bottom right): add each corner as its own layer
 - A corner's position is its outer point: drag it right onto the picture's corner (zoom in
   to line it up exactly). Resizing keeps that point in place
+- Already have a full **Circuit frame** (neon or ink)? Select it and click **Split into
+  separate parts**: each corner and data bar becomes its own layer, in the same place
+- **Corner design**: Classic, Chip, HUD bracket or Data stairs, so each corner can differ.
+  Data bars have a **Bar design** too: Data lines, Signal, Segments or Heartbeat
 - Change **Which corner** in Properties. All four start with the same design; if you change
   **Design**, give the other corners the same number so they match
 

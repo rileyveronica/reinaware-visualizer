@@ -468,6 +468,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     circuit: 'frame',
     /** For a single corner: tl, tr, bl or br. */
     corner: 'tl',
+    cornerStyle: 'classic',
+    barStyle: 'data',
     style: 'neon',
     rotation: 0,
     bend: 'up',
