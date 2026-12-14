@@ -27,7 +27,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 ## Tools (left side)
 
-- **V** Move: drag, resize with corners, rotate with the pink handle
+- **V** Move: drag, resize with corners, rotate with the pink handle. Shapes, crowns, wings
+  and the heart with rings also have round side handles: drag them to make it wider or taller
 - **M** Select parts: click a line in a drawing to give that part its own layer
 - **E** Eraser: rub out parts of a layer to see what's below
 - **N** Line · **U** Shape · **T** Text
@@ -82,6 +83,33 @@ Tips for the photo:
   Gray smudges left? Slide toward Strong
 - Cutting a person or thing out of a regular photo is harder: zoom in and use the Eraser,
   a bit at a time
+
+## Circuit frame around a picture
+
+- **Effects** → **Circuit parts** → **Frame corner** (top left, top right, bottom left,
+  bottom right): add each corner as its own layer
+- A corner's position is its outer point: drag it right onto the picture's corner (zoom in
+  to line it up exactly). Resizing keeps that point in place
+- Already have a full **Circuit frame** (neon or ink)? Select it and click **Split into
+  separate parts**: each corner and data bar becomes its own layer, in the same place
+- **Corner design**: Classic, Chip, HUD bracket or Data stairs, so each corner can differ.
+  Data bars have a **Bar design** too: Data lines, Signal, Segments or Heartbeat
+- Change **Which corner** in Properties. All four start with the same design; if you change
+  **Design**, give the other corners the same number so they match
+
+## More hearts
+
+- **3D beating heart**: a shaded red heart, lighter at the top left and darker at the
+  bottom right, so it looks rounded. Any filled shape has a **3D shading** slider
+- **Geometric heart** and **Spinning geometric heart**: faceted 3D wireframe hearts,
+  like the skulls. Pick **Heart** as the model on any wireframe layer
+
+## Heart with rings
+
+- **Effects** → **Hearts** → **Heart with rings**: a red heart with two gold rings that
+  go behind its top and cross in front
+- The heart beats; the rings sway and glow on the beat. Change the heart, ring and
+  outline colors and ring thickness. **Outline** adds black ink lines like a drawing
 
 ## Crowns and wings
 

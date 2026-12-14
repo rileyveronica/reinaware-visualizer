@@ -7,7 +7,7 @@ import { CROWN_TYPES, WING_TYPES } from './regalia'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
 import { CROP_TYPES } from './crop'
-import { CIRCUIT_PIECES, CIRCUIT_TYPES, canRotate } from './circuits'
+import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
@@ -401,6 +401,16 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'slider',
+      key: 'shade',
+      label: '3D shading',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => Number(l.props.fill) === 1 && l.props.shape !== 'line'
+    },
+    {
+      type: 'slider',
       key: 'stroke',
       label: 'Outline / line thickness',
       min: 0,
@@ -650,6 +660,33 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'select',
+      key: 'cornerStyle',
+      label: 'Corner design',
+      options: CORNER_STYLES.map((c) => ({ label: c.label, value: c.value })),
+      showIf: (l) =>
+        l.props.circuit === 'corner' || l.props.circuit === 'corners' || l.props.circuit === 'frame'
+    },
+    {
+      type: 'select',
+      key: 'barStyle',
+      label: 'Bar design',
+      options: BAR_STYLES.map((c) => ({ label: c.label, value: c.value })),
+      showIf: (l) => l.props.circuit === 'bar'
+    },
+    {
+      type: 'select',
+      key: 'corner',
+      label: 'Which corner',
+      options: [
+        { label: 'Top left', value: 'tl' },
+        { label: 'Top right', value: 'tr' },
+        { label: 'Bottom left', value: 'bl' },
+        { label: 'Bottom right', value: 'br' }
+      ],
+      showIf: (l) => l.props.circuit === 'corner'
+    },
+    {
+      type: 'select',
       key: 'ends',
       label: 'Ends with',
       options: [
@@ -728,7 +765,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 2,
       step: 0.01,
       percent: true,
-      showIf: (l) => canRotate(l)
+      showIf: (l) => canRotate(l) || l.props.circuit === 'corner'
     },
     { type: 'color', key: 'color', label: 'Line color' },
     { type: 'color', key: 'color2', label: 'Accent color' },
@@ -1070,6 +1107,84 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     blend,
     opacity
   ],
+  ringheart: [
+    { type: 'color', key: 'heartColor', label: 'Heart color' },
+    { type: 'color', key: 'ringColor', label: 'Ring color' },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Ring thickness',
+      min: 0.3,
+      max: 2,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'ink',
+      label: 'Outline',
+      min: 0,
+      max: 2,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'color',
+      key: 'inkColor',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.ink) > 0
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Rings',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Sway', value: 'sway' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'glowBeat',
+      label: 'Glow on beat',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchX',
+      label: 'Width',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchY',
+      label: 'Height',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
   crown: [
     {
       type: 'select',
@@ -1133,6 +1248,24 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       showIf: (l) => l.props.motion !== 'static'
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'stretchX',
+      label: 'Width',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchY',
+      label: 'Height',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
     ...pulse,
     blend,
     opacity
@@ -1216,6 +1349,24 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       showIf: (l) => l.props.motion === 'flap' || l.props.motion === 'beat'
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'stretchX',
+      label: 'Width',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchY',
+      label: 'Height',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
     ...pulse,
     blend,
     opacity

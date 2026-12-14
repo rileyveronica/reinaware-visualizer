@@ -17,6 +17,7 @@
     selectedLayer,
     SHAPES,
     sizeKeys,
+    stretchKeys,
     toast,
     type Layer
   } from '../lib/project.svelte'
@@ -236,6 +237,15 @@
         ctx.fillRect(x - hs, y - hs, hs * 2, hs * 2)
         ctx.strokeRect(x - hs, y - hs, hs * 2, hs * 2)
       }
+      // Side handles stretch: wider/narrower from the left and right, taller/shorter from top and bottom.
+      if (stretchKeys(layer)) {
+        for (const [x, y] of sides(box)) {
+          ctx.beginPath()
+          ctx.arc(x, y, hs * 0.9, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        }
+      }
     }
     const rot = rotateHandle(layer, box)
     if (rot) drawRotateHandle(ctx, rot.x, rot.y)
@@ -374,6 +384,16 @@
     return r && r.width ? size.width / r.width : 1
   }
 
+  /** Middle of each side: top, right, bottom, left. */
+  function sides(b: Box): [number, number][] {
+    return [
+      [b.x + b.w / 2, b.y],
+      [b.x + b.w, b.y + b.h / 2],
+      [b.x + b.w / 2, b.y + b.h],
+      [b.x, b.y + b.h / 2]
+    ]
+  }
+
   function corners(b: Box): [number, number][] {
     return [
       [b.x, b.y],
@@ -462,13 +482,25 @@
     const box = layerBox(layer, size.width, size.height)
     if (!box) return null
     const reach = 10 * screenScale()
-    const i = corners(box).findIndex(
-      ([x, y]) => Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach
-    )
-    return i < 0 ? null : { layer, box, corner: i }
+    const near = ([x, y]: [number, number]): boolean =>
+      Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach
+    const i = corners(box).findIndex(near)
+    if (i >= 0) return { layer, box, corner: i }
+    // Side handles are 4 (top) to 7 (left).
+    const j = stretchKeys(layer) ? sides(box).findIndex(near) : -1
+    return j < 0 ? null : { layer, box, corner: 4 + j }
   }
 
-  const CURSORS = ['nwse-resize', 'nesw-resize', 'nesw-resize', 'nwse-resize']
+  const CURSORS = [
+    'nwse-resize',
+    'nesw-resize',
+    'nesw-resize',
+    'nwse-resize',
+    'ns-resize',
+    'ew-resize',
+    'ns-resize',
+    'ew-resize'
+  ]
   let hoverCursor = $state('')
 
   type Drag =
@@ -497,6 +529,16 @@
         cy: number
         startDist: number
         start: Record<string, number>
+      }
+    | {
+        mode: 'stretch'
+        layer: Layer
+        key: string
+        /** 'x' for the left/right handles, 'y' for top/bottom. */
+        axis: 'x' | 'y'
+        center: number
+        startDist: number
+        start: number
       }
     | { mode: 'paint'; layer: Layer }
     | { mode: 'shape'; layer: Layer; sx: number; sy: number }
@@ -583,6 +625,21 @@
         cy,
         startAngle: Math.atan2(p.y - cy, p.x - cx),
         startRotation: Number(layer.props.rotation)
+      }
+    } else if (tool === 'move' && handleAt(p) && handleAt(p)!.corner >= 4) {
+      // Grab a side: stretch the layer wider or taller.
+      const { layer, box, corner } = handleAt(p)!
+      const axis = corner === 5 || corner === 7 ? 'x' : 'y'
+      const key = stretchKeys(layer)![axis]
+      const center = axis === 'x' ? box.x + box.w / 2 : box.y + box.h / 2
+      drag = {
+        mode: 'stretch',
+        layer,
+        key,
+        axis,
+        center,
+        startDist: Math.max(1, Math.abs((axis === 'x' ? p.x : p.y) - center)),
+        start: Number(layer.props[key]) || 1
       }
     } else if (tool === 'move' && handleAt(p)) {
       // Grab a corner: scale the layer around its center.
@@ -755,6 +812,13 @@
       if (e.shiftKey) deg = Math.round(deg / 15) * 15 // snap to 15° steps
       deg = ((((deg + 180) % 360) + 360) % 360) - 180 // keep within -180..180
       drag.layer.props.rotation = Math.round(deg * 10) / 10
+    } else if (drag.mode === 'stretch') {
+      const d = Math.abs((drag.axis === 'x' ? p.x : p.y) - drag.center)
+      const factor = Math.max(0.02, d / drag.startDist)
+      const v = drag.start * factor
+      drag.layer.props[drag.key] =
+        Math.round(Math.min(drag.key.startsWith('stretch') ? 4 : 6, Math.max(0.05, v)) * 1000) /
+        1000
     } else if (drag.mode === 'resize') {
       const factor = Math.max(0.02, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist)
       for (const [k, v] of Object.entries(drag.start)) {

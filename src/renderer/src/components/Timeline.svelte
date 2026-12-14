@@ -68,6 +68,7 @@
     circuit: 'rgba(63,240,255,.22)',
     crown: 'rgba(255,210,63,.28)',
     wings: 'rgba(255,194,226,.25)',
+    ringheart: 'rgba(224,24,45,.3)',
     lyrics: 'rgba(255,255,255,.16)'
   }
 

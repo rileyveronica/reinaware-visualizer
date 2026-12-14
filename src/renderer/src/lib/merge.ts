@@ -31,7 +31,8 @@ function moves(l: Layer): boolean {
       l.kind === 'crop' ||
       l.kind === 'circuit' ||
       l.kind === 'crown' ||
-      l.kind === 'wings') &&
+      l.kind === 'wings' ||
+      l.kind === 'ringheart') &&
     l.props.motion !== 'static'
   )
     return true

@@ -744,8 +744,11 @@ export function cruiser(): Mesh {
   return m
 }
 
-/** A geodesic orb: an icosahedron with every face split into four, pushed out to a sphere. */
-export function geodesic(): Mesh {
+/**
+ * A geodesic orb: an icosahedron with every face split into four (`levels` times), pushed
+ * out to a sphere. `warp` can then reshape the sphere's points (the heart uses it).
+ */
+export function geodesic(levels = 1, warp?: (p: V3) => V3): Mesh {
   const g = (1 + Math.sqrt(5)) / 2
   let v: V3[] = [
     [-1, g, 0],
@@ -799,19 +802,21 @@ export function geodesic(): Mesh {
     }
     return i
   }
-  faces = faces.flatMap(([a, b, c]) => {
-    const ab = mid(a, b)
-    const bc = mid(b, c)
-    const ca = mid(c, a)
-    return [
-      [a, ab, ca],
-      [b, bc, ab],
-      [c, ca, bc],
-      [ab, bc, ca]
-    ]
-  })
+  for (let level = 0; level < levels; level++) {
+    faces = faces.flatMap(([a, b, c]) => {
+      const ab = mid(a, b)
+      const bc = mid(b, c)
+      const ca = mid(c, a)
+      return [
+        [a, ab, ca],
+        [b, bc, ab],
+        [c, ca, bc],
+        [ab, bc, ca]
+      ]
+    })
+  }
   const m = mesh()
-  m.v = v
+  m.v = warp ? v.map(warp) : v
   const seen = new Set<string>()
   for (const f of faces) {
     for (let i = 0; i < 3; i++) {
@@ -825,6 +830,57 @@ export function geodesic(): Mesh {
     }
   }
   return m
+}
+
+/**
+ * How far the heart's outline is from its middle, at each of 360 angles (0 = right, 90 = up),
+ * scaled so the tip is at 1. Found by casting rays at the classic heart curve.
+ */
+const HEART_REACH: number[] = (() => {
+  const outline: [number, number][] = []
+  for (let i = 0; i < 200; i++) {
+    const t = (i / 200) * Math.PI * 2
+    outline.push([
+      16 * Math.sin(t) ** 3,
+      13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
+    ])
+  }
+  const cy = -1
+  const out: number[] = []
+  for (let deg = 0; deg < 360; deg++) {
+    const a = (deg * Math.PI) / 180
+    const dx = Math.cos(a)
+    const dy = Math.sin(a)
+    let far = 0
+    for (let i = 0; i < outline.length; i++) {
+      const [x1, y1] = outline[i]
+      const [x2, y2] = outline[(i + 1) % outline.length]
+      // Ray from (0, cy) along (dx, dy) against the edge from p1 to p2.
+      const ex = x2 - x1
+      const ey = y2 - y1
+      const den = dx * ey - dy * ex
+      if (Math.abs(den) < 1e-9) continue
+      const qx = x1
+      const qy = y1 - cy
+      const tRay = (qx * ey - qy * ex) / den
+      const u = (qx * dy - qy * dx) / den
+      if (tRay > 0 && u >= 0 && u <= 1) far = Math.max(far, tRay)
+    }
+    out.push(far / 16)
+  }
+  return out
+})()
+
+/** A faceted 3D heart: a geodesic orb pressed into a heart shape, plump in the middle. */
+export function heart(): Mesh {
+  return geodesic(2, ([x, y, z]) => {
+    const deg = Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360) % 360
+    const r = HEART_REACH[deg]
+    // Plump at the top, tapering toward the point at the bottom, like a puffed-up heart.
+    const below = Math.max(0, -y)
+    const depth = 0.42 * (1 - 0.75 * below * below)
+    return [x * r, y * r + 0.06, z * depth]
+  })
 }
 
 /** Merkaba: two tetrahedra through each other, a star in 3D. */
@@ -954,6 +1010,7 @@ export function ringship(): Mesh {
 
 export const WIRE_MODELS = [
   { value: 'skull', label: 'Skull' },
+  { value: 'heart', label: 'Heart' },
   { value: 'alien', label: 'Gray alien' },
   { value: 'face', label: 'Face' },
   { value: 'saucer', label: 'Flying saucer' },
@@ -969,6 +1026,7 @@ export const WIRE_MODELS = [
 
 const BUILDERS: Record<string, () => Mesh> = {
   skull,
+  heart,
   alien: grayAlien,
   face: femaleFace,
   saucer,
@@ -976,7 +1034,7 @@ const BUILDERS: Record<string, () => Mesh> = {
   cruiser,
   mothership,
   ringship,
-  geodesic,
+  geodesic: () => geodesic(),
   merkaba,
   knot
 }

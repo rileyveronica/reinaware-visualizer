@@ -20,6 +20,7 @@ export type LayerKind =
   | 'circuit'
   | 'crown'
   | 'wings'
+  | 'ringheart'
 
 export type Props = Record<string, number | string>
 
@@ -219,6 +220,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     rotation: 0,
     fill: 1,
     fillColor: '#ff2fa6',
+    /** 0 = flat color; up to 1 = lit from the top left, darker toward the bottom right. */
+    shade: 0,
     stroke: 0.3,
     strokeColor: '#ffffff',
     glow: 0.5,
@@ -312,6 +315,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     every: 1
   },
   crown: {
+    stretchX: 1,
+    stretchY: 1,
     crown: 'queen',
     style: 'neon',
     colors: 'one',
@@ -331,6 +336,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     every: 1
   },
   wings: {
+    stretchX: 1,
+    stretchY: 1,
     wings: 'angel',
     style: 'neon',
     colors: 'two',
@@ -348,6 +355,27 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     opacity: 1,
     blend: 'screen',
     pulse: 0,
+    every: 1
+  },
+  ringheart: {
+    stretchX: 1,
+    stretchY: 1,
+    heartColor: '#e0182d',
+    ringColor: '#ffd92e',
+    inkColor: '#000000',
+    ink: 0,
+    thickness: 1,
+    motion: 'sway',
+    speed: 1,
+    size: 0.6,
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    glow: 0,
+    glowBeat: 0.4,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0.5,
     every: 1
   },
   antler: {
@@ -438,6 +466,10 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
   },
   circuit: {
     circuit: 'frame',
+    /** For a single corner: tl, tr, bl or br. */
+    corner: 'tl',
+    cornerStyle: 'classic',
+    barStyle: 'data',
     style: 'neon',
     rotation: 0,
     bend: 'up',
@@ -502,7 +534,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   crop: 'Crop circle',
   circuit: 'Circuits',
   crown: 'Crown',
-  wings: 'Wings'
+  wings: 'Wings',
+  ringheart: 'Heart with rings'
 }
 
 export const SHAPES = [
@@ -607,6 +640,16 @@ export function sizeKeys(layer: Layer): string[] {
     default:
       return ['size']
   }
+}
+
+/**
+ * Which properties the side handles change: a shape's own width and height, or a
+ * Width/Height stretch for layers that only have one size. Null: corners only.
+ */
+export function stretchKeys(layer: Layer): { x: string; y: string } | null {
+  if (layer.kind === 'shape') return { x: 'w', y: 'h' }
+  if (layer.props.stretchX !== undefined) return { x: 'stretchX', y: 'stretchY' }
+  return null
 }
 
 /** Switch what the project is for, with that type's shape and length. */

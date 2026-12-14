@@ -63,6 +63,8 @@
         return `background:linear-gradient(${layer.props.sunColor2} 0 45%,${layer.props.fillColor} 46%),${layer.props.fillColor}`
       case 'wire':
         return `background:repeating-linear-gradient(45deg,${layer.props.color} 0 1px,#120f22 1px 6px)`
+      case 'ringheart':
+        return `background:radial-gradient(circle,${layer.props.heartColor} 0 35%,${layer.props.ringColor} 38% 46%,#120f22 48%)`
       case 'crown':
         return `background:linear-gradient(${layer.props.color} 0 60%,${layer.props.gemColor} 61% 70%,${layer.props.color} 71%)`
       case 'wings':

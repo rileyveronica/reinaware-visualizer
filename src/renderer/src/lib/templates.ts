@@ -1175,6 +1175,157 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('circuit', 'Data bar', { circuit: 'bar', y: 0.2, size: 0.7, seed: 9 })
   },
   {
+    id: 'circuit-corner-tl',
+    group: 'Circuit parts',
+    name: 'Frame corner, top left',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, top left', {
+        circuit: 'corner',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-tr',
+    group: 'Circuit parts',
+    name: 'Frame corner, top right',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(225deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, top right', {
+        circuit: 'corner',
+        corner: 'tr',
+        x: 0.97,
+        y: 0.05,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-bl',
+    group: 'Circuit parts',
+    name: 'Frame corner, bottom left',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(45deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, bottom left', {
+        circuit: 'corner',
+        corner: 'bl',
+        x: 0.03,
+        y: 0.95,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-br',
+    group: 'Circuit parts',
+    name: 'Frame corner, bottom right',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(315deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, bottom right', {
+        circuit: 'corner',
+        corner: 'br',
+        x: 0.97,
+        y: 0.95,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-chip',
+    group: 'Circuit parts',
+    name: 'Chip corner',
+    description: 'A corner with a microchip, its pins running out as traces',
+    art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Chip corner', {
+        circuit: 'corner',
+        cornerStyle: 'chip',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.8
+      })
+  },
+  {
+    id: 'circuit-corner-bracket',
+    group: 'Circuit parts',
+    name: 'HUD bracket corner',
+    description: 'A bold angled bracket with tick marks and arrows',
+    art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'HUD bracket corner', {
+        circuit: 'corner',
+        cornerStyle: 'bracket',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.8
+      })
+  },
+  {
+    id: 'circuit-corner-stairs',
+    group: 'Circuit parts',
+    name: 'Data stairs corner',
+    description: 'Parallel lines stepping down from the top edge, data flowing',
+    art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Data stairs corner', {
+        circuit: 'corner',
+        cornerStyle: 'stairs',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.8
+      })
+  },
+  {
+    id: 'circuit-bar-signal',
+    group: 'Circuit parts',
+    name: 'Signal bar',
+    description: 'Level bars bouncing to the music',
+    art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Signal bar', {
+        circuit: 'bar',
+        barStyle: 'signal',
+        y: 0.85,
+        size: 0.5
+      })
+  },
+  {
+    id: 'circuit-bar-segments',
+    group: 'Circuit parts',
+    name: 'Segment bar',
+    description: 'A bracketed strip of blocks lighting up one after another',
+    art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Segment bar', {
+        circuit: 'bar',
+        barStyle: 'segments',
+        y: 0.85,
+        size: 0.5
+      })
+  },
+  {
+    id: 'circuit-bar-pulse',
+    group: 'Circuit parts',
+    name: 'Heartbeat bar',
+    description: 'A heart-monitor line that spikes on the beat',
+    art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Heartbeat bar', {
+        circuit: 'bar',
+        barStyle: 'pulse',
+        y: 0.85,
+        size: 0.5
+      })
+  },
+
+  {
     id: 'part-trace',
     group: 'Circuit parts',
     name: 'Trace',
@@ -1858,6 +2009,30 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'hearts-rings',
+    group: 'Hearts',
+    name: 'Heart with rings',
+    description:
+      'A red heart with two gold rings crossing in front, like a tattoo, beating to the music',
+    art: 'radial-gradient(ellipse 50% 18% at 50% 58%, transparent 70%, #ffd92e 72% 90%, transparent 92%), radial-gradient(circle at 50% 50%, #e0182d 0 30%, #16040f 32%)',
+    make: () => makeLayer('ringheart', 'Heart with rings')
+  },
+  {
+    id: 'hearts-rings-neon',
+    group: 'Hearts',
+    name: 'Neon heart with rings',
+    description: 'Hot pink heart with glowing cyan rings',
+    art: 'radial-gradient(ellipse 50% 18% at 50% 58%, transparent 70%, #3ff0ff 72% 90%, transparent 92%), radial-gradient(circle at 50% 50%, #ff2fa6 0 30%, #16040f 32%)',
+    make: () =>
+      makeLayer('ringheart', 'Neon heart with rings', {
+        heartColor: '#ff2fa6',
+        ringColor: '#3ff0ff',
+        ink: 0,
+        glow: 0.35,
+        glowBeat: 0.5
+      })
+  },
+  {
     id: 'hearts-beat',
     group: 'Hearts',
     name: 'Beating heart',
@@ -1870,10 +2045,58 @@ export const TEMPLATES: Template[] = [
         h: 0.4,
         fill: 1,
         fillColor: '#e0218a',
-        stroke: 0.3,
-        strokeColor: '#ffc2e2',
+        stroke: 0,
         glow: 0.8,
         pulse: 0.8
+      })
+  },
+  {
+    id: 'hearts-beat-3d',
+    group: 'Hearts',
+    name: '3D beating heart',
+    description: 'A rounded, shaded red heart that thumps on every beat',
+    art: 'radial-gradient(circle at 35% 35%, #ff8a9a, #e0182d 45%, #5a0612 90%)',
+    make: () =>
+      makeLayer('shape', '3D beating heart', {
+        shape: 'heart',
+        w: 0.22,
+        h: 0.4,
+        fill: 1,
+        fillColor: '#e0182d',
+        shade: 0.8,
+        stroke: 0,
+        glow: 0.4,
+        pulse: 0.8
+      })
+  },
+  {
+    id: 'hearts-wire',
+    group: 'Hearts',
+    name: 'Geometric heart',
+    description: 'A faceted 3D wireframe heart, turning slowly in space',
+    art: 'repeating-linear-gradient(45deg, #ff2fa6 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Geometric heart', {
+        model: 'heart',
+        motion: 'hover',
+        color: '#ff2fa6',
+        color2: '#ff6ec7'
+      })
+  },
+  {
+    id: 'hearts-wire-spin',
+    group: 'Hearts',
+    name: 'Spinning geometric heart',
+    description: 'A cyan-to-pink faceted heart spinning all the way round, pulsing on the beat',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Spinning geometric heart', {
+        model: 'heart',
+        motion: 'spin',
+        color: '#3ff0ff',
+        color2: '#ff2fa6',
+        speed: 0.6,
+        pulse: 0.4
       })
   },
   {

@@ -21,6 +21,7 @@ import { drawLandscape } from './landscape'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
+import { drawRingHeart, ringHeartBox } from './ringheart'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 
@@ -474,6 +475,24 @@ export function shapePath(
   }
 }
 
+/** Lighter (amount > 0, toward white) or darker (amount < 0, toward black). */
+function tint(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  const v = m ? parseInt(m[1], 16) : 0xff2fa6
+  const c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((x) =>
+    Math.round(amount > 0 ? x + (255 - x) * amount : x * (1 + amount))
+  )
+  return `rgb(${c[0]},${c[1]},${c[2]})`
+}
+
+/** Whether a #rrggbb color is close to black. */
+function isDark(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return false
+  const v = parseInt(m[1], 16)
+  return ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255) < 120
+}
+
 function drawShape(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
@@ -499,16 +518,51 @@ function drawShape(
   )
   const glow = num(layer, 'glow')
   if (num(layer, 'fill')) {
-    ctx.fillStyle = str(layer, 'fillColor')
-    ctx.shadowColor = str(layer, 'fillColor')
+    const color = str(layer, 'fillColor')
+    const shade = num(layer, 'shade') || 0
+    ctx.shadowColor = color
     ctx.shadowBlur = base * 0.05 * glow
-    ctx.fill()
+    if (shade > 0) {
+      // Lit from the top left: lighter there, the base color across the middle, and
+      // darker toward the bottom right, so the shape looks rounded instead of flat.
+      const big = Math.max(rx, ry)
+      const g = ctx.createRadialGradient(
+        -rx * 0.35,
+        -ry * 0.4,
+        big * 0.05,
+        -rx * 0.1,
+        -ry * 0.1,
+        big * 1.25
+      )
+      g.addColorStop(0, tint(color, 0.55 * shade))
+      g.addColorStop(0.45, color)
+      g.addColorStop(1, tint(color, -0.6 * shade))
+      ctx.fillStyle = g
+      ctx.fill()
+      // A soft shine where the light hits.
+      ctx.shadowBlur = 0
+      const hx = -rx * 0.38
+      const hy = -ry * 0.42
+      const shine = ctx.createRadialGradient(hx, hy, 0, hx, hy, big * 0.3)
+      shine.addColorStop(0, `rgba(255,255,255,${0.55 * shade})`)
+      shine.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.save()
+      ctx.clip()
+      ctx.fillStyle = shine
+      ctx.fillRect(-rx, -ry, rx * 2, ry * 2)
+      ctx.restore()
+    } else {
+      ctx.fillStyle = color
+      ctx.fill()
+    }
   }
   const stroke = num(layer, 'stroke')
   if (stroke > 0) {
     ctx.strokeStyle = str(layer, 'strokeColor')
-    ctx.shadowColor = str(layer, 'strokeColor')
-    ctx.shadowBlur = base * 0.05 * glow
+    // A black outline (like an ink drawing) keeps the fill's glow instead of a dark halo.
+    const dark = isDark(str(layer, 'strokeColor'))
+    ctx.shadowColor = dark ? str(layer, 'fillColor') : str(layer, 'strokeColor')
+    ctx.shadowBlur = dark && !num(layer, 'fill') ? 0 : base * 0.05 * glow
     ctx.lineWidth = stroke * base * 0.03
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
@@ -727,7 +781,24 @@ function drawFilm(
 // ---- Selection boxes for the Move tool ------------------------------------------
 
 /** Where a movable layer sits on the canvas, in canvas pixels. */
+/** The layer's selection box, widened or heightened by its Width and Height stretch. */
 export function layerBox(layer: Layer, w: number, h: number): Box | null {
+  const box = unstretchedBox(layer, w, h)
+  const sx = Number(layer.props.stretchX) || 1
+  const sy = Number(layer.props.stretchY) || 1
+  if (!box || (sx === 1 && sy === 1)) return box
+  // Stretching happens around the layer's own point (x, y), as it is drawn.
+  const ax = num(layer, 'x') * w
+  const ay = num(layer, 'y') * h
+  return {
+    x: ax + (box.x - ax) * sx,
+    y: ay + (box.y - ay) * sy,
+    w: box.w * sx,
+    h: box.h * sy
+  }
+}
+
+function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   const base = Math.min(w, h)
   if (layer.kind === 'pulse') {
     const r = (num(layer, 'size') * base) / 2
@@ -758,6 +829,7 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'circuit') return circuitBox(layer, w, h)
   if (layer.kind === 'crown') return crownBox(layer, w, h)
   if (layer.kind === 'wings') return wingsBox(layer, w, h)
+  if (layer.kind === 'ringheart') return ringHeartBox(layer, w, h)
   if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -914,6 +986,9 @@ export function drawLayer(
         break
       case 'wire':
         drawWire(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'ringheart':
+        drawRingHeart(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crown':
         drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

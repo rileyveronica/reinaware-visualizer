@@ -8,6 +8,7 @@ import type { Layer } from './project.svelte'
 export const CIRCUIT_TYPES = [
   { value: 'frame', label: 'Circuit frame' },
   { value: 'corners', label: 'Corner brackets' },
+  { value: 'corner', label: 'Single corner' },
   { value: 'dial', label: 'HUD dial' },
   { value: 'traces', label: 'Circuit traces' },
   { value: 'bar', label: 'Data bar' }
@@ -42,6 +43,14 @@ interface Pen {
   accent: string
   detail: number
   env: number // the beat, 0..1
+  /** When set, how far right and down the drawing reaches (used to size a corner's box). */
+  reach?: [number, number]
+}
+
+function reachTo(p: Pen, x: number, y: number): void {
+  if (!p.reach) return
+  p.reach[0] = Math.max(p.reach[0], x)
+  p.reach[1] = Math.max(p.reach[1], y)
 }
 
 function line(p: Pen, pts: P[], width = 1, color = p.color): void {
@@ -52,6 +61,7 @@ function line(p: Pen, pts: P[], width = 1, color = p.color): void {
   ctx.strokeStyle = color
   ctx.lineWidth = p.lw * width
   ctx.stroke()
+  for (const [x, y] of pts) reachTo(p, x + p.lw * width, y + p.lw * width)
 }
 
 /** A node: a ring with a dot, where a trace ends. */
@@ -66,6 +76,7 @@ function node(p: Pen, x: number, y: number, size = 1): void {
   ctx.arc(x, y, p.lw * 1.8 * size, 0, TAU)
   ctx.fillStyle = p.accent
   ctx.fill()
+  reachTo(p, x + p.lw * 5.2 * size, y + p.lw * 5.2 * size)
 }
 
 /** A light travelling along a trace, when the circuits are alive. */
@@ -111,9 +122,11 @@ function arrow(p: Pen, x: number, y: number, ang: number, size = 1): void {
 function block(p: Pen, x: number, y: number, w: number, h: number): void {
   const phase = p.r()
   const blink = p.r() < 0.3
+  reachTo(p, x + w, y + h)
   if (p.alive && blink && Math.sin(p.T * 3 + phase * 40) > 0.4) return
   p.ctx.fillStyle = p.r() < 0.2 ? p.accent : p.color
   p.ctx.fillRect(x, y, w, h)
+  reachTo(p, x + w, y + h)
 }
 
 // ---- HUD dial ---------------------------------------------------------------------
@@ -327,6 +340,314 @@ function corner(p: Pen): void {
   }
 }
 
+export const CORNER_STYLES = [
+  { value: 'classic', label: 'Classic' },
+  { value: 'chip', label: 'Chip' },
+  { value: 'bracket', label: 'HUD bracket' },
+  { value: 'stairs', label: 'Data stairs' }
+] as const
+
+export const BAR_STYLES = [
+  { value: 'data', label: 'Data lines' },
+  { value: 'signal', label: 'Signal (bounces to the beat)' },
+  { value: 'segments', label: 'Segments' },
+  { value: 'pulse', label: 'Heartbeat' }
+] as const
+
+/** A corner in the chosen design, corner at (0, 0), inside toward +x, +y. */
+function cornerIn(p: Pen, style: string): void {
+  if (style === 'chip') chipCorner(p)
+  else if (style === 'bracket') bracketCorner(p)
+  else if (style === 'stairs') stairsCorner(p)
+  else corner(p)
+}
+
+/** A filled shape in the accent color, counted in the corner's reach. */
+function fillShape(p: Pen, pts: P[], color = p.accent): void {
+  const { ctx } = p
+  ctx.beginPath()
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.closePath()
+  ctx.fillStyle = color
+  ctx.fill()
+  for (const [x, y] of pts) reachTo(p, x, y)
+}
+
+/** Chip: a doubled L around a small microchip, with pins and traces running out to nodes. */
+function chipCorner(p: Pen): void {
+  const { r, base, lw } = p
+  const L = base * (0.24 + r() * 0.1)
+  const V = base * (0.18 + r() * 0.08)
+  const c = base * 0.03
+  const outer: P[] = [
+    [L, 0],
+    [c, 0],
+    [0, c],
+    [0, V]
+  ]
+  line(p, outer, 3)
+  packet(p, outer, r(), 0.5)
+  const g = lw * 4
+  line(p, [
+    [L * 0.7, g],
+    [c + g * 0.6, g],
+    [g, c + g * 0.6],
+    [g, V * 0.7]
+  ])
+  // The chip, with a lit core.
+  const cx = base * 0.05
+  const cy = base * 0.05
+  const S = base * (0.05 + r() * 0.02)
+  line(
+    p,
+    [
+      [cx, cy],
+      [cx + S, cy],
+      [cx + S, cy + S],
+      [cx, cy + S],
+      [cx, cy]
+    ],
+    2
+  )
+  fillShape(p, [
+    [cx + S * 0.3, cy + S * 0.3],
+    [cx + S * 0.7, cy + S * 0.3],
+    [cx + S * 0.7, cy + S * 0.7],
+    [cx + S * 0.3, cy + S * 0.7]
+  ])
+  // Pins on the right and bottom sides, each leading a trace out.
+  const pins = 3 + Math.floor(r() * 2)
+  for (let i = 0; i < pins; i++) {
+    const f = (i + 1) / (pins + 1)
+    const py = cy + S * f
+    const run = base * (0.04 + r() * 0.12)
+    const right: P[] = [
+      [cx + S, py],
+      [cx + S + run, py],
+      [cx + S + run + base * 0.02, py + base * 0.02],
+      [cx + S + run + base * (0.04 + r() * 0.06), py + base * 0.02]
+    ]
+    line(p, right)
+    packet(p, right, r(), 0.7)
+    node(p, right[3][0], right[3][1], 0.55)
+    const px = cx + S * f
+    const drop = base * (0.03 + r() * 0.08)
+    const down: P[] = [
+      [px, cy + S],
+      [px, cy + S + drop],
+      [px + base * 0.02, cy + S + drop + base * 0.02],
+      [px + base * 0.02, cy + S + drop + base * (0.04 + r() * 0.05)]
+    ]
+    line(p, down)
+    node(p, down[3][0], down[3][1], 0.55)
+  }
+}
+
+/** HUD bracket: a bold angled L, a broken run with an arrow, ticks and a marker triangle. */
+function bracketCorner(p: Pen): void {
+  const { r, base, lw } = p
+  const L = base * (0.16 + r() * 0.08)
+  const V = base * (0.16 + r() * 0.08)
+  const c = base * 0.035
+  line(
+    p,
+    [
+      [L, 0],
+      [c, 0],
+      [0, c],
+      [0, V]
+    ],
+    5
+  )
+  // After a gap, thin runs carry on along both edges, ending in arrows.
+  const gap = base * 0.015
+  const runH = base * (0.06 + r() * 0.12)
+  line(p, [
+    [L + gap, 0],
+    [L + gap + runH, 0]
+  ])
+  arrow(p, L + gap + runH + lw * 6, 0, 0, 0.8)
+  const runV = base * (0.04 + r() * 0.08)
+  line(p, [
+    [0, V + gap],
+    [0, V + gap + runV]
+  ])
+  arrow(p, 0, V + gap + runV + lw * 6, Math.PI / 2, 0.8)
+  // A thinner L inside, and ticks along it.
+  const d = lw * 7
+  const inner: P[] = [
+    [L * 0.8, d],
+    [c + d * 0.4, d],
+    [d, c + d * 0.4],
+    [d, V * 0.8]
+  ]
+  line(p, inner)
+  packet(p, inner, r(), 0.6)
+  for (let x = c + d * 1.4, i = 0; x < L * 0.8; x += lw * 5, i++) {
+    line(p, [
+      [x, d],
+      [x, d + lw * (i % 4 === 0 ? 5 : 2.5)]
+    ])
+  }
+  // A marker triangle in the corner, and a few blocks of data.
+  const t = d + lw * 3
+  fillShape(p, [
+    [t, t],
+    [t + lw * 7, t],
+    [t, t + lw * 7]
+  ])
+  let bx = t + lw * 12
+  for (let i = 0; i < 3; i++) {
+    const bw = base * (0.01 + r() * 0.02)
+    block(p, bx, t + lw * 1.5, bw, lw * 3)
+    bx += bw + lw * 3
+  }
+}
+
+/** Data stairs: parallel lines that step down from the top edge to the side, like stairs. */
+function stairsCorner(p: Pen): void {
+  const { r, base, lw } = p
+  const count = 4 + Math.floor(r() * 3)
+  const gap = lw * 5
+  const steps = 2 + Math.floor(r() * 2)
+  const stepW = base * (0.01 + r() * 0.006)
+  for (let k = 0; k < count; k++) {
+    const d = k * gap
+    const L = base * (0.24 + r() * 0.14) * (1 - k * 0.08)
+    const V = base * (0.18 + r() * 0.1) * (1 - k * 0.08)
+    // Start along the top, step diagonally down toward the side, then run down it.
+    const pts: P[] = [[d + L, d]]
+    let x = d + stepW * (steps * 2 + 1)
+    let y = d
+    pts.push([x, y])
+    for (let i = 0; i < steps; i++) {
+      x -= stepW
+      y += stepW
+      pts.push([x, y])
+      x -= stepW
+      pts.push([x, y])
+    }
+    pts.push([d, y + (x - d)], [d, d + V])
+    line(p, pts, k === 0 ? 3 : 1, k === 1 ? p.accent : p.color)
+    packet(p, pts, r(), 0.6)
+    if (k % 2 === 0) node(p, pts[0][0] + lw * 5, pts[0][1], 0.6)
+  }
+}
+
+/** A bar in the chosen design, centered on (0, 0), W wide. */
+function barIn(p: Pen, W: number, style: string): void {
+  if (style === 'signal') signalBar(p, W)
+  else if (style === 'segments') segmentBar(p, W)
+  else if (style === 'pulse') pulseBar(p, W)
+  else bar(p, W)
+}
+
+/** Signal: a row of level bars, bouncing with the music, on a baseline with end brackets. */
+function signalBar(p: Pen, W: number): void {
+  const { ctx, base, lw, T } = p
+  const count = Math.round(20 + p.detail * 28)
+  const H = base * 0.06
+  const step = W / count
+  for (let i = 0; i < count; i++) {
+    const wave = p.alive
+      ? 0.5 + 0.5 * Math.sin(T * (2.2 + (i % 5) * 0.37) + i * 1.3)
+      : 0.5 + 0.5 * Math.sin(i * 1.3)
+    const h = H * (0.12 + 0.88 * wave * (0.55 + 0.45 * p.env))
+    ctx.fillStyle = wave > 0.85 ? p.accent : p.color
+    ctx.fillRect(-W / 2 + i * step + step * 0.2, H / 2 - h, step * 0.6, h)
+  }
+  line(p, [
+    [-W / 2, H / 2 + lw * 3],
+    [W / 2, H / 2 + lw * 3]
+  ])
+  for (const sx of [-1, 1]) {
+    line(p, [
+      [(sx * W) / 2 + sx * lw * 6, -H / 2],
+      [(sx * W) / 2 + sx * lw * 9, -H / 2],
+      [(sx * W) / 2 + sx * lw * 9, H / 2 + lw * 3]
+    ])
+  }
+}
+
+/** Segments: a bracketed strip of blocks lighting up one after another, with an arrow. */
+function segmentBar(p: Pen, W: number): void {
+  const { ctx, lw, T } = p
+  const count = Math.round(10 + p.detail * 14)
+  const Hs = lw * 7
+  const step = W / count
+  const lit = p.alive ? (T * 6) % (count + 4) : count * 0.6
+  for (let i = 0; i < count; i++) {
+    const x = -W / 2 + i * step + step * 0.15
+    if (i < lit) {
+      ctx.fillStyle = i > lit - 1.5 ? p.accent : p.color
+      ctx.fillRect(x, -Hs / 2, step * 0.7, Hs)
+    } else {
+      ctx.strokeStyle = p.color
+      ctx.lineWidth = lw
+      ctx.strokeRect(x, -Hs / 2, step * 0.7, Hs)
+    }
+  }
+  for (const sx of [-1, 1]) {
+    const x = (sx * W) / 2 + sx * lw * 4
+    line(
+      p,
+      [
+        [x - sx * lw * 4, -Hs],
+        [x, -Hs],
+        [x, Hs],
+        [x - sx * lw * 4, Hs]
+      ],
+      2
+    )
+  }
+  arrow(p, W / 2 + lw * 14, 0, 0)
+  line(p, [
+    [-W / 2, -Hs * 1.6],
+    [-W / 2 + W * 0.25, -Hs * 1.6]
+  ])
+}
+
+/** Heartbeat: a line with a pulse spike every so often, the spikes jumping on the beat. */
+function pulseBar(p: Pen, W: number): void {
+  const { base, T } = p
+  const beats = 3
+  const H = base * 0.045 * (0.7 + 0.5 * p.env)
+  const pts: P[] = [[-W / 2, 0]]
+  for (let b = 0; b < beats; b++) {
+    const x0 = -W / 2 + (W * (b + 0.35)) / beats
+    const u = W / beats / 14
+    pts.push(
+      [x0, 0],
+      [x0 + u, -H * 0.2],
+      [x0 + u * 2, 0],
+      [x0 + u * 3, 0],
+      [x0 + u * 3.6, H * 0.35],
+      [x0 + u * 4.4, -H],
+      [x0 + u * 5.2, H * 0.6],
+      [x0 + u * 6, 0],
+      [x0 + u * 8, -H * 0.25],
+      [x0 + u * 9.5, 0]
+    )
+  }
+  pts.push([W / 2, 0])
+  line(p, pts, 2)
+  // A bright dot runs along the line, like a heart monitor drawing it.
+  if (p.alive) {
+    const f = (T * 0.35) % 1
+    const x = -W / 2 + W * f
+    let y = 0
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i][0] >= x) {
+        const [ax, ay] = pts[i - 1]
+        const [bx, by] = pts[i]
+        y = ay + ((by - ay) * (x - ax)) / Math.max(1e-6, bx - ax)
+        break
+      }
+    }
+    node(p, x, y, 0.6)
+  }
+}
+
 /** A data bar: stacked lines with jogs and blocks, centered on (0, 0), W wide. */
 function bar(p: Pen, W: number): void {
   const { r } = p
@@ -351,7 +672,14 @@ function bar(p: Pen, W: number): void {
   }
 }
 
-function frame(p: Pen, w: number, h: number, margin: number, withBars: boolean): void {
+function frame(
+  p: Pen,
+  w: number,
+  h: number,
+  margin: number,
+  withBars: boolean,
+  style = 'classic'
+): void {
   const { ctx } = p
   const m = p.base * margin
   const spots: [number, number, number, number][] = [
@@ -364,7 +692,7 @@ function frame(p: Pen, w: number, h: number, margin: number, withBars: boolean):
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(sx, sy)
-    corner(p)
+    cornerIn(p, style)
     ctx.restore()
   }
   if (!withBars) return
@@ -802,6 +1130,49 @@ function piece(p: Pen, type: string, U: number, layer: Layer): void {
   }
 }
 
+/** Which way a single corner opens: top left opens right and down, and so on. */
+const CORNER_SIDES: Record<string, [number, number]> = {
+  tl: [1, 1],
+  tr: [-1, 1],
+  bl: [1, -1],
+  br: [-1, -1]
+}
+
+const reachCache = new Map<string, [number, number]>()
+let tinyCanvas: HTMLCanvasElement | null = null
+
+/** How far a single corner's drawing reaches right and down (before its size), in pixels. */
+function cornerReach(layer: Layer, base: number): [number, number] {
+  const seed = n(layer, 'seed') || 1
+  const thickness = n(layer, 'thickness') || 0.3
+  const style = s(layer, 'cornerStyle')
+  const key = `${style}:${seed}:${thickness}:${Math.round(base)}`
+  let reach = reachCache.get(key)
+  if (!reach) {
+    if (reachCache.size > 32) reachCache.clear()
+    // Draw it once, unseen, with the same random numbers, and note where it reaches.
+    tinyCanvas ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 })
+    const tiny = tinyCanvas.getContext('2d')!
+    const p: Pen = {
+      ctx: tiny,
+      r: rng(seed),
+      T: 0,
+      alive: false,
+      lw: Math.max(0.7, thickness * base * 0.004),
+      base,
+      color: '#fff',
+      accent: '#fff',
+      detail: 0.5,
+      env: 0,
+      reach: [0, 0]
+    }
+    cornerIn(p, style)
+    reach = [p.reach![0] + base * 0.01, p.reach![1] + base * 0.01]
+    reachCache.set(key, reach)
+  }
+  return reach
+}
+
 /** Pieces, dials and bars can be turned; frames and traces fill the whole canvas. */
 export function canRotate(layer: Layer): boolean {
   const t = s(layer, 'circuit')
@@ -873,13 +1244,22 @@ export function drawCircuit(
       case 'bar':
         g.translate(cx, cy)
         g.rotate(rot)
-        bar(p, w * 0.8 * size)
+        barIn(p, w * 0.8 * size, s(layer, 'barStyle'))
         break
       case 'corners':
-        frame(p, w, h, n(layer, 'margin'), false)
+        frame(p, w, h, n(layer, 'margin'), false, s(layer, 'cornerStyle'))
         break
+      case 'corner': {
+        // One corner bracket, its outer point at the layer's x/y, so it can be lined up
+        // exactly with a picture's corner.
+        const [sx, sy] = CORNER_SIDES[s(layer, 'corner')] ?? [1, 1]
+        g.translate(cx, cy)
+        g.scale(sx * size, sy * size)
+        cornerIn(p, s(layer, 'cornerStyle'))
+        break
+      }
       default:
-        frame(p, w, h, n(layer, 'margin'), true)
+        frame(p, w, h, n(layer, 'margin'), true, s(layer, 'cornerStyle'))
     }
   const glow = n(layer, 'glow') * (1 + (n(layer, 'pulse') || 0) * env)
   ctx.save()
@@ -914,6 +1294,17 @@ export function circuitBox(
     const cx = n(layer, 'x') * w
     const cy = n(layer, 'y') * h
     return { x: cx - dx, y: cy - dy, w: dx * 2, h: dy * 2 }
+  }
+  if (type === 'corner') {
+    // From the corner point inward, as far as this corner's lines actually reach.
+    const [sx, sy] = CORNER_SIDES[s(layer, 'corner')] ?? [1, 1]
+    const size = n(layer, 'size')
+    const [rx, ry] = cornerReach(layer, base)
+    const bw = rx * size
+    const bh = ry * size
+    const ax = n(layer, 'x') * w
+    const ay = n(layer, 'y') * h
+    return { x: sx > 0 ? ax : ax - bw, y: sy > 0 ? ay : ay - bh, w: bw, h: bh }
   }
   if (type === 'dial') {
     const R = base * 0.4 * n(layer, 'size')
