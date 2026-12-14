@@ -483,7 +483,7 @@ export function crownBox(
   const R = (n(layer, 'size') * Math.min(w, h)) / 2
   const cx = n(layer, 'x') * w
   const cy = n(layer, 'y') * h
-  return { x: cx - R * 1.05, y: cy - R * 0.95, w: R * 2.1, h: R * 1.45 }
+  return { x: cx - R * 1.05, y: cy - R * 1.0, w: R * 2.1, h: R * 1.8 }
 }
 
 // ---- Wings ----
