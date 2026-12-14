@@ -475,6 +475,16 @@ export function shapePath(
   }
 }
 
+/** Lighter (amount > 0, toward white) or darker (amount < 0, toward black). */
+function tint(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  const v = m ? parseInt(m[1], 16) : 0xff2fa6
+  const c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((x) =>
+    Math.round(amount > 0 ? x + (255 - x) * amount : x * (1 + amount))
+  )
+  return `rgb(${c[0]},${c[1]},${c[2]})`
+}
+
 /** Whether a #rrggbb color is close to black. */
 function isDark(hex: string): boolean {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
@@ -508,10 +518,43 @@ function drawShape(
   )
   const glow = num(layer, 'glow')
   if (num(layer, 'fill')) {
-    ctx.fillStyle = str(layer, 'fillColor')
-    ctx.shadowColor = str(layer, 'fillColor')
+    const color = str(layer, 'fillColor')
+    const shade = num(layer, 'shade') || 0
+    ctx.shadowColor = color
     ctx.shadowBlur = base * 0.05 * glow
-    ctx.fill()
+    if (shade > 0) {
+      // Lit from the top left: lighter there, the base color across the middle, and
+      // darker toward the bottom right, so the shape looks rounded instead of flat.
+      const big = Math.max(rx, ry)
+      const g = ctx.createRadialGradient(
+        -rx * 0.35,
+        -ry * 0.4,
+        big * 0.05,
+        -rx * 0.1,
+        -ry * 0.1,
+        big * 1.25
+      )
+      g.addColorStop(0, tint(color, 0.55 * shade))
+      g.addColorStop(0.45, color)
+      g.addColorStop(1, tint(color, -0.6 * shade))
+      ctx.fillStyle = g
+      ctx.fill()
+      // A soft shine where the light hits.
+      ctx.shadowBlur = 0
+      const hx = -rx * 0.38
+      const hy = -ry * 0.42
+      const shine = ctx.createRadialGradient(hx, hy, 0, hx, hy, big * 0.3)
+      shine.addColorStop(0, `rgba(255,255,255,${0.55 * shade})`)
+      shine.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.save()
+      ctx.clip()
+      ctx.fillStyle = shine
+      ctx.fillRect(-rx, -ry, rx * 2, ry * 2)
+      ctx.restore()
+    } else {
+      ctx.fillStyle = color
+      ctx.fill()
+    }
   }
   const stroke = num(layer, 'stroke')
   if (stroke > 0) {

@@ -220,6 +220,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     rotation: 0,
     fill: 1,
     fillColor: '#ff2fa6',
+    /** 0 = flat color; up to 1 = lit from the top left, darker toward the bottom right. */
+    shade: 0,
     stroke: 0.3,
     strokeColor: '#ffffff',
     glow: 0.5,

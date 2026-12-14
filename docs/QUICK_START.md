@@ -84,6 +84,13 @@ Tips for the photo:
 - Cutting a person or thing out of a regular photo is harder: zoom in and use the Eraser,
   a bit at a time
 
+## More hearts
+
+- **3D beating heart**: a shaded red heart, lighter at the top left and darker at the
+  bottom right, so it looks rounded. Any filled shape has a **3D shading** slider
+- **Geometric heart** and **Spinning geometric heart**: faceted 3D wireframe hearts,
+  like the skulls. Pick **Heart** as the model on any wireframe layer
+
 ## Heart with rings
 
 - **Effects** → **Hearts** → **Heart with rings**: a red heart with two gold rings that

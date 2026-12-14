@@ -401,6 +401,16 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'slider',
+      key: 'shade',
+      label: '3D shading',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => Number(l.props.fill) === 1 && l.props.shape !== 'line'
+    },
+    {
+      type: 'slider',
       key: 'stroke',
       label: 'Outline / line thickness',
       min: 0,

@@ -1900,6 +1900,55 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'hearts-beat-3d',
+    group: 'Hearts',
+    name: '3D beating heart',
+    description: 'A rounded, shaded red heart that thumps on every beat',
+    art: 'radial-gradient(circle at 35% 35%, #ff8a9a, #e0182d 45%, #5a0612 90%)',
+    make: () =>
+      makeLayer('shape', '3D beating heart', {
+        shape: 'heart',
+        w: 0.22,
+        h: 0.4,
+        fill: 1,
+        fillColor: '#e0182d',
+        shade: 0.8,
+        stroke: 0,
+        glow: 0.4,
+        pulse: 0.8
+      })
+  },
+  {
+    id: 'hearts-wire',
+    group: 'Hearts',
+    name: 'Geometric heart',
+    description: 'A faceted 3D wireframe heart, turning slowly in space',
+    art: 'repeating-linear-gradient(45deg, #ff2fa6 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Geometric heart', {
+        model: 'heart',
+        motion: 'hover',
+        color: '#ff2fa6',
+        color2: '#ff6ec7'
+      })
+  },
+  {
+    id: 'hearts-wire-spin',
+    group: 'Hearts',
+    name: 'Spinning geometric heart',
+    description: 'A cyan-to-pink faceted heart spinning all the way round, pulsing on the beat',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Spinning geometric heart', {
+        model: 'heart',
+        motion: 'spin',
+        color: '#3ff0ff',
+        color2: '#ff2fa6',
+        speed: 0.6,
+        pulse: 0.4
+      })
+  },
+  {
     id: 'hearts-float',
     group: 'Hearts',
     name: 'Floating hearts',
