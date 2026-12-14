@@ -145,6 +145,66 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Neon color for gray edges',
       showIf: (l) => l.props.filter === 'neon'
     },
+    {
+      type: 'segment',
+      key: 'recolor',
+      label: 'Line color',
+      options: [
+        { label: 'Original', value: 0 },
+        { label: 'Recolor', value: 1 }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'inkColor',
+      label: 'New color',
+      showIf: (l) => Number(l.props.recolor) === 1
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'glowBeat',
+      label: 'Glow on beat',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'color',
+      key: 'glowColor',
+      label: 'Glow color',
+      showIf: (l) =>
+        Number(l.props.recolor) !== 1 && (Number(l.props.glow) > 0 || Number(l.props.glowBeat) > 0)
+    },
+    {
+      type: 'slider',
+      key: 'float',
+      label: 'Float up and down',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'floatSide',
+      label: 'Float side to side',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'floatSpeed',
+      label: 'Float speed',
+      min: 0.25,
+      max: 3,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => Number(l.props.float) > 0 || Number(l.props.floatSide) > 0
+    },
     ...pulse,
     opacity,
     blend,

@@ -9,7 +9,12 @@ export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string;
       ready: true,
       path: 'M12 3v18M3 12h18M12 3 9 6M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3'
     },
-    select: { label: 'Select', key: 'M', ready: false, path: 'M4 4h16v16H4z' },
+    select: {
+      label: 'Select parts: click a line in a drawing to give that part its own layer',
+      key: 'M',
+      ready: true,
+      path: 'M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4'
+    },
     brush: {
       label: 'Brush',
       key: 'B',

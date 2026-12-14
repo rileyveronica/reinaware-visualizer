@@ -17,6 +17,9 @@ video come from you.
 - Make reel: turn a finished music video project into a 9:16 TikTok/Reel copy, laid out
   for the tall frame; Fill-frame pictures can slide to pick which part shows
 - Reel from a video: any finished video, cropped tall, with its own sound as the song
+- Animate a drawing: photo of a drawing → remove the white paper → click or paint over parts
+  to give each its own layer → pulse, float, glow and glow on the beat; recolor lines;
+  iPhone HEIC photos convert to JPG
 - Square cover or flyer (1:1): export a PNG picture (song covers, show flyers) or a short
   square video; any project can export a picture of the frame at the playhead
 - Song waveform, BPM and tap tempo; everything can pulse on the beat

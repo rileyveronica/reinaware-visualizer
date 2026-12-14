@@ -161,6 +161,17 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     speed: 1,
     /** Seconds cut off the start of the video (dragging the clip's left edge). */
     trimIn: 0,
+    /** Gentle drift, like text's Float. */
+    float: 0,
+    floatSide: 0,
+    floatSpeed: 1,
+    /** 1 = paint the picture's lines one color (for drawings with the background removed). */
+    recolor: 0,
+    inkColor: '#ff2fa6',
+    /** A halo around the picture's shape, and how much it flares on the beat. */
+    glow: 0,
+    glowBeat: 0,
+    glowColor: '#ff2fa6',
     ...PULSE
   },
   pulse: {

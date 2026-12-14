@@ -116,6 +116,26 @@ export function paintMask(
   project.maskVersion++
 }
 
+/**
+ * Erase a whole shape at once: white in `stencil` is erased. The stencil covers the whole
+ * image and is stretched to the mask. Used to cut a part of a drawing out (undoable).
+ */
+export function eraseWith(
+  layerId: string,
+  imageWidth: number,
+  imageHeight: number,
+  stencil: CanvasImageSource
+): void {
+  const mask = ensureMask(layerId, imageWidth, imageHeight)
+  const ctx = mask.getContext('2d')!
+  ctx.save()
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.drawImage(stencil, 0, 0, mask.width, mask.height)
+  ctx.restore()
+  touched.add(layerId)
+  project.maskVersion++
+}
+
 export function clearMask(layerId: string): void {
   masks.delete(layerId)
   touched.add(layerId)
