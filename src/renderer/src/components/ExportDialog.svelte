@@ -196,6 +196,13 @@
           </p>
         {:else}
           <p class="note">{sound}. 30 frames per second, MP4.</p>
+          {#if quality !== '720p'}
+            <p class="note wait">
+              Exporting takes a while: a 30-second {quality === '4k' ? '4K' : '1080p'} video can take
+              {quality === '4k' ? '10–20' : '5–10'} minutes, longer on older computers. Keep the app open
+              until it's done. 720p is faster.
+            </p>
+          {/if}
         {/if}
         {#if exporter.error}<p class="error">{exporter.error}</p>{/if}
         {#if !hasFfmpeg && !picture}
@@ -308,6 +315,12 @@
     color: var(--muted);
     font-size: 12px;
     margin: 14px 0 0;
+  }
+
+  /* The heads-up about export time: a little brighter, so it's read before clicking Export. */
+  .note.wait {
+    margin-top: 8px;
+    color: var(--cyan);
   }
 
   .error {
