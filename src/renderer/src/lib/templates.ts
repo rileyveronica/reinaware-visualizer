@@ -1858,6 +1858,30 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'hearts-rings',
+    group: 'Hearts',
+    name: 'Heart with rings',
+    description:
+      'A red heart with two gold rings crossing in front, like a tattoo, beating to the music',
+    art: 'radial-gradient(ellipse 50% 18% at 50% 58%, transparent 70%, #ffd92e 72% 90%, transparent 92%), radial-gradient(circle at 50% 50%, #e0182d 0 30%, #16040f 32%)',
+    make: () => makeLayer('ringheart', 'Heart with rings')
+  },
+  {
+    id: 'hearts-rings-neon',
+    group: 'Hearts',
+    name: 'Neon heart with rings',
+    description: 'Hot pink heart with glowing cyan rings, no outlines',
+    art: 'radial-gradient(ellipse 50% 18% at 50% 58%, transparent 70%, #3ff0ff 72% 90%, transparent 92%), radial-gradient(circle at 50% 50%, #ff2fa6 0 30%, #16040f 32%)',
+    make: () =>
+      makeLayer('ringheart', 'Neon heart with rings', {
+        heartColor: '#ff2fa6',
+        ringColor: '#3ff0ff',
+        ink: 0,
+        glow: 0.35,
+        glowBeat: 0.5
+      })
+  },
+  {
     id: 'hearts-beat',
     group: 'Hearts',
     name: 'Beating heart',
@@ -1871,7 +1895,7 @@ export const TEMPLATES: Template[] = [
         fill: 1,
         fillColor: '#e0218a',
         stroke: 0.3,
-        strokeColor: '#ffc2e2',
+        strokeColor: '#000000',
         glow: 0.8,
         pulse: 0.8
       })

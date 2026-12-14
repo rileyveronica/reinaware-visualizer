@@ -21,6 +21,7 @@ import { drawLandscape } from './landscape'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
+import { drawRingHeart, ringHeartBox } from './ringheart'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 
@@ -474,6 +475,14 @@ export function shapePath(
   }
 }
 
+/** Whether a #rrggbb color is close to black. */
+function isDark(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return false
+  const v = parseInt(m[1], 16)
+  return ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255) < 120
+}
+
 function drawShape(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
@@ -507,8 +516,10 @@ function drawShape(
   const stroke = num(layer, 'stroke')
   if (stroke > 0) {
     ctx.strokeStyle = str(layer, 'strokeColor')
-    ctx.shadowColor = str(layer, 'strokeColor')
-    ctx.shadowBlur = base * 0.05 * glow
+    // A black outline (like an ink drawing) keeps the fill's glow instead of a dark halo.
+    const dark = isDark(str(layer, 'strokeColor'))
+    ctx.shadowColor = dark ? str(layer, 'fillColor') : str(layer, 'strokeColor')
+    ctx.shadowBlur = dark && !num(layer, 'fill') ? 0 : base * 0.05 * glow
     ctx.lineWidth = stroke * base * 0.03
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
@@ -758,6 +769,7 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'circuit') return circuitBox(layer, w, h)
   if (layer.kind === 'crown') return crownBox(layer, w, h)
   if (layer.kind === 'wings') return wingsBox(layer, w, h)
+  if (layer.kind === 'ringheart') return ringHeartBox(layer, w, h)
   if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -914,6 +926,9 @@ export function drawLayer(
         break
       case 'wire':
         drawWire(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'ringheart':
+        drawRingHeart(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crown':
         drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

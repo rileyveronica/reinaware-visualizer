@@ -1070,6 +1070,66 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     blend,
     opacity
   ],
+  ringheart: [
+    { type: 'color', key: 'heartColor', label: 'Heart color' },
+    { type: 'color', key: 'ringColor', label: 'Ring color' },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Ring thickness',
+      min: 0.3,
+      max: 2,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'ink',
+      label: 'Outline',
+      min: 0,
+      max: 2,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'color',
+      key: 'inkColor',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.ink) > 0
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Rings',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Sway', value: 'sway' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'glowBeat',
+      label: 'Glow on beat',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
   crown: [
     {
       type: 'select',

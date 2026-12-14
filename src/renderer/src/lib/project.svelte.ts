@@ -20,6 +20,7 @@ export type LayerKind =
   | 'circuit'
   | 'crown'
   | 'wings'
+  | 'ringheart'
 
 export type Props = Record<string, number | string>
 
@@ -350,6 +351,25 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0,
     every: 1
   },
+  ringheart: {
+    heartColor: '#e0182d',
+    ringColor: '#ffd92e',
+    inkColor: '#000000',
+    ink: 1,
+    thickness: 1,
+    motion: 'sway',
+    speed: 1,
+    size: 0.6,
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    glow: 0,
+    glowBeat: 0.4,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0.5,
+    every: 1
+  },
   antler: {
     antler: 'deer',
     style: 'neon',
@@ -502,7 +522,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   crop: 'Crop circle',
   circuit: 'Circuits',
   crown: 'Crown',
-  wings: 'Wings'
+  wings: 'Wings',
+  ringheart: 'Heart with rings'
 }
 
 export const SHAPES = [

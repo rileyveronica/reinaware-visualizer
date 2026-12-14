@@ -83,6 +83,13 @@ Tips for the photo:
 - Cutting a person or thing out of a regular photo is harder: zoom in and use the Eraser,
   a bit at a time
 
+## Heart with rings
+
+- **Effects** → **Hearts** → **Heart with rings**: a red heart with two gold rings that
+  go behind its top and cross in front, with black ink outlines like a drawing
+- The heart beats; the rings sway and glow on the beat. Change the heart, ring and
+  outline colors, ring thickness, or turn the outline off for a neon look
+
 ## Crowns and wings
 
 - **Effects** → **Crowns & wings**: queen crowns, king crowns, tiaras, and angel,
