@@ -87,9 +87,9 @@ Tips for the photo:
 ## Heart with rings
 
 - **Effects** → **Hearts** → **Heart with rings**: a red heart with two gold rings that
-  go behind its top and cross in front, with black ink outlines like a drawing
+  go behind its top and cross in front
 - The heart beats; the rings sway and glow on the beat. Change the heart, ring and
-  outline colors, ring thickness, or turn the outline off for a neon look
+  outline colors and ring thickness. **Outline** adds black ink lines like a drawing
 
 ## Crowns and wings
 

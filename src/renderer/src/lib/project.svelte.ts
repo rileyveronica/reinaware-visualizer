@@ -361,7 +361,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     heartColor: '#e0182d',
     ringColor: '#ffd92e',
     inkColor: '#000000',
-    ink: 1,
+    ink: 0,
     thickness: 1,
     motion: 'sway',
     speed: 1,

@@ -1870,7 +1870,7 @@ export const TEMPLATES: Template[] = [
     id: 'hearts-rings-neon',
     group: 'Hearts',
     name: 'Neon heart with rings',
-    description: 'Hot pink heart with glowing cyan rings, no outlines',
+    description: 'Hot pink heart with glowing cyan rings',
     art: 'radial-gradient(ellipse 50% 18% at 50% 58%, transparent 70%, #3ff0ff 72% 90%, transparent 92%), radial-gradient(circle at 50% 50%, #ff2fa6 0 30%, #16040f 32%)',
     make: () =>
       makeLayer('ringheart', 'Neon heart with rings', {
