@@ -242,7 +242,15 @@ export async function importFiles(files: FileList | File[]): Promise<Asset[]> {
   for (const file of Array.from(files)) {
     try {
       let asset: Asset
-      if (file.type.startsWith('audio/') || /\.(wav|mp3|m4a|flac|ogg|aiff?)$/i.test(file.name))
+      if (/\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/.test(file.type)) {
+        // iPhone photo: convert to JPG first (the JPG goes next to the photo).
+        const jpg = await window.api.convertHeic(pathFor(file))
+        asset = await loadAssetFromPath(newId('asset'), 'image', jpg)
+        toast(`Converted ${file.name} to JPG`)
+      } else if (
+        file.type.startsWith('audio/') ||
+        /\.(wav|mp3|m4a|flac|ogg|aiff?)$/i.test(file.name)
+      )
         asset = await loadAudio(file)
       else if (file.type.startsWith('video/')) asset = await loadVideo(file)
       else if (file.type.startsWith('image/')) asset = await loadImage(file)
@@ -250,7 +258,8 @@ export async function importFiles(files: FileList | File[]): Promise<Asset[]> {
         toast(`Can't use ${file.name} yet: try a video, image or audio file`)
         continue
       }
-      sourcePaths.set(asset.id, pathFor(file))
+      // (A converted photo already points to its JPG.)
+      if (!sourcePaths.has(asset.id)) sourcePaths.set(asset.id, pathFor(file))
       project.assets.push(asset)
       added.push(asset)
       if (asset.kind === 'audio' && !project.audio) await useAsSong(asset)

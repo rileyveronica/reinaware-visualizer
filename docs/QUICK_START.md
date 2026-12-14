@@ -28,6 +28,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 ## Tools (left side)
 
 - **V** Move: drag, resize with corners, rotate with the pink handle
+- **M** Select parts: click a line in a drawing to give that part its own layer
 - **E** Eraser: rub out parts of a layer to see what's below
 - **N** Line · **U** Shape · **T** Text
 - **Z** Zoom: click to zoom in, Option-click to zoom out, drag to move around
@@ -57,6 +58,30 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
   them. Add text in the app instead
 - Drag the pink clip bar to pick the 30–60 seconds; drag the video sideways to choose what shows
 - Add text, lyrics and effects on top, then **Export video**
+
+## Animate your own drawing
+
+Draw something on paper, take a photo with your phone, and make its parts move.
+
+1. **Import** the photo (iPhone HEIC photos are turned into JPG for you, saved next to the photo)
+2. In Properties, click **Remove white background** (hover the **i** for tips). The paper
+   becomes see-through and only your lines stay, so the drawing can sit on top of a video
+3. Press **M** (Select parts) and **click a line**: that part gets its own layer, in the same spot
+4. Parts that touch or cross another (a ring across a heart)? **Paint over** just that part
+   with the Select tool instead. Where it crosses, both parts keep their lines
+5. Select each part and animate it in Properties: **Pulse on beat**, **Float**, **Glow**,
+   **Glow on beat**. **Recolor** makes black lines show up on dark videos
+
+Tips for the photo:
+
+- It helps if the background has the same even color: white paper, in even light
+- Hold the phone straight above the paper, with no shadow of your phone on it
+- Dark marker or felt pen works better than pencil
+- Leave small gaps between parts, so one click picks each part
+- Lines too thin? Undo (⌘Z) and remove the background again with the slider toward Gentle.
+  Gray smudges left? Slide toward Strong
+- Cutting a person or thing out of a regular photo is harder: zoom in and use the Eraser,
+  a bit at a time
 
 ## Square song covers and show flyers
 

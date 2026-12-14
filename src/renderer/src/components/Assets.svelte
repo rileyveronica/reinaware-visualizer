@@ -156,7 +156,7 @@
   bind:this={input}
   type="file"
   multiple
-  accept="video/*,audio/*,image/*"
+  accept="video/*,audio/*,image/*,.heic,.heif"
   hidden
   onchange={(e) => {
     const files = e.currentTarget.files

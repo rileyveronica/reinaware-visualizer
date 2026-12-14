@@ -26,6 +26,7 @@
   import { exporter } from '../lib/exporter.svelte'
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
   import { clearMulti, multi } from '../lib/selection.svelte'
+  import { pickPainted, pickPart } from '../lib/drawing'
 
   let view: HTMLElement
   let canvas: HTMLCanvasElement
@@ -162,9 +163,22 @@
   function drawOverlay(): void {
     const ctx = overlay.getContext('2d')!
     ctx.clearRect(0, 0, overlay.width, overlay.height)
-    const painting = project.tool === 'brush' || project.tool === 'eraser'
+    const painting =
+      project.tool === 'brush' || project.tool === 'eraser' || project.tool === 'select'
     // Overlay lines are sized in screen pixels, so they stay thin when zoomed in.
     const k = screenScale()
+    if (drag?.mode === 'pick' && drag.moved && drag.points.length) {
+      // Select tool, painting over a part: show what's covered so far.
+      ctx.save()
+      ctx.strokeStyle = 'rgba(255, 47, 166, 0.4)'
+      ctx.lineWidth = brushPx() * 2
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.beginPath()
+      drag.points.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)))
+      ctx.stroke()
+      ctx.restore()
+    }
     if (painting && pointer) {
       ctx.save()
       ctx.strokeStyle = '#fff'
@@ -487,6 +501,8 @@
     | { mode: 'paint'; layer: Layer }
     | { mode: 'shape'; layer: Layer; sx: number; sy: number }
     | { mode: 'line'; layer: Layer; sx: number; sy: number }
+    /** Select tool: a click picks a part; a drag paints over one. Points in canvas pixels. */
+    | { mode: 'pick'; points: Pt[]; cx: number; cy: number; moved: boolean }
     /** Moving the view around (middle mouse button, or the Zoom tool). In screen pixels. */
     | { mode: 'pan'; cx: number; cy: number; px: number; py: number; moved: boolean }
   let drag: Drag | null = null
@@ -549,6 +565,8 @@
       hoverCursor = 'grabbing'
     } else if (e.button !== 0) {
       return
+    } else if (tool === 'select') {
+      drag = { mode: 'pick', points: [p], cx: e.clientX, cy: e.clientY, moved: false }
     } else if (tool === 'move' && endAt(p)) {
       // Grab a line end: the other end stays put as the anchor.
       const { layer, end } = endAt(p)!
@@ -706,7 +724,10 @@
       }
       return
     }
-    if (drag.mode === 'pan') {
+    if (drag.mode === 'pick') {
+      if (Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) > 4) drag.moved = true
+      drag.points.push(p)
+    } else if (drag.mode === 'pan') {
       const dx = e.clientX - drag.cx
       const dy = e.clientY - drag.cy
       if (Math.hypot(dx, dy) > 3) drag.moved = true
@@ -785,6 +806,12 @@
   }
 
   function onPointerUp(e: PointerEvent): void {
+    if (drag?.mode === 'pick') {
+      // A click picks the part under it (and everything joined to it); a drag picks
+      // just the ink painted over.
+      if (drag.moved) void pickPainted(drag.points, brushPx())
+      else void pickPart(drag.points[0], 18 * screenScale())
+    }
     if (drag?.mode === 'pan') {
       // A click (no drag) with the Zoom tool zooms in there; Option/Alt-click zooms out.
       if (!drag.moved && project.tool === 'zoom' && e.button === 0) {
@@ -937,6 +964,22 @@
       </span>
     {:else if project.tool === 'text'}
       <span class="note">Click on the canvas where you want the words, then type them</span>
+    {:else if project.tool === 'select'}
+      <label class="size" title="How wide the paint-over brush is">
+        Paint size
+        <input
+          type="range"
+          min="0.005"
+          max="0.25"
+          step="0.001"
+          bind:value={project.brushSize}
+          style="--fill:{((project.brushSize - 0.005) / 0.245) * 100}%"
+        />
+      </label>
+      <span class="note">
+        Click a line in a drawing to give that part its own layer · parts that touch or cross: paint
+        over just that part · remove the background first (Properties)
+      </span>
     {:else if project.tool === 'zoom'}
       <span class="note">
         Click to zoom in · Option/Alt-click to zoom out · drag to move around · 0 fits the canvas.
@@ -1410,7 +1453,8 @@
   }
 
   .overlay.tool-brush,
-  .overlay.tool-eraser {
+  .overlay.tool-eraser,
+  .overlay.tool-select {
     cursor: none;
   }
 

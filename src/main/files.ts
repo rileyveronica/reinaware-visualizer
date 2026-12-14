@@ -1,5 +1,6 @@
 // Project files, media streaming, the File menu and the "save changes?" prompt.
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol } from 'electron'
+import { execFile } from 'child_process'
 import { createReadStream, promises as fs } from 'fs'
 import { basename, dirname, extname, join } from 'path'
 import { Readable } from 'stream'
@@ -93,6 +94,15 @@ function handleMedia(): void {
 
 const recoveryPath = (): string => join(app.getPath('userData'), `recovery.${PROJECT_EXT}`)
 
+async function exists(path: string): Promise<boolean> {
+  try {
+    await fs.stat(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Write through a temporary file, so a crash mid-save never leaves a half-written project. */
 async function writeSafely(path: string, text: string): Promise<void> {
   const tmp = `${path}.saving`
@@ -157,6 +167,37 @@ function handleIpc(): void {
     } catch {
       return false
     }
+  })
+
+  /**
+   * iPhone photos (HEIC) can't be shown by the app: make a JPG copy with macOS's own
+   * converter (sips). It goes next to the photo, so projects link to a file that stays;
+   * if that folder can't be written to, into the app's own Converted folder.
+   */
+  ipcMain.handle('media:convert-heic', async (_e, path: string) => {
+    if (process.platform !== 'darwin') {
+      throw new Error('HEIC photos can only be converted on a Mac. Save the photo as JPG first')
+    }
+    const name = basename(path, extname(path))
+    const folders = [dirname(path), join(app.getPath('userData'), 'Converted')]
+    for (const folder of folders) {
+      try {
+        await fs.mkdir(folder, { recursive: true })
+        let out = join(folder, `${name}.jpg`)
+        for (let n = 2; await exists(out); n++) out = join(folder, `${name} ${n}.jpg`)
+        await new Promise<void>((resolve, reject) =>
+          execFile(
+            'sips',
+            ['-s', 'format', 'jpeg', '-s', 'formatOptions', '95', path, '--out', out],
+            (err) => (err ? reject(err) : resolve())
+          )
+        )
+        return out
+      } catch {
+        // Try the next folder.
+      }
+    }
+    throw new Error("Couldn't convert this HEIC photo. Save it as JPG first")
   })
 
   /** A moved file is often sitting next to the project file: look there first. */

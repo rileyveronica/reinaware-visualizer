@@ -84,17 +84,30 @@ function drawMediaLayer(
   const rect = mediaRect(layer, w, h)
   if (!el || !rect) return
   const s = pulseScale(layer, t)
+  const drift = floatOffset(layer, w, h, t)
   const dw = rect.w * s
   const dh = rect.h * s
-  const dx = rect.x + rect.w / 2 - dw / 2
-  const dy = rect.y + rect.h / 2 - dh / 2
+  const dx = rect.x + rect.w / 2 - dw / 2 + drift.x
+  const dy = rect.y + rect.h / 2 - dh / 2 + drift.y
   ctx.globalAlpha = num(layer, 'opacity')
   ctx.globalCompositeOperation = (str(layer, 'blend') || 'source-over') as GlobalCompositeOperation
+
+  const recolor = num(layer, 'recolor') === 1
+  const ink = str(layer, 'inkColor')
+  // Glow: a halo that follows the picture's shape (its see-through parts stay clear),
+  // flaring and brightening on the beat.
+  const beat = (num(layer, 'glowBeat') || 0) * beatEnvelope(t, num(layer, 'every') || 1)
+  const glow = (num(layer, 'glow') || 0) + beat
+  if (glow > 0) {
+    ctx.shadowColor = recolor ? ink : str(layer, 'glowColor')
+    ctx.shadowBlur = glow * Math.min(w, h) * 0.03
+    if (beat > 0) ctx.filter = `brightness(${1 + beat * 0.6})`
+  }
 
   const mask = masks.get(layer.id)
   const filter = filterOf(layer)
   const filtered = filter.filter !== 'none'
-  if (!mask && !filtered) {
+  if (!mask && !filtered && !recolor) {
     ctx.drawImage(el, dx, dy, dw, dh)
     return
   }
@@ -116,6 +129,12 @@ function drawMediaLayer(
   if (mask) {
     sc.globalCompositeOperation = 'destination-in'
     sc.drawImage(mask, 0, 0, sw, sh)
+  }
+  if (recolor) {
+    // Every visible pixel takes the ink color, keeping its see-through edges.
+    sc.globalCompositeOperation = 'source-in'
+    sc.fillStyle = ink
+    sc.fillRect(0, 0, sw, sh)
   }
   const out = filtered ? applyFilter(scratch, filter, t, beatEnvelope(t, 1)) : scratch
   ctx.drawImage(out, 0, 0, sw, sh, dx, dy, dw, dh)

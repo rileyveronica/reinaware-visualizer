@@ -17,6 +17,8 @@ import { clearMulti } from './selection.svelte'
 /** Whether a layer changes over time, so merging would freeze it. */
 function moves(l: Layer): boolean {
   if (Number(l.props.pulse) > 0) return true
+  if (Number(l.props.float) > 0 || Number(l.props.floatSide) > 0) return true
+  if (Number(l.props.glowBeat) > 0) return true
   if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
     return true
   if (

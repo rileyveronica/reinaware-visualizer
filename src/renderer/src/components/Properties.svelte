@@ -9,6 +9,7 @@
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
   import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
   import type { Layer } from '../lib/project.svelte'
+  import { removeBackground } from '../lib/drawing'
 
   const layer = $derived(selectedLayer())
   const controls = $derived(
@@ -20,6 +21,24 @@
   let lyricsTab = $state<'words' | 'style'>('words')
   const shownControls = $derived(layer?.kind === 'lyrics' && lyricsTab === 'words' ? [] : controls)
   let input = $state<HTMLInputElement>()
+  /** Remove white background: how much counts as paper (0 gentle .. 1 strong). */
+  let cleanStrength = $state(0.5)
+  let cleaning = $state(false)
+
+  const CLEAN_TIP =
+    'Makes the paper behind a drawing see-through, keeping the lines, so the drawing can sit on top of a video.\n\n' +
+    'It helps if the background has the same even color: white paper, in even light, with no shadow of your phone on it. Dark marker or pen works better than pencil.\n\n' +
+    'Lines too thin or broken? Undo (⌘Z) and slide toward Gentle. Gray patches or smudges left? Undo and slide toward Strong.\n\n' +
+    'Cutting a person or thing out of a photo is harder: use the Eraser, zoomed in, a bit at a time.'
+
+  async function clean(l: Layer): Promise<void> {
+    cleaning = true
+    try {
+      await removeBackground(l, cleanStrength)
+    } finally {
+      cleaning = false
+    }
+  }
 
   // Re-read mask state whenever a stroke happens.
   const erased = $derived.by(() => {
@@ -139,7 +158,7 @@
         bind:this={input}
         type="file"
         multiple
-        accept="video/*,image/*"
+        accept="video/*,image/*,.heic,.heif"
         hidden
         onchange={(e) => {
           const files = e.currentTarget.files
@@ -182,6 +201,33 @@
       <span>{asset?.name ?? 'Missing file'}</span>
       <button class="btn" onclick={() => (picking = true)}>Change…</button>
     </div>
+    {#if asset?.kind === 'image'}
+      <div class="clean">
+        <div class="clean-row">
+          <button class="btn" disabled={cleaning} onclick={() => void clean(layer)}>
+            {cleaning ? 'Removing…' : 'Remove white background'}
+          </button>
+          <span class="info" title={CLEAN_TIP} aria-label={CLEAN_TIP} role="img">i</span>
+        </div>
+        <label class="clean-strength">
+          <span>Gentle</span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            bind:value={cleanStrength}
+            style="--fill:{cleanStrength * 100}%"
+            aria-label="How much to remove"
+          />
+          <span>Strong</span>
+        </label>
+        <p class="clean-hint">
+          Then use the <b>Select tool (M)</b>: click a part of the drawing to give it its own layer,
+          to pulse, float or glow.
+        </p>
+      </div>
+    {/if}
   {/if}
 
   {#each shownControls as c (c.key)}
@@ -431,6 +477,58 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .clean {
+    margin: -4px 0 14px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .clean-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* The ⓘ info tip: hover to read. */
+  .info {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font:
+      italic 700 11px Georgia,
+      serif;
+    cursor: help;
+  }
+
+  .clean-strength {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .clean-strength input {
+    flex: 1;
+  }
+
+  .clean-hint {
+    margin: 8px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .clean-hint b {
+    color: var(--text);
   }
 
   .prop {
