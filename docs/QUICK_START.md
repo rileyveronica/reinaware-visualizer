@@ -27,7 +27,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 ## Tools (left side)
 
-- **V** Move: drag, resize with corners, rotate with the pink handle
+- **V** Move: drag, resize with corners, rotate with the pink handle. Shapes, crowns, wings
+  and the heart with rings also have round side handles: drag them to make it wider or taller
 - **M** Select parts: click a line in a drawing to give that part its own layer
 - **E** Eraser: rub out parts of a layer to see what's below
 - **N** Line · **U** Shape · **T** Text

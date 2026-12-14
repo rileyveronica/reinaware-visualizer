@@ -331,6 +331,7 @@ export function drawCrown(
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
   ctx.translate(n(layer, 'x') * w + m.dx, n(layer, 'y') * h + m.dy)
   ctx.rotate(((n(layer, 'rotation') || 0) * Math.PI) / 180 + m.angle)
+  ctx.scale(n(layer, 'stretchX') || 1, n(layer, 'stretchY') || 1)
   ctx.scale(R * m.scale, R * m.scale)
   // The layer's y is the middle of the crown, not its band.
   ctx.translate(0, 0.45)
@@ -655,6 +656,7 @@ export function drawWings(
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
   ctx.translate(n(layer, 'x') * w + base.dx, n(layer, 'y') * h + base.dy)
   ctx.rotate(((n(layer, 'rotation') || 0) * Math.PI) / 180 + base.angle)
+  ctx.scale(n(layer, 'stretchX') || 1, n(layer, 'stretchY') || 1)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   const glowColor = colorAt(0.5)

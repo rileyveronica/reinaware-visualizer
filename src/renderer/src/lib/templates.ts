@@ -1894,8 +1894,7 @@ export const TEMPLATES: Template[] = [
         h: 0.4,
         fill: 1,
         fillColor: '#e0218a',
-        stroke: 0.3,
-        strokeColor: '#000000',
+        stroke: 0,
         glow: 0.8,
         pulse: 0.8
       })

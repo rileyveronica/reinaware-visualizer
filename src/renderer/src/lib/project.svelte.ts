@@ -313,6 +313,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     every: 1
   },
   crown: {
+    stretchX: 1,
+    stretchY: 1,
     crown: 'queen',
     style: 'neon',
     colors: 'one',
@@ -332,6 +334,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     every: 1
   },
   wings: {
+    stretchX: 1,
+    stretchY: 1,
     wings: 'angel',
     style: 'neon',
     colors: 'two',
@@ -352,6 +356,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     every: 1
   },
   ringheart: {
+    stretchX: 1,
+    stretchY: 1,
     heartColor: '#e0182d',
     ringColor: '#ffd92e',
     inkColor: '#000000',
@@ -628,6 +634,16 @@ export function sizeKeys(layer: Layer): string[] {
     default:
       return ['size']
   }
+}
+
+/**
+ * Which properties the side handles change: a shape's own width and height, or a
+ * Width/Height stretch for layers that only have one size. Null: corners only.
+ */
+export function stretchKeys(layer: Layer): { x: string; y: string } | null {
+  if (layer.kind === 'shape') return { x: 'w', y: 'h' }
+  if (layer.props.stretchX !== undefined) return { x: 'stretchX', y: 'stretchY' }
+  return null
 }
 
 /** Switch what the project is for, with that type's shape and length. */

@@ -1126,6 +1126,24 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       step: 0.01,
       percent: true
     },
+    {
+      type: 'slider',
+      key: 'stretchX',
+      label: 'Width',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchY',
+      label: 'Height',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
     ...pulse,
     blend,
     opacity
@@ -1193,6 +1211,24 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       showIf: (l) => l.props.motion !== 'static'
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'stretchX',
+      label: 'Width',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchY',
+      label: 'Height',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
     ...pulse,
     blend,
     opacity
@@ -1276,6 +1312,24 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       showIf: (l) => l.props.motion === 'flap' || l.props.motion === 'beat'
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'stretchX',
+      label: 'Width',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'stretchY',
+      label: 'Height',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
     ...pulse,
     blend,
     opacity

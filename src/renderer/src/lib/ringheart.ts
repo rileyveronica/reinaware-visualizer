@@ -102,6 +102,7 @@ export function drawRingHeart(
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
   ctx.translate(n(layer, 'x') * w, n(layer, 'y') * h)
   ctx.rotate(((n(layer, 'rotation') || 0) * Math.PI) / 180)
+  ctx.scale(n(layer, 'stretchX') || 1, n(layer, 'stretchY') || 1)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   const ringShine = lighter(ringColor, 0.35)

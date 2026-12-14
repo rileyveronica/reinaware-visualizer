@@ -738,7 +738,24 @@ function drawFilm(
 // ---- Selection boxes for the Move tool ------------------------------------------
 
 /** Where a movable layer sits on the canvas, in canvas pixels. */
+/** The layer's selection box, widened or heightened by its Width and Height stretch. */
 export function layerBox(layer: Layer, w: number, h: number): Box | null {
+  const box = unstretchedBox(layer, w, h)
+  const sx = Number(layer.props.stretchX) || 1
+  const sy = Number(layer.props.stretchY) || 1
+  if (!box || (sx === 1 && sy === 1)) return box
+  // Stretching happens around the layer's own point (x, y), as it is drawn.
+  const ax = num(layer, 'x') * w
+  const ay = num(layer, 'y') * h
+  return {
+    x: ax + (box.x - ax) * sx,
+    y: ay + (box.y - ay) * sy,
+    w: box.w * sx,
+    h: box.h * sy
+  }
+}
+
+function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   const base = Math.min(w, h)
   if (layer.kind === 'pulse') {
     const r = (num(layer, 'size') * base) / 2
