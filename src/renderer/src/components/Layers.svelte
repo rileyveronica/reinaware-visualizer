@@ -63,6 +63,10 @@
         return `background:linear-gradient(${layer.props.sunColor2} 0 45%,${layer.props.fillColor} 46%),${layer.props.fillColor}`
       case 'wire':
         return `background:repeating-linear-gradient(45deg,${layer.props.color} 0 1px,#120f22 1px 6px)`
+      case 'crown':
+        return `background:linear-gradient(${layer.props.color} 0 60%,${layer.props.gemColor} 61% 70%,${layer.props.color} 71%)`
+      case 'wings':
+        return `background:radial-gradient(ellipse at 50% 60%,${layer.props.color},${layer.props.color2} 60%,#120f22 62%)`
       case 'antler':
         return `background:linear-gradient(160deg,${layer.props.color},${layer.props.color2})`
       case 'fractal':

@@ -13,6 +13,7 @@ export interface Template {
     | 'Flowers'
     | 'Fractals'
     | 'Antlers'
+    | 'Crowns & wings'
     | 'Skulls'
     | 'Spaceships'
     | 'Alien shapes'
@@ -385,6 +386,188 @@ export const TEMPLATES: Template[] = [
         colors: 'rainbow',
         detail: 0.7,
         size: 0.8
+      })
+  },
+  {
+    id: 'crown-queen',
+    group: 'Crowns & wings',
+    name: 'Neon queen crown',
+    description: 'Glowing pink crown with cyan jewels that sparkle on the beat',
+    art: 'linear-gradient(135deg, #ff2fa6, #3ff0ff)',
+    make: () =>
+      makeLayer('crown', 'Neon queen crown', {
+        crown: 'queen',
+        color: '#ff2fa6',
+        gemColor: '#3ff0ff'
+      })
+  },
+  {
+    id: 'crown-queen-hearts',
+    group: 'Crowns & wings',
+    name: 'Neon queen crown with hearts',
+    description: 'Purple crown topped with glowing pink hearts',
+    art: 'linear-gradient(135deg, #9b5cff, #ff2fa6)',
+    make: () =>
+      makeLayer('crown', 'Neon queen crown with hearts', {
+        crown: 'queen-hearts',
+        color: '#9b5cff',
+        gemColor: '#ff2fa6'
+      })
+  },
+  {
+    id: 'crown-queen-gold',
+    group: 'Crowns & wings',
+    name: 'Neon gold queen crown',
+    description: 'Warm yellow neon crown with pink jewels',
+    art: 'linear-gradient(135deg, #ffd23f, #ff2fa6)',
+    make: () =>
+      makeLayer('crown', 'Neon gold queen crown', {
+        crown: 'queen',
+        motion: 'rock',
+        color: '#ffd23f',
+        gemColor: '#ff2fa6'
+      })
+  },
+  {
+    id: 'crown-king',
+    group: 'Crowns & wings',
+    name: 'Neon king crown',
+    description: 'Cyan arches with an orb and cross on top',
+    art: 'linear-gradient(135deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('crown', 'Neon king crown', {
+        crown: 'king',
+        color: '#3ff0ff',
+        gemColor: '#ff2fa6'
+      })
+  },
+  {
+    id: 'crown-king-cross',
+    group: 'Crowns & wings',
+    name: 'Neon king crown with crosses',
+    description: 'Electric blue crown with crosses, floating',
+    art: 'linear-gradient(135deg, #2f8bff, #ffd23f)',
+    make: () =>
+      makeLayer('crown', 'Neon king crown with crosses', {
+        crown: 'king-cross',
+        motion: 'float',
+        color: '#2f8bff',
+        gemColor: '#ffd23f'
+      })
+  },
+  {
+    id: 'crown-tiara',
+    group: 'Crowns & wings',
+    name: 'Neon tiara',
+    description: 'A delicate ice-blue tiara with a big center jewel',
+    art: 'linear-gradient(135deg, #9fe8ff, #ff6ec7)',
+    make: () =>
+      makeLayer('crown', 'Neon tiara', {
+        crown: 'tiara',
+        sparkle: 0.8,
+        color: '#9fe8ff',
+        gemColor: '#ff6ec7'
+      })
+  },
+  {
+    id: 'crown-tiara-drops',
+    group: 'Crowns & wings',
+    name: 'Neon tiara with drops',
+    description: 'Pink tiara with hanging teardrop jewels',
+    art: 'linear-gradient(135deg, #ff6ec7, #ffffff)',
+    make: () =>
+      makeLayer('crown', 'Neon tiara with drops', {
+        crown: 'tiara-drops',
+        sparkle: 0.8,
+        color: '#ff6ec7',
+        gemColor: '#ffffff'
+      })
+  },
+  {
+    id: 'crown-rainbow',
+    group: 'Crowns & wings',
+    name: 'Rainbow queen crown',
+    description: 'A crown that cycles through the rainbow',
+    art: 'conic-gradient(#ff2fa6, #ffd23f, #3ff0ff, #9b5cff, #ff2fa6)',
+    make: () =>
+      makeLayer('crown', 'Rainbow queen crown', {
+        crown: 'queen',
+        colors: 'rainbow',
+        color: '#ff2fa6',
+        gemColor: '#ffffff'
+      })
+  },
+  {
+    id: 'wings-angel',
+    group: 'Crowns & wings',
+    name: 'Neon angel wings',
+    description: 'White-to-pink glowing feathers that gently flap',
+    art: 'linear-gradient(135deg, #ffffff, #ff6ec7)',
+    make: () =>
+      makeLayer('wings', 'Neon angel wings', {
+        wings: 'angel',
+        color: '#ffffff',
+        color2: '#ff6ec7'
+      })
+  },
+  {
+    id: 'wings-angel-beat',
+    group: 'Crowns & wings',
+    name: 'Neon angel wings, flap on beat',
+    description: 'Cyan-to-pink feathers that beat with the music',
+    art: 'linear-gradient(135deg, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('wings', 'Neon angel wings, flap on beat', {
+        wings: 'angel',
+        motion: 'beat',
+        flap: 0.35,
+        color: '#3ff0ff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'wings-butterfly',
+    group: 'Crowns & wings',
+    name: 'Neon butterfly wings',
+    description: 'Pink and purple butterfly wings, fluttering',
+    art: 'linear-gradient(135deg, #ff6ec7, #9b5cff)',
+    make: () =>
+      makeLayer('wings', 'Neon butterfly wings', {
+        wings: 'butterfly',
+        gap: 0.4,
+        speed: 1.6,
+        color: '#ff6ec7',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wings-butterfly-rainbow',
+    group: 'Crowns & wings',
+    name: 'Rainbow butterfly wings',
+    description: 'Rainbow butterfly wings that flap on the beat',
+    art: 'conic-gradient(#ff2fa6, #9b5cff, #3ff0ff, #ff2fa6)',
+    make: () =>
+      makeLayer('wings', 'Rainbow butterfly wings', {
+        wings: 'butterfly',
+        colors: 'rainbow',
+        motion: 'beat',
+        gap: 0.4,
+        color: '#ff2fa6',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'wings-bat',
+    group: 'Crowns & wings',
+    name: 'Neon devil wings',
+    description: 'Red neon bat wings, slowly flapping',
+    art: 'linear-gradient(135deg, #ff2040, #ff8a3f)',
+    make: () =>
+      makeLayer('wings', 'Neon devil wings', {
+        wings: 'bat',
+        speed: 0.7,
+        color: '#ff2040',
+        color2: '#ff8a3f'
       })
   },
   {

@@ -11,6 +11,7 @@
     'Flowers',
     'Fractals',
     'Antlers',
+    'Crowns & wings',
     'Skulls',
     'Spaceships',
     'Alien shapes',

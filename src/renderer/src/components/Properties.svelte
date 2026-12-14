@@ -203,8 +203,9 @@
     </div>
     {#if asset?.kind === 'image'}
       <div class="clean">
+        <p class="clean-title">Photo of a drawing on paper? Make the paper see-through:</p>
         <div class="clean-row">
-          <button class="btn" disabled={cleaning} onclick={() => void clean(layer)}>
+          <button class="btn primary" disabled={cleaning} onclick={() => void clean(layer)}>
             {cleaning ? 'Removing…' : 'Remove white background'}
           </button>
           <span class="info" title={CLEAN_TIP} aria-label={CLEAN_TIP} role="img">i</span>
@@ -484,6 +485,22 @@
     padding: 10px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
+  }
+
+  .clean {
+    border-color: var(--pink);
+    background: rgba(255, 47, 166, 0.06);
+  }
+
+  .clean-title {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .clean-row .btn {
+    flex: 1;
   }
 
   .clean-row {

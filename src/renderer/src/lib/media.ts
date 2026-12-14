@@ -347,7 +347,16 @@ export function useAssetInLayer(layer: Layer, asset: Asset, at?: { x: number; y:
   clearMask(layer.id)
   project.selectedId = layer.id
   syncVideos(true)
+  if (asset.kind === 'image' && !drawingTipShown) {
+    drawingTipShown = true
+    toast(
+      'Photo of a drawing? Properties has a pink "Remove white background" button to make the paper see-through.'
+    )
+  }
 }
+
+/** The tip about removing a drawing's paper shows once per session. */
+let drawingTipShown = false
 
 /** Add an asset as a new layer above the selected one. */
 export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void {

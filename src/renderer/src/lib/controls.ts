@@ -3,6 +3,7 @@ import type { Layer, LayerKind } from './project.svelte'
 import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 import { ANTLER_TYPES } from './antlers'
+import { CROWN_TYPES, WING_TYPES } from './regalia'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
 import { CROP_TYPES } from './crop'
@@ -1063,6 +1064,156 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 1,
       step: 0.01,
       percent: true
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  crown: [
+    {
+      type: 'select',
+      key: 'crown',
+      label: 'Crown',
+      options: CROWN_TYPES.map((c) => ({ label: c.label, value: c.value }))
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Shiny', value: 'shiny' },
+        { label: 'Neon', value: 'neon' },
+        { label: 'Solid', value: 'solid' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'One color', value: 'one' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Metal color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    { type: 'color', key: 'gemColor', label: 'Jewel color' },
+    {
+      type: 'slider',
+      key: 'sparkle',
+      label: 'Jewels sparkle on the beat',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Float', value: 'float' },
+        { label: 'Rock', value: 'rock' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  wings: [
+    {
+      type: 'select',
+      key: 'wings',
+      label: 'Wings',
+      options: WING_TYPES.map((c) => ({ label: c.label, value: c.value }))
+    },
+    {
+      type: 'slider',
+      key: 'gap',
+      label: 'Space between the wings',
+      min: 0,
+      max: 2.5,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Soft', value: 'soft' },
+        { label: 'Neon', value: 'neon' },
+        { label: 'Solid', value: 'solid' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Inside to tips', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Inside color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Tip color',
+      showIf: (l) => l.props.colors !== 'rainbow' && l.props.style !== 'solid'
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Flap', value: 'flap' },
+        { label: 'Flap on beat', value: 'beat' },
+        { label: 'Float', value: 'float' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'slider',
+      key: 'flap',
+      label: 'How far they flap',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.motion === 'flap' || l.props.motion === 'beat'
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
     ...pulse,
