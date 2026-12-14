@@ -53,6 +53,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 - **New** → **Reel from a video**, then pick the video. It fills the tall frame and its sound
   becomes the song
+- Use a version of the video without words or credits on it: the tall frame cuts through
+  them. Add text in the app instead
 - Drag the pink clip bar to pick the 30–60 seconds; drag the video sideways to choose what shows
 - Add text, lyrics and effects on top, then **Export video**
 
