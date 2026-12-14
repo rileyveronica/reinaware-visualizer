@@ -20,6 +20,7 @@ import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
+import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 
@@ -755,6 +756,8 @@ export function layerBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'wire') return wireBox(layer, w, h)
   if (layer.kind === 'crop') return cropBox(layer, w, h)
   if (layer.kind === 'circuit') return circuitBox(layer, w, h)
+  if (layer.kind === 'crown') return crownBox(layer, w, h)
+  if (layer.kind === 'wings') return wingsBox(layer, w, h)
   if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -911,6 +914,12 @@ export function drawLayer(
         break
       case 'wire':
         drawWire(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'crown':
+        drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'wings':
+        drawWings(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'antler':
         drawAntlers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

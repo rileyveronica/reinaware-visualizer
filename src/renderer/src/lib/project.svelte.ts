@@ -18,6 +18,8 @@ export type LayerKind =
   | 'landscape'
   | 'crop'
   | 'circuit'
+  | 'crown'
+  | 'wings'
 
 export type Props = Record<string, number | string>
 
@@ -309,6 +311,45 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0.2,
     every: 1
   },
+  crown: {
+    crown: 'queen',
+    style: 'shiny',
+    colors: 'one',
+    color: '#ffd23f',
+    gemColor: '#ff2fa6',
+    sparkle: 0.6,
+    motion: 'static',
+    speed: 1,
+    size: 0.3,
+    x: 0.5,
+    y: 0.3,
+    rotation: 0,
+    glow: 0.3,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0.15,
+    every: 1
+  },
+  wings: {
+    wings: 'angel',
+    style: 'soft',
+    colors: 'two',
+    color: '#ffffff',
+    color2: '#ffc2e2',
+    gap: 0.9,
+    motion: 'flap',
+    flap: 0.4,
+    speed: 1,
+    size: 0.35,
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    glow: 0.3,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0,
+    every: 1
+  },
   antler: {
     antler: 'deer',
     style: 'neon',
@@ -459,7 +500,9 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   wire: '3D wireframe',
   landscape: 'Landscape',
   crop: 'Crop circle',
-  circuit: 'Circuits'
+  circuit: 'Circuits',
+  crown: 'Crown',
+  wings: 'Wings'
 }
 
 export const SHAPES = [

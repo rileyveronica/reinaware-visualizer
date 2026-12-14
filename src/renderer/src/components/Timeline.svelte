@@ -66,6 +66,8 @@
     landscape: 'rgba(255,47,166,.22)',
     crop: 'rgba(61,220,151,.22)',
     circuit: 'rgba(63,240,255,.22)',
+    crown: 'rgba(255,210,63,.28)',
+    wings: 'rgba(255,194,226,.25)',
     lyrics: 'rgba(255,255,255,.16)'
   }
 

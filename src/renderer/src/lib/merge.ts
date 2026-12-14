@@ -29,7 +29,9 @@ function moves(l: Layer): boolean {
       l.kind === 'wire' ||
       l.kind === 'landscape' ||
       l.kind === 'crop' ||
-      l.kind === 'circuit') &&
+      l.kind === 'circuit' ||
+      l.kind === 'crown' ||
+      l.kind === 'wings') &&
     l.props.motion !== 'static'
   )
     return true

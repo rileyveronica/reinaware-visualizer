@@ -83,6 +83,17 @@ Tips for the photo:
 - Cutting a person or thing out of a regular photo is harder: zoom in and use the Eraser,
   a bit at a time
 
+## Crowns and wings
+
+- **Effects** → **Crowns & wings**: queen crowns, king crowns, tiaras, and angel,
+  butterfly or devil wings. Click one to preview, then **+ Add as layer**
+- Move and resize it like any layer, and drag the round handle to tilt a crown
+- Crowns: pick **Shiny**, **Neon** or **Solid**, the metal and jewel colors, and how
+  much the jewels sparkle on the beat
+- Wings: **Space between the wings** opens them wide enough to put a heart (or your
+  drawing) in the middle. **Flap**, **Flap on beat** or **Float**
+- Put the wings layer below your drawing and the crown above it in the Layers list
+
 ## Square song covers and show flyers
 
 - **New** → **Square cover or flyer** (1:1, for Instagram and other posts)
