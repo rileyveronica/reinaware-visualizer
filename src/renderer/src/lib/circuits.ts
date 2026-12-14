@@ -8,6 +8,7 @@ import type { Layer } from './project.svelte'
 export const CIRCUIT_TYPES = [
   { value: 'frame', label: 'Circuit frame' },
   { value: 'corners', label: 'Corner brackets' },
+  { value: 'corner', label: 'Single corner' },
   { value: 'dial', label: 'HUD dial' },
   { value: 'traces', label: 'Circuit traces' },
   { value: 'bar', label: 'Data bar' }
@@ -42,6 +43,14 @@ interface Pen {
   accent: string
   detail: number
   env: number // the beat, 0..1
+  /** When set, how far right and down the drawing reaches (used to size a corner's box). */
+  reach?: [number, number]
+}
+
+function reachTo(p: Pen, x: number, y: number): void {
+  if (!p.reach) return
+  p.reach[0] = Math.max(p.reach[0], x)
+  p.reach[1] = Math.max(p.reach[1], y)
 }
 
 function line(p: Pen, pts: P[], width = 1, color = p.color): void {
@@ -52,6 +61,7 @@ function line(p: Pen, pts: P[], width = 1, color = p.color): void {
   ctx.strokeStyle = color
   ctx.lineWidth = p.lw * width
   ctx.stroke()
+  for (const [x, y] of pts) reachTo(p, x + p.lw * width, y + p.lw * width)
 }
 
 /** A node: a ring with a dot, where a trace ends. */
@@ -66,6 +76,7 @@ function node(p: Pen, x: number, y: number, size = 1): void {
   ctx.arc(x, y, p.lw * 1.8 * size, 0, TAU)
   ctx.fillStyle = p.accent
   ctx.fill()
+  reachTo(p, x + p.lw * 5.2 * size, y + p.lw * 5.2 * size)
 }
 
 /** A light travelling along a trace, when the circuits are alive. */
@@ -111,9 +122,11 @@ function arrow(p: Pen, x: number, y: number, ang: number, size = 1): void {
 function block(p: Pen, x: number, y: number, w: number, h: number): void {
   const phase = p.r()
   const blink = p.r() < 0.3
+  reachTo(p, x + w, y + h)
   if (p.alive && blink && Math.sin(p.T * 3 + phase * 40) > 0.4) return
   p.ctx.fillStyle = p.r() < 0.2 ? p.accent : p.color
   p.ctx.fillRect(x, y, w, h)
+  reachTo(p, x + w, y + h)
 }
 
 // ---- HUD dial ---------------------------------------------------------------------
@@ -802,6 +815,48 @@ function piece(p: Pen, type: string, U: number, layer: Layer): void {
   }
 }
 
+/** Which way a single corner opens: top left opens right and down, and so on. */
+const CORNER_SIDES: Record<string, [number, number]> = {
+  tl: [1, 1],
+  tr: [-1, 1],
+  bl: [1, -1],
+  br: [-1, -1]
+}
+
+const reachCache = new Map<string, [number, number]>()
+let tinyCanvas: HTMLCanvasElement | null = null
+
+/** How far a single corner's drawing reaches right and down (before its size), in pixels. */
+function cornerReach(layer: Layer, base: number): [number, number] {
+  const seed = n(layer, 'seed') || 1
+  const thickness = n(layer, 'thickness') || 0.3
+  const key = `${seed}:${thickness}:${Math.round(base)}`
+  let reach = reachCache.get(key)
+  if (!reach) {
+    if (reachCache.size > 32) reachCache.clear()
+    // Draw it once, unseen, with the same random numbers, and note where it reaches.
+    tinyCanvas ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 })
+    const tiny = tinyCanvas.getContext('2d')!
+    const p: Pen = {
+      ctx: tiny,
+      r: rng(seed),
+      T: 0,
+      alive: false,
+      lw: Math.max(0.7, thickness * base * 0.004),
+      base,
+      color: '#fff',
+      accent: '#fff',
+      detail: 0.5,
+      env: 0,
+      reach: [0, 0]
+    }
+    corner(p)
+    reach = [p.reach![0] + base * 0.01, p.reach![1] + base * 0.01]
+    reachCache.set(key, reach)
+  }
+  return reach
+}
+
 /** Pieces, dials and bars can be turned; frames and traces fill the whole canvas. */
 export function canRotate(layer: Layer): boolean {
   const t = s(layer, 'circuit')
@@ -878,6 +933,15 @@ export function drawCircuit(
       case 'corners':
         frame(p, w, h, n(layer, 'margin'), false)
         break
+      case 'corner': {
+        // One corner bracket, its outer point at the layer's x/y, so it can be lined up
+        // exactly with a picture's corner.
+        const [sx, sy] = CORNER_SIDES[s(layer, 'corner')] ?? [1, 1]
+        g.translate(cx, cy)
+        g.scale(sx * size, sy * size)
+        corner(p)
+        break
+      }
       default:
         frame(p, w, h, n(layer, 'margin'), true)
     }
@@ -914,6 +978,17 @@ export function circuitBox(
     const cx = n(layer, 'x') * w
     const cy = n(layer, 'y') * h
     return { x: cx - dx, y: cy - dy, w: dx * 2, h: dy * 2 }
+  }
+  if (type === 'corner') {
+    // From the corner point inward, as far as this corner's lines actually reach.
+    const [sx, sy] = CORNER_SIDES[s(layer, 'corner')] ?? [1, 1]
+    const size = n(layer, 'size')
+    const [rx, ry] = cornerReach(layer, base)
+    const bw = rx * size
+    const bh = ry * size
+    const ax = n(layer, 'x') * w
+    const ay = n(layer, 'y') * h
+    return { x: sx > 0 ? ax : ax - bw, y: sy > 0 ? ay : ay - bh, w: bw, h: bh }
   }
   if (type === 'dial') {
     const R = base * 0.4 * n(layer, 'size')

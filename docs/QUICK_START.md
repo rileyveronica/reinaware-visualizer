@@ -84,6 +84,15 @@ Tips for the photo:
 - Cutting a person or thing out of a regular photo is harder: zoom in and use the Eraser,
   a bit at a time
 
+## Circuit frame around a picture
+
+- **Effects** → **Circuit parts** → **Frame corner** (top left, top right, bottom left,
+  bottom right): add each corner as its own layer
+- A corner's position is its outer point: drag it right onto the picture's corner (zoom in
+  to line it up exactly). Resizing keeps that point in place
+- Change **Which corner** in Properties. All four start with the same design; if you change
+  **Design**, give the other corners the same number so they match
+
 ## More hearts
 
 - **3D beating heart**: a shaded red heart, lighter at the top left and darker at the

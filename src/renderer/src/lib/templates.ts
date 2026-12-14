@@ -1175,6 +1175,66 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('circuit', 'Data bar', { circuit: 'bar', y: 0.2, size: 0.7, seed: 9 })
   },
   {
+    id: 'circuit-corner-tl',
+    group: 'Circuit parts',
+    name: 'Frame corner, top left',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, top left', {
+        circuit: 'corner',
+        corner: 'tl',
+        x: 0.03,
+        y: 0.05,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-tr',
+    group: 'Circuit parts',
+    name: 'Frame corner, top right',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(225deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, top right', {
+        circuit: 'corner',
+        corner: 'tr',
+        x: 0.97,
+        y: 0.05,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-bl',
+    group: 'Circuit parts',
+    name: 'Frame corner, bottom left',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(45deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, bottom left', {
+        circuit: 'corner',
+        corner: 'bl',
+        x: 0.03,
+        y: 0.95,
+        size: 0.7
+      })
+  },
+  {
+    id: 'circuit-corner-br',
+    group: 'Circuit parts',
+    name: 'Frame corner, bottom right',
+    description: "One corner of a circuit frame. Drag its point onto a picture's corner",
+    art: 'linear-gradient(315deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
+    make: () =>
+      makeLayer('circuit', 'Frame corner, bottom right', {
+        circuit: 'corner',
+        corner: 'br',
+        x: 0.97,
+        y: 0.95,
+        size: 0.7
+      })
+  },
+  {
     id: 'part-trace',
     group: 'Circuit parts',
     name: 'Trace',

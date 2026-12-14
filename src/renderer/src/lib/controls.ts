@@ -660,6 +660,18 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'select',
+      key: 'corner',
+      label: 'Which corner',
+      options: [
+        { label: 'Top left', value: 'tl' },
+        { label: 'Top right', value: 'tr' },
+        { label: 'Bottom left', value: 'bl' },
+        { label: 'Bottom right', value: 'br' }
+      ],
+      showIf: (l) => l.props.circuit === 'corner'
+    },
+    {
+      type: 'select',
       key: 'ends',
       label: 'Ends with',
       options: [
@@ -738,7 +750,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 2,
       step: 0.01,
       percent: true,
-      showIf: (l) => canRotate(l)
+      showIf: (l) => canRotate(l) || l.props.circuit === 'corner'
     },
     { type: 'color', key: 'color', label: 'Line color' },
     { type: 'color', key: 'color2', label: 'Accent color' },
