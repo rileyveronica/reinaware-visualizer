@@ -136,7 +136,7 @@ Tips for the photo:
 - Zoom with any tool (great for erasing right up to an edge): pinch, or ⌘ + scroll, at the
   spot you want; scroll or middle-drag to move around; **=** and **-** zoom, **0** fits
 - ⌘C copy · ⌘X cut · ⌘V paste · ⌘D duplicate · Delete removes a layer
-- ⌘S save · ⌘O open
+- ⌘S save · ⇧⌘S save as (a copy under a new name) · ⌘O open
 
 ## Finish
 

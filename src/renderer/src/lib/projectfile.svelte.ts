@@ -157,23 +157,28 @@ export function noteChange(): void {
 /** Save to the current file, or ask where if it hasn't been saved yet. Returns false if cancelled. */
 export async function save(): Promise<boolean> {
   if (!doc.path) return saveAs()
+  return writeTo(doc.path)
+}
+
+/** Save under a new name or folder; from then on, Save writes to the new file. */
+export async function saveAs(): Promise<boolean> {
+  const path = await window.api.saveDialog(project.name, doc.path)
+  if (!path) return false
+  return writeTo(path)
+}
+
+async function writeTo(path: string): Promise<boolean> {
   try {
-    await window.api.writeProject(doc.path, JSON.stringify(serialize()))
+    await window.api.writeProject(path, JSON.stringify(serialize()))
   } catch (err) {
     toast(`Couldn't save: ${(err as Error).message}`)
     return false
   }
+  doc.path = path
   markSaved()
   void window.api.clearRecovery()
-  toast(`Saved ${fileName(doc.path)}`)
+  toast(`Saved ${fileName(path)}`)
   return true
-}
-
-export async function saveAs(): Promise<boolean> {
-  const path = await window.api.saveDialog(project.name)
-  if (!path) return false
-  doc.path = path
-  return save()
 }
 
 function fileName(path: string): string {

@@ -15,8 +15,8 @@ const api = {
   onMenu: (callback: (action: string) => void): void => {
     ipcRenderer.on('menu', (_event, action: string) => callback(action))
   },
-  saveDialog: (suggested: string): Promise<string | null> =>
-    ipcRenderer.invoke('project:save-dialog', suggested),
+  saveDialog: (suggested: string, currentPath?: string | null): Promise<string | null> =>
+    ipcRenderer.invoke('project:save-dialog', suggested, currentPath),
   openDialog: (): Promise<string | null> => ipcRenderer.invoke('project:open-dialog'),
   writeProject: (path: string, text: string): Promise<void> =>
     ipcRenderer.invoke('project:write', path, text),
