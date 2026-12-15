@@ -6,6 +6,7 @@ import { ANTLER_TYPES } from './antlers'
 import { CROWN_TYPES, WING_TYPES } from './regalia'
 import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
+import { FLY_SCENES, TUNNEL_SHAPES, sceneGroup } from './flythrough'
 import { CROP_TYPES } from './crop'
 import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
@@ -888,6 +889,143 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       percent: true
     },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  flythrough: [
+    {
+      type: 'select',
+      key: 'scene',
+      label: 'Scene',
+      options: FLY_SCENES.map((f) => ({ label: f.label, value: f.value }))
+    },
+    {
+      type: 'select',
+      key: 'shape',
+      label: 'Tunnel shape',
+      options: TUNNEL_SHAPES.map((f) => ({ label: f.label, value: f.value })),
+      showIf: (l) => sceneGroup(String(l.props.scene)) === 'spiral'
+    },
+    {
+      type: 'segment',
+      key: 'loop',
+      label: 'Loop (repeats exactly every…)',
+      options: [
+        { label: 'Off', value: 0 },
+        { label: '4 s', value: 4 },
+        { label: '5 s', value: 5 },
+        { label: '8 s', value: 8 },
+        { label: '10 s', value: 10 }
+      ]
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0, max: 4, step: 0.05, unit: '×' },
+    {
+      type: 'slider',
+      key: 'twist',
+      label: 'Twist (spiral)',
+      min: -2,
+      max: 2,
+      step: 0.05,
+      showIf: (l) => sceneGroup(String(l.props.scene)) === 'spiral'
+    },
+    { type: 'slider', key: 'spin', label: 'Spin', min: -3, max: 3, step: 0.1 },
+    {
+      type: 'slider',
+      key: 'count',
+      label: 'Amount (checkers, shapes)',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'segment',
+      key: 'mirror',
+      label: 'Mirror (kaleidoscope)',
+      options: [
+        { label: 'Off', value: 0 },
+        { label: '4-way', value: 4 },
+        { label: '6', value: 6 },
+        { label: '8', value: 8 },
+        { label: '12', value: 12 }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'look',
+      label: 'Look',
+      options: [
+        { label: 'Neon', value: 'neon' },
+        { label: 'Solid (duotone)', value: 'solid' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Two colors', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' },
+        { label: 'One color', value: 'one' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Color', showIf: (l) => l.props.colors !== 'rainbow' },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Second color',
+      showIf: (l) => l.props.colors === 'two'
+    },
+    { type: 'color', key: 'bg', label: 'Background' },
+    {
+      type: 'slider',
+      key: 'bgOpacity',
+      label: 'Background opacity (lower to see through)',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'fill',
+      label: 'Fill',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.look !== 'solid'
+    },
+    {
+      type: 'slider',
+      key: 'fog',
+      label: 'Distance haze',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'color', key: 'fogColor', label: 'Haze color', showIf: (l) => Number(l.props.fog) > 0 },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'glow',
+      label: 'Glow',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.look !== 'solid'
+    },
     ...pulse,
     blend,
     opacity

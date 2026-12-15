@@ -22,6 +22,9 @@ export interface Template {
     | 'Circuits'
     | 'Circuit parts'
     | 'Tunnels'
+    | 'Spiral tunnels'
+    | 'Fly-throughs'
+    | 'Kaleidoscopes'
     | 'Sacred geometry'
     | 'Math shapes'
     | 'Effects'
@@ -900,6 +903,413 @@ export const TEMPLATES: Template[] = [
         color: '#ff2fa6',
         color2: '#3ff0ff',
         horizon: 0.55
+      })
+  },
+  {
+    id: 'fly-checker-bw',
+    group: 'Spiral tunnels',
+    name: 'Checkered spiral',
+    description: 'Classic black and white checkers twisting into a tunnel',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Checkered spiral', {
+        look: 'solid',
+        color: '#ffffff',
+        color2: '#000000',
+        twist: 0.6,
+        fog: 0.5,
+        fogColor: '#000000'
+      })
+  },
+  {
+    id: 'fly-checker-neon',
+    group: 'Spiral tunnels',
+    name: 'Neon checker spiral',
+    description: 'Glowing pink and cyan checkers rushing toward you',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Neon checker spiral', {
+        twist: 0.6,
+        fill: 0.5
+      })
+  },
+  {
+    id: 'fly-checker-duo',
+    group: 'Spiral tunnels',
+    name: 'Duotone spiral',
+    description: 'Two-color checkers, hot pink on deep purple',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Duotone spiral', {
+        look: 'solid',
+        color: '#ff2fa6',
+        color2: '#1a0638',
+        twist: 0.8,
+        fog: 0.5,
+        fogColor: '#05040a'
+      })
+  },
+  {
+    id: 'fly-arms',
+    group: 'Spiral tunnels',
+    name: 'Spiral arms',
+    description: 'Curved neon stripes spinning into the distance',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Spiral arms', {
+        scene: 'arms',
+        twist: 1.2,
+        count: 0.2,
+        color: '#9b5cff',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'fly-rings',
+    group: 'Spiral tunnels',
+    name: 'Hypno rings',
+    description: 'Black and white rings that pull you in',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Hypno rings', {
+        scene: 'rings',
+        look: 'solid',
+        color: '#ffffff',
+        color2: '#000000',
+        twist: 0,
+        fog: 0.4,
+        fogColor: '#000000'
+      })
+  },
+  {
+    id: 'fly-rainbow-rings',
+    group: 'Spiral tunnels',
+    name: 'Rainbow rings',
+    description: 'Rings in flowing rainbow colors',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Rainbow rings', {
+        scene: 'rings',
+        colors: 'rainbow',
+        twist: 0,
+        fill: 0.55,
+        fog: 0.3
+      })
+  },
+  {
+    id: 'fly-hex',
+    group: 'Spiral tunnels',
+    name: 'Hex spiral tunnel',
+    description: 'A six-sided checker tunnel with a gentle twist',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Hex spiral tunnel', {
+        shape: 'hexagon',
+        twist: 0.4,
+        color: '#3ddc97',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'fly-square',
+    group: 'Spiral tunnels',
+    name: 'Square checker tunnel',
+    description: 'Yellow and black checkers down a square tunnel',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Square checker tunnel', {
+        shape: 'square',
+        look: 'solid',
+        color: '#ffd23f',
+        color2: '#000000',
+        twist: 0,
+        fog: 0.4,
+        fogColor: '#000000'
+      })
+  },
+  {
+    id: 'fly-star',
+    group: 'Spiral tunnels',
+    name: 'Star tunnel',
+    description: 'Star-shaped rings twisting toward you',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Star tunnel', {
+        scene: 'rings',
+        shape: 'star',
+        twist: 0.6,
+        color: '#ff2fa6',
+        color2: '#ffd23f'
+      })
+  },
+  {
+    id: 'fly-triangle',
+    group: 'Spiral tunnels',
+    name: 'Triangle twist',
+    description: 'Rainbow triangles that turn as they come closer',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Triangle twist', {
+        scene: 'rings',
+        shape: 'triangle',
+        twist: 1,
+        colors: 'rainbow'
+      })
+  },
+  {
+    id: 'fly-web',
+    group: 'Spiral tunnels',
+    name: 'Web tunnel',
+    description: 'A glowing web of lines, no fill',
+    art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
+    make: () =>
+      makeLayer('flythrough', 'Web tunnel', {
+        scene: 'web',
+        colors: 'one',
+        color: '#3ff0ff',
+        fill: 0,
+        twist: 0.3
+      })
+  },
+  {
+    id: 'fly-boxes',
+    group: 'Fly-throughs',
+    name: 'Neon boxes',
+    description: 'Neon wire boxes streaming past, mirrored four ways',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Neon boxes', {
+        scene: 'boxes',
+        mirror: 4,
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        bg: '#0a0418',
+        fog: 0.7,
+        fogColor: '#140a3a',
+        fill: 0.25,
+        count: 0.45
+      })
+  },
+  {
+    id: 'fly-diamonds',
+    group: 'Fly-throughs',
+    name: 'Diamond rush',
+    description: 'Glowing diamonds flying at you',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Diamond rush', {
+        scene: 'diamonds',
+        count: 0.75,
+        color: '#3ff0ff',
+        color2: '#9b5cff',
+        fill: 0.2,
+        fogColor: '#0a0828'
+      })
+  },
+  {
+    id: 'fly-beams',
+    group: 'Fly-throughs',
+    name: 'Light beams',
+    description: 'Streaks of rainbow light shooting past',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Light beams', {
+        scene: 'beams',
+        colors: 'rainbow',
+        count: 0.45,
+        fill: 0.4
+      })
+  },
+  {
+    id: 'fly-corridor',
+    group: 'Fly-throughs',
+    name: 'Grid corridor',
+    description: 'Race down a neon corridor that fills the frame',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Grid corridor', {
+        scene: 'corridor',
+        color: '#ff2fa6',
+        color2: '#3ff0ff',
+        fill: 0.12,
+        count: 0.4
+      })
+  },
+  {
+    id: 'fly-boxes-kaleido',
+    group: 'Fly-throughs',
+    name: 'Box kaleidoscope',
+    description: 'Rainbow boxes in an eight-piece mirror',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Box kaleidoscope', {
+        scene: 'boxes',
+        mirror: 8,
+        colors: 'rainbow',
+        fill: 0.2,
+        count: 0.4
+      })
+  },
+  {
+    id: 'kal-shards',
+    group: 'Kaleidoscopes',
+    name: 'Crystal shards',
+    description: 'Cyan and violet shards in an eight-piece kaleidoscope',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Crystal shards', {
+        scene: 'shards',
+        spin: 0.4,
+        count: 0.55,
+        mirror: 8,
+        loop: 5,
+        color: '#3ff0ff',
+        color2: '#9b5cff',
+        fill: 0.35,
+        fog: 0.3
+      })
+  },
+  {
+    id: 'kal-petals',
+    group: 'Kaleidoscopes',
+    name: 'Neon petals',
+    description: 'Petals opening in a twelve-piece mirror',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Neon petals', {
+        scene: 'petals',
+        spin: 0.4,
+        count: 0.55,
+        mirror: 12,
+        loop: 5,
+        color: '#ff2fa6',
+        color2: '#ffd23f',
+        fill: 0.3,
+        fog: 0.3
+      })
+  },
+  {
+    id: 'kal-orbs',
+    group: 'Kaleidoscopes',
+    name: 'Orb mandala',
+    description: 'Rainbow orbs forming a six-piece mandala',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Orb mandala', {
+        scene: 'orbs',
+        spin: 0.4,
+        count: 0.55,
+        mirror: 6,
+        loop: 8,
+        colors: 'rainbow',
+        fill: 0.25,
+        fog: 0.3
+      })
+  },
+  {
+    id: 'kal-lasers',
+    group: 'Kaleidoscopes',
+    name: 'Laser kaleidoscope',
+    description: 'Green and pink laser lines, mirrored eight ways',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Laser kaleidoscope', {
+        scene: 'lasers',
+        spin: 0.4,
+        mirror: 8,
+        loop: 5,
+        color: '#3ddc97',
+        color2: '#ff2fa6',
+        count: 0.6,
+        fog: 0.2
+      })
+  },
+  {
+    id: 'kal-stars',
+    group: 'Kaleidoscopes',
+    name: 'Star kaleidoscope',
+    description: 'Gold and pink stars in a six-piece mirror',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Star kaleidoscope', {
+        scene: 'stars',
+        spin: 0.4,
+        count: 0.55,
+        mirror: 6,
+        loop: 8,
+        color: '#ffd23f',
+        color2: '#ff2fa6',
+        fill: 0.3,
+        fog: 0.3
+      })
+  },
+  {
+    id: 'kal-bw',
+    group: 'Kaleidoscopes',
+    name: 'Black and white kaleidoscope',
+    description: 'Solid duotone shards, like a vintage toy',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Black and white kaleidoscope', {
+        scene: 'shards',
+        spin: 0.4,
+        count: 0.55,
+        mirror: 8,
+        loop: 5,
+        look: 'solid',
+        color: '#ffffff',
+        color2: '#000000',
+        fog: 0
+      })
+  },
+  {
+    id: 'kal-duo-petals',
+    group: 'Kaleidoscopes',
+    name: 'Duotone petals',
+    description: 'Pink petals on black, twelve-piece mirror',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Duotone petals', {
+        scene: 'petals',
+        spin: 0.4,
+        count: 0.85,
+        mirror: 12,
+        loop: 8,
+        look: 'solid',
+        color: '#ff2fa6',
+        color2: '#0a0418',
+        fog: 0
+      })
+  },
+  {
+    id: 'kal-rainbow',
+    group: 'Kaleidoscopes',
+    name: 'Rainbow shards',
+    description: 'Every color, twelve pieces, always turning',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Rainbow shards', {
+        scene: 'shards',
+        mirror: 12,
+        loop: 8,
+        colors: 'rainbow',
+        spin: 0.5,
+        fill: 0.35,
+        fog: 0.2
+      })
+  },
+  {
+    id: 'kal-spiral',
+    group: 'Kaleidoscopes',
+    name: 'Kaleidoscope spiral',
+    description: 'A rainbow checker spiral in an eight-piece mirror',
+    art: 'conic-gradient(#3ff0ff, #9b5cff, #ff2fa6, #ffd23f, #3ff0ff)',
+    make: () =>
+      makeLayer('flythrough', 'Kaleidoscope spiral', {
+        mirror: 8,
+        twist: 1,
+        colors: 'rainbow',
+        look: 'solid'
       })
   },
   {
