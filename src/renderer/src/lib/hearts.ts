@@ -2,14 +2,9 @@
 // Every heart's position is computed from the time alone (no stored state),
 // so scrubbing and video export give exactly the same picture as playback.
 import { project, type Layer } from './project.svelte'
+import { rand } from './random'
 
 const n = (l: Layer, k: string): number => Number(l.props[k])
-
-/** Repeatable pseudo-random number in 0..1 for a heart index and a channel. */
-function rand(i: number, channel: number): number {
-  const x = Math.sin(i * 127.1 + channel * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
 
 /** A heart shape centered on 0,0, about `r` wide on each side. */
 export function heartPath(ctx: CanvasRenderingContext2D, r: number): void {

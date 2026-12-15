@@ -2,6 +2,7 @@
 // perspective and flown over. Heights come from layered noise; rows are drawn far to
 // near, each one hiding what is behind it, so the ridges have clean silhouettes.
 import type { Layer } from './project.svelte'
+import { rand } from './random'
 
 export const LANDSCAPE_TYPES = [
   { value: 'mountains', label: 'Mountains with a road' },
@@ -15,10 +16,7 @@ const s = (l: Layer, k: string): string => String(l.props[k])
 
 // ---- Noise -----------------------------------------------------------------------
 
-function hash(x: number, z: number): number {
-  const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453
-  return h - Math.floor(h)
-}
+const hash = rand
 
 /** Smooth random values between grid points (value noise). */
 function noise(x: number, z: number): number {

@@ -14,6 +14,7 @@
 // Looping: with Loop set to a length (say 8 s), every moving part goes round a whole
 // number of times in that length, so the end matches the start exactly.
 import type { Layer } from './project.svelte'
+import { rand } from './random'
 
 export const FLY_SCENES = [
   { value: 'checker', label: 'Checkered spiral', group: 'spiral' },
@@ -48,12 +49,6 @@ const s = (l: Layer, k: string): string => String(l.props[k] ?? '')
 const TAU = Math.PI * 2
 
 // ---- Helpers ---------------------------------------------------------------------
-
-/** A steady random number in 0..1 for item `i` (and a salt, for several per item). */
-function rand(i: number, salt: number): number {
-  const h = Math.sin(i * 127.1 + salt * 311.7 + 17.3) * 43758.5453
-  return h - Math.floor(h)
-}
 
 const frac = (x: number): number => x - Math.floor(x)
 

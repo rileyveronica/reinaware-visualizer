@@ -4,6 +4,7 @@
 // Lines are drawn sharp onto an offscreen canvas, then laid down twice: once blurred for the
 // neon glow and once sharp. That keeps the glow cheap however many lines there are.
 import type { Layer } from './project.svelte'
+import { rand, seeded as rng } from './random'
 
 export const CIRCUIT_TYPES = [
   { value: 'frame', label: 'Circuit frame' },
@@ -19,17 +20,6 @@ const s = (l: Layer, k: string): string => String(l.props[k])
 const TAU = Math.PI * 2
 
 type P = [number, number]
-
-function rng(seed: number): () => number {
-  let a = (Math.floor(seed * 9973) ^ 0x9e3779b9) >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 /** Everything a drawing function needs. */
 interface Pen {
@@ -1070,10 +1060,9 @@ function piece(p: Pen, type: string, U: number, layer: Layer): void {
         const speed = 2 + ((c * 7 + seed) % 5)
         const shift = p.alive ? Math.floor(T * speed) : 0
         for (let k = 0; k < rows; k++) {
-          const v = Math.sin((k - shift) * 12.9898 + c * 78.233 + seed) * 43758.5453
-          const bit = v - Math.floor(v) > 0.5 ? '1' : '0'
+          const bit = rand(k - shift, c, seed) > 0.5 ? '1' : '0'
           ctx.globalAlpha = 0.35 + 0.65 * (k / rows)
-          ctx.fillStyle = (v * 7) % 1 > 0.88 ? p.accent : p.color
+          ctx.fillStyle = rand(k - shift, c, seed + 1) > 0.88 ? p.accent : p.color
           ctx.fillText(
             bit,
             -U * 0.6 + (c / (cols - 1)) * U * 1.2,

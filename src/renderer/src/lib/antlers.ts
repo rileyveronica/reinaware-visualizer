@@ -2,6 +2,7 @@
 // mirrored left and right. Thick at the base and tapering to the tips. They can grow in.
 import type { Layer } from './project.svelte'
 import { drawMesh, merge, mesh, polyline, tube, viewFor, type V3 } from './wire3d'
+import { seeded as rng } from './random'
 
 export const ANTLER_TYPES = [
   { value: 'deer', label: 'Deer' },
@@ -33,14 +34,6 @@ interface Palm {
   pts: Pt[]
   start: number
   end: number
-}
-
-function rng(seed: number): () => number {
-  let x = Math.floor(seed * 9973) | 0 || 1
-  return () => {
-    x = (x * 1664525 + 1013904223) | 0
-    return ((x >>> 0) % 100000) / 100000
-  }
 }
 
 /**
