@@ -10,6 +10,9 @@ import { FLY_SCENES, TUNNEL_SHAPES, sceneGroup } from './flythrough'
 import { CROP_TYPES } from './crop'
 import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
+/** A fly-through with Fill at 0 in the neon look: lines only, no background or haze. */
+const flyWireframe = (l: Layer): boolean => l.props.look !== 'solid' && Number(l.props.fill) <= 0
+
 type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
 export type Control = Base &
@@ -977,7 +980,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Second color',
       showIf: (l) => l.props.colors === 'two'
     },
-    { type: 'color', key: 'bg', label: 'Background' },
+    { type: 'color', key: 'bg', label: 'Background', showIf: (l) => !flyWireframe(l) },
     {
       type: 'slider',
       key: 'bgOpacity',
@@ -985,12 +988,13 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       min: 0,
       max: 1,
       step: 0.01,
-      percent: true
+      percent: true,
+      showIf: (l) => !flyWireframe(l)
     },
     {
       type: 'slider',
       key: 'fill',
-      label: 'Fill',
+      label: 'Fill (0 = see-through, lines only)',
       min: 0,
       max: 1,
       step: 0.01,
@@ -1004,9 +1008,15 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       min: 0,
       max: 1,
       step: 0.01,
-      percent: true
+      percent: true,
+      showIf: (l) => !flyWireframe(l)
     },
-    { type: 'color', key: 'fogColor', label: 'Haze color', showIf: (l) => Number(l.props.fog) > 0 },
+    {
+      type: 'color',
+      key: 'fogColor',
+      label: 'Haze color',
+      showIf: (l) => !flyWireframe(l) && Number(l.props.fog) > 0
+    },
     {
       type: 'slider',
       key: 'thickness',
