@@ -90,11 +90,6 @@ video come from you.
 - Layer groups and folders
 - Click on part of an image to animate it (selection by color and edges, not AI)
 - Brush tool
-- **Flipbook animation (simple version):** pick several cut-out layers (⌘-click) and
-  click **Make flipbook**: they become one layer that shows them in order and loops. One
-  setting, **Speed** (drawings per second: 4, 6, 8 or 12). Moving across the screen uses
-  the motion the app already has. Drawings come from one photo of a sheet with every
-  frame on it (see the Quick Start tip)
 - **Longer lo-fi videos:** string 1-minute clips together into a 5 or 10 minute video.
   Kept lo-fi on purpose: 480p or 720p only (see Lo-fi export), never 1080p or 4K,
   for old-school charm and quick exports
@@ -104,6 +99,11 @@ video come from you.
 
 ## Before 1.0
 
+- **Flipbook animation (simple version):** pick several cut-out layers (⌘-click) and
+  click **Make flipbook**: they become one layer that shows them in order and loops. One
+  setting, **Speed** (drawings per second: 4, 6, 8 or 12). Moving across the screen uses
+  the motion the app already has. Drawings come from one photo of a sheet with every
+  frame on it (see the Quick Start tip)
 - **Video editing** (planned for about two weeks from now, late December 2026; once the
   app is solid and usable). For example, to make social media videos of building a project:
   - Videos up to **1 minute** long to start (longer ones come later, see Later)
