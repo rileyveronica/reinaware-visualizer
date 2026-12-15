@@ -117,10 +117,10 @@ video come from you.
   - **Choppy frames effect:** drop every few frames so motion looks old-school and
     jerky (like 8, 12 or 15 frames a second), with a setting for how choppy
   - Add an audio file that plays along with the video
-- **Lo-fi export, as a feature:** add a 480p (640 wide) export choice next to 720p,
-  1080p and 4K, and suggest 720p for a lower-quality, old-school look. Lo-fi exports run
-  at 30 frames a second at most (or fewer with the choppy frames effect), and they're
-  much quicker to make
+- **Lo-fi export, as a feature:** export choices become 480p (640 wide), **720p
+  (recommended)** and 1080p. 720p is picked by default, for the old-school look and
+  quick exports. Don't offer 4K for now (it can come back later). Exports run at 30
+  frames a second at most (or fewer with the choppy frames effect)
 - **Faster video export.** A 30-second 9:16 reel with neon layers takes about 9 minutes.
   Each frame is drawn, read back from the graphics card, sent to ffmpeg as raw pixels
   (8 MB a frame at 1080×1920) and encoded with x264's slower "medium" setting; videos are
