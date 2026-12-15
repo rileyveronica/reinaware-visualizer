@@ -73,6 +73,11 @@ Draw something on paper, take a photo with your phone, and make its parts move.
 5. Select each part and animate it in Properties: **Pulse on beat**, **Float**, **Glow**,
    **Glow on beat**. **Recolor** makes black lines show up on dark videos
 
+> **⭐ Tip: one photo, many drawings.** Draw several things on the same sheet of paper,
+> with space between them, and take one photo. Remove the background once, then press
+> **M** and click each drawing: every one gets its own layer, ready to move and animate.
+> No need to photograph each drawing on its own
+
 Tips for the photo:
 
 - It helps if the background has the same even color: white paper, in even light
