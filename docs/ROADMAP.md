@@ -96,7 +96,7 @@ video come from you.
   the motion the app already has. Drawings come from one photo of a sheet with every
   frame on it (see the Quick Start tip)
 - **Longer lo-fi videos:** string 1-minute clips together into a 5 or 10 minute video.
-  Kept lo-fi on purpose: export at 480p (640 wide) or 720p only, never 1080p or 4K,
+  Kept lo-fi on purpose: 480p or 720p only (see Lo-fi export), never 1080p or 4K,
   for old-school charm and quick exports
 - **Retro looks:** 8-bit and 16-bit pixel styles (big pixels, a small color palette)
   and a CRT TV look (scanlines, a curved glowing screen, color fringes), for flipbooks
@@ -106,6 +106,7 @@ video come from you.
 
 - **Video editing** (planned for about two weeks from now, late December 2026; once the
   app is solid and usable). For example, to make social media videos of building a project:
+  - Videos up to **1 minute** long to start (longer ones come later, see Later)
   - Cut, trim and splice your own clips (for example a 30-second video of yourself)
     on the timeline
   - Import a video, split it, and delete sections
@@ -113,7 +114,13 @@ video come from you.
   - Fade in at the start of the video, fade out at the end
   - Transition effects later, such as a TV turning on and turning off, and more like it
   - Video glitch effects that drop, repeat and stutter frames
+  - **Choppy frames effect:** drop every few frames so motion looks old-school and
+    jerky (like 8, 12 or 15 frames a second), with a setting for how choppy
   - Add an audio file that plays along with the video
+- **Lo-fi export, as a feature:** add a 480p (640 wide) export choice next to 720p,
+  1080p and 4K, and suggest 720p for a lower-quality, old-school look. Lo-fi exports run
+  at 30 frames a second at most (or fewer with the choppy frames effect), and they're
+  much quicker to make
 - **Faster video export.** A 30-second 9:16 reel with neon layers takes about 9 minutes.
   Each frame is drawn, read back from the graphics card, sent to ffmpeg as raw pixels
   (8 MB a frame at 1080×1920) and encoded with x264's slower "medium" setting; videos are
