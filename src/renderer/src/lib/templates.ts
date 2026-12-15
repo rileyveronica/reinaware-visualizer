@@ -1060,14 +1060,14 @@ export const TEMPLATES: Template[] = [
     id: 'fly-web',
     group: 'Spiral tunnels',
     name: 'Web tunnel',
-    description: 'A glowing web of lines, no fill',
+    description: 'A glowing web of lines, lightly tinted',
     art: 'repeating-conic-gradient(#ff2fa6 0 12.5%, #120f22 0 25%)',
     make: () =>
       makeLayer('flythrough', 'Web tunnel', {
         scene: 'web',
         colors: 'one',
         color: '#3ff0ff',
-        fill: 0,
+        fill: 0.1,
         twist: 0.3
       })
   },

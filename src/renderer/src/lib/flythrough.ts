@@ -245,9 +245,15 @@ function drawSpiral(layer: Layer, sc: Scene): Batch {
     const depth = Math.min(1, Math.max(0, (u0 - umin) / (umax - umin)))
     const alpha = sc.solid ? 1 : 0.15 + 0.85 * depth
     for (let j = 0; j < S; j++) {
+      // The web fills every cell in one color; the others alternate.
       const parity =
-        style === 'checker' ? (((j + k) % 2) + 2) % 2 : style === 'arms' ? j % 2 : ((k % 2) + 2) % 2
-      if (style === 'web') break
+        style === 'web'
+          ? 0
+          : style === 'checker'
+            ? (((j + k) % 2) + 2) % 2
+            : style === 'arms'
+              ? j % 2
+              : ((k % 2) + 2) % 2
       // Solid look: the second color is the background, so only one parity is drawn.
       if ((sc.solid || s(layer, 'colors') === 'one') && parity === 1) continue
       const color = sc.paint(parity, depth)
@@ -260,7 +266,8 @@ function drawSpiral(layer: Layer, sc: Scene): Batch {
       edgeU(g.fill, v0, u1, u0, false)
       g.fill.closePath()
     }
-    if (sc.solid) continue
+    // Solid looks keep the web's lines (drawn in the outline color) so it stays a web.
+    if (sc.solid && style !== 'web') continue
     // The glowing lines between cells.
     const line = batch.get(sc.paint(0, depth), alpha).line
     if (ringLines) {
@@ -515,10 +522,18 @@ function drawDrift(layer: Layer, sc: Scene): Batch {
       g.line.moveTo(x + size * 0.9, y)
       g.line.arc(x, y, size * 0.9, 0, TAU)
     } else if (scene === 'lasers') {
-      const [x0, y0] = [x - Math.cos(a) * size * 1.5, y - Math.sin(a) * size * 1.5]
-      const [x1, y1] = [x + Math.cos(a) * size * 1.5, y + Math.sin(a) * size * 1.5]
-      g.line.moveTo(x0, y0)
-      g.line.lineTo(x1, y1)
+      // A long, thin beam pointing out from the middle, pointed at both ends so it can
+      // be filled like the other shapes.
+      const ca = Math.cos(a - rot)
+      const sa = Math.sin(a - rot)
+      const L = size * 1.5
+      const W = size * 0.1
+      poly([
+        [ca * L, sa * L],
+        [-sa * W, ca * W],
+        [-ca * L, -sa * L],
+        [sa * W, -ca * W]
+      ])
     } else {
       const star: [number, number][] = []
       for (let k = 0; k < 10; k++) {
@@ -592,7 +607,10 @@ function mirror(
 function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void {
   const base = Math.min(sc.w, sc.h)
   const group = sceneGroup(s(layer, 'scene'))
-  const bgAlpha = n(layer, 'bgOpacity')
+  // Fill at 0 (neon look) is lines only: no background or haze, so layers behind show
+  // through everywhere but the lines.
+  const wireframe = !sc.solid && n(layer, 'fill') <= 0
+  const bgAlpha = wireframe ? 0 : n(layer, 'bgOpacity')
 
   // The background: the second color in the solid (duotone) look.
   if (sc.solid) {
@@ -626,7 +644,7 @@ function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void
   })
 
   // Haze in the distance (the middle), so far things fade into it.
-  const fog = n(layer, 'fog')
+  const fog = wireframe ? 0 : n(layer, 'fog')
   if (fog > 0) {
     const r = Math.hypot(sc.w, sc.h) / 2
     const g = ctx.createRadialGradient(sc.cx, sc.cy, 0, sc.cx, sc.cy, r * 0.6)
