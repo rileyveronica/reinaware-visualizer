@@ -21,6 +21,7 @@ export type LayerKind =
   | 'crown'
   | 'wings'
   | 'ringheart'
+  | 'flythrough'
 
 export type Props = Record<string, number | string>
 
@@ -421,6 +422,31 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0.2,
     every: 1
   },
+  flythrough: {
+    scene: 'checker',
+    shape: 'round',
+    loop: 8,
+    speed: 1,
+    twist: 0.5,
+    spin: 0,
+    count: 0.35,
+    mirror: 0,
+    look: 'neon',
+    colors: 'two',
+    color: '#ff2fa6',
+    color2: '#3ff0ff',
+    bg: '#05040a',
+    bgOpacity: 1,
+    fill: 0.3,
+    fog: 0.6,
+    fogColor: '#05040a',
+    thickness: 0.3,
+    glow: 0.6,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0,
+    every: 1
+  },
   landscape: {
     landscape: 'mountains',
     motion: 'fly',
@@ -535,7 +561,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   circuit: 'Circuits',
   crown: 'Crown',
   wings: 'Wings',
-  ringheart: 'Heart with rings'
+  ringheart: 'Heart with rings',
+  flythrough: 'Fly-through'
 }
 
 export const SHAPES = [

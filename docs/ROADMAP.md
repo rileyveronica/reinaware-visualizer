@@ -30,6 +30,10 @@ video come from you.
 - Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
   Canvas exports have no sound. Uses ffmpeg installed on the computer for now
 - Ladder shape and a Perspective slider for every shape (wide near, narrow far)
+- Fly-throughs that fill any frame (16:9, 9:16, 1:1) and loop seamlessly every 4, 5, 8 or
+  10 seconds: checkered and spiral tunnels (round, triangle, square, hexagon, star), neon
+  boxes, diamonds, light beams, a grid corridor, and kaleidoscopes (shards, petals, orbs,
+  lasers, stars) mirrored 4, 6, 8 or 12 ways. Neon or solid duotone, two colors or rainbow
 - Crop circles: rings, galaxy and Julia spirals, triskelion, seed of life, moon phases;
   neon or pressed into a wheat field; spin or draw in
 - Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through and an

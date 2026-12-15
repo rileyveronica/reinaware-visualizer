@@ -42,6 +42,17 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - **Effects** tab: click to preview, double-click to add
 - Text: **Float** up and down, and side to side, for a gentle drift
 
+## Spiral tunnels, fly-throughs and kaleidoscopes
+
+- Effects → **Spiral tunnels**, **Fly-throughs** or **Kaleidoscopes**. Each one fills the
+  whole frame, wide, tall or square
+- **Loop** makes it repeat exactly every 4, 5, 8 or 10 seconds, so a Spotify Canvas or a
+  background clip loops with no jump
+- **Look**: Neon (glowing lines) or Solid (duotone, like black and white checkers).
+  **Colors**: two colors, rainbow or one color
+- **Mirror** turns any of them into a kaleidoscope: 4-way, 6, 8 or 12 pieces
+- **Pulse on beat** makes it rush forward on every beat
+
 ## Make a reel from your music video
 
 - Finished a music video? Put the playhead where the reel should start, then click **Make reel**

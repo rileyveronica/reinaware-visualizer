@@ -18,6 +18,7 @@ import { drawFractal, fractalBox } from './fractals'
 import { antlerBox, drawAntlers } from './antlers'
 import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
+import { drawFlyThrough } from './flythrough'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
@@ -830,7 +831,7 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'crown') return crownBox(layer, w, h)
   if (layer.kind === 'wings') return wingsBox(layer, w, h)
   if (layer.kind === 'ringheart') return ringHeartBox(layer, w, h)
-  if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
+  if (layer.kind === 'landscape' || layer.kind === 'flythrough') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
     const reach =
@@ -980,6 +981,9 @@ export function drawLayer(
         break
       case 'crop':
         drawCrop(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'flythrough':
+        drawFlyThrough(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'landscape':
         drawLandscape(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

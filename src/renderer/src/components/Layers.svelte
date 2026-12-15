@@ -59,6 +59,8 @@
         return `background:linear-gradient(135deg,transparent 30%,${layer.props.color} 31% 36%,transparent 37%),#120f22`
       case 'crop':
         return `background:radial-gradient(circle,${layer.props.color} 0 18%,transparent 19% 38%,${layer.props.color} 39% 44%,#120f22 45%)`
+      case 'flythrough':
+        return `background:repeating-conic-gradient(${layer.props.color} 0 25%,${layer.props.color2} 0 50%) 50% 50% / 10px 10px`
       case 'landscape':
         return `background:linear-gradient(${layer.props.sunColor2} 0 45%,${layer.props.fillColor} 46%),${layer.props.fillColor}`
       case 'wire':
