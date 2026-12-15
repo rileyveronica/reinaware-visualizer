@@ -4,7 +4,7 @@
   import { ICONS } from '../lib/icons'
   import { FORMATS, PROJECT_TYPES, project, type Format } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
-  import { doc, makeReel, newProject, openProject, save } from '../lib/projectfile.svelte'
+  import { doc, makeReel, newProject, openProject, save, saveAs } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
 
   let fileInput: HTMLInputElement
@@ -49,6 +49,13 @@
   <button class="btn" title="Start a new project (⌘N)" onclick={newProject}>New</button>
   <button class="btn" title="Open a project (⌘O)" onclick={() => void openProject()}>Open</button>
   <button class="btn" title="Save the project (⌘S)" onclick={() => void save()}>Save</button>
+  <button
+    class="btn"
+    title="Save a copy under a new name or folder (⇧⌘S)"
+    onclick={() => void saveAs()}
+  >
+    Save As
+  </button>
   <button class="btn" onclick={() => fileInput.click()}>
     <Icon path={ICONS.import} /> Import
   </button>

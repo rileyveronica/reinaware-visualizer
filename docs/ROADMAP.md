@@ -23,7 +23,7 @@ video come from you.
 - Square cover or flyer (1:1): export a PNG picture (song covers, show flyers) or a short
   square video; any project can export a picture of the frame at the playhead
 - Song waveform, BPM and tap tempo; everything can pulse on the beat
-- Save and open projects (`.reinaware`), with auto-recovery after a crash
+- Save, Save As and open projects (`.reinaware`), with auto-recovery after a crash
 - Undo and redo (⌘Z, ⇧⌘Z) for layers, settings and eraser strokes
 - New project picker: Music video (16:9, whole song), Spotify Canvas (9:16, 3–8 s loop)
   and TikTok/Reel (9:16, 30–60 s), with a clip you can move along the song

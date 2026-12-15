@@ -138,11 +138,13 @@ async function listBackgrounds(): Promise<{ title: string; path: string; thumb: 
 
 function handleIpc(): void {
   ipcMain.handle('backgrounds:list', () => listBackgrounds())
-  ipcMain.handle('project:save-dialog', async (e, suggested: string) => {
+  ipcMain.handle('project:save-dialog', async (e, suggested: string, currentPath?: string) => {
     const win = BrowserWindow.fromWebContents(e.sender)!
+    // Save As starts in the folder the project is already saved in, so a new copy lands next to it.
+    const folder = currentPath ? dirname(currentPath) : app.getPath('documents')
     const r = await dialog.showSaveDialog(win, {
-      title: 'Save project',
-      defaultPath: join(app.getPath('documents'), `${suggested || 'Untitled'}.${PROJECT_EXT}`),
+      title: currentPath ? 'Save project as' : 'Save project',
+      defaultPath: join(folder, `${suggested || 'Untitled'}.${PROJECT_EXT}`),
       filters: [projectFilter]
     })
     return r.canceled ? null : r.filePath
