@@ -68,6 +68,16 @@ video come from you.
   1. Serpent dragon: a wavy scaled body that slithers (stylized line art)
   2. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
      triangle, neon, spinning, pulsing
+- **Timeline: song on top.** Put the song's waveform row at the top, under the time
+  ruler, and keep it there while scrolling, so it's always in view when moving markers.
+  Also fix the timeline scrolling on past the last layer into empty space (the beat
+  lines are drawn taller than the tracks, which makes the scroll area grow)
+- **Zoom controls on the left:** move the − 100% + Fit pill to the bottom-left of the
+  canvas, next to the tool strip where the Zoom tool is
+- **Collapsible Properties panel** for phones and smaller screens: click the Properties
+  header to fold it up so Layers has more room, and click again to open it. A bar or arrow
+  in a contrasting color points down when it's open and sideways when it's folded.
+  Only Properties folds up; Effects and Assets stay as they are
 - **Full user guide** on the website, step by step with screenshots (the short
   bullet-point version is `docs/QUICK_START.md`, which links to it). Make sure it says: click a layer (on the canvas or in Layers) to see
   its settings in Properties. Every kind of layer has its own, for example text has
@@ -77,8 +87,26 @@ video come from you.
 
 ## Later
 
+- Layer groups and folders
+- Click on part of an image to animate it (selection by color and edges, not AI)
+- Brush tool
+- **Longer lo-fi videos:** string 1-minute clips together into a 5 or 10 minute video.
+  Kept lo-fi on purpose: 480p or 720p only (see Lo-fi export), never 1080p or 4K,
+  for old-school charm and quick exports
+- **Retro looks:** 8-bit and 16-bit pixel styles (big pixels, a small color palette)
+  and a CRT TV look (scanlines, a curved glowing screen, color fringes), for flipbooks
+  or anything else
+
+## Before 1.0
+
+- **Flipbook animation (simple version):** pick several cut-out layers (⌘-click) and
+  click **Make flipbook**: they become one layer that shows them in order and loops. One
+  setting, **Speed** (drawings per second: 4, 6, 8 or 12). Moving across the screen uses
+  the motion the app already has. Drawings come from one photo of a sheet with every
+  frame on it (see the Quick Start tip)
 - **Video editing** (planned for about two weeks from now, late December 2026; once the
   app is solid and usable). For example, to make social media videos of building a project:
+  - Videos up to **1 minute** long to start (longer ones come later, see Later)
   - Cut, trim and splice your own clips (for example a 30-second video of yourself)
     on the timeline
   - Import a video, split it, and delete sections
@@ -86,7 +114,28 @@ video come from you.
   - Fade in at the start of the video, fade out at the end
   - Transition effects later, such as a TV turning on and turning off, and more like it
   - Video glitch effects that drop, repeat and stutter frames
+  - **Choppy frames effect:** drop every few frames so motion looks old-school and
+    jerky (like 8, 12 or 15 frames a second), with a setting for how choppy
   - Add an audio file that plays along with the video
-- Layer groups and folders
-- Click on part of an image to animate it (selection by color and edges, not AI)
-- Brush tool
+- **Lo-fi export, as a feature:** export choices become 480p (640 wide), **720p
+  (recommended)** and 1080p. 720p is picked by default, for the old-school look and
+  quick exports. Don't offer 4K for now (it can come back later). Exports run at 30
+  frames a second at most (or fewer with the choppy frames effect)
+- **Faster video export.** A 30-second 9:16 reel with neon layers takes about 9 minutes.
+  Each frame is drawn, read back from the graphics card, sent to ffmpeg as raw pixels
+  (8 MB a frame at 1080×1920) and encoded with x264's slower "medium" setting; videos are
+  seeked frame by frame too. Ideas: encode with the Mac's hardware encoder
+  (VideoToolbox) or a faster x264 preset, encode in the page with WebCodecs instead of
+  sending raw pixels, decode video layers in order instead of seeking each frame, and
+  cache layers that don't change between frames
+- **Speed it up.** Selecting one or several layers already feels slow. Time what each
+  click does with the developer tools' profiler, then refactor whatever redoes work it
+  doesn't need to (redrawing every preview, rebuilding all of Properties, extra canvas
+  redraws). The aim is for everything to feel instant before 1.0
+
+## After 1.0
+
+- **Phones (iOS and Android) with Capacitor:** wrap the same Svelte app as real phone
+  apps instead of rewriting it in Swift and Java, so there's still one codebase. Needs
+  phone versions of export and file picking, and a layout for small screens (the
+  collapsible Properties panel is a start)
