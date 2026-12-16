@@ -11,7 +11,13 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 - **New** → pick Music video, Spotify Canvas, TikTok/Reel from scratch, Reel from a video, or
   Square cover or flyer
-- Drop your song on the timeline; set **BPM** or press **Tap** along with the beat
+- Drop your song on the timeline. The visualizer listens for the beat and sets the **BPM**
+  and **Beat 1** for you, so beat effects pulse in time with the song
+  - It works best on songs with a steady beat (pop, dance, hip-hop, rock). For songs that
+    speed up or slow down, or ambient songs without a clear beat, you may have to help it:
+    press **Tap** along with the beat, or type the BPM, then play to a strong beat and press
+    **Beat 1 here**
+  - Pulses twice as fast or half as fast as the beat? Press **½×** or **2×**
 - Drop images and videos on the canvas, or into **Assets**
 - Canvas or Reel: drag the pink clip bar on the time ruler to pick which part of the song
 
