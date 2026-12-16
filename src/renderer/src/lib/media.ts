@@ -13,6 +13,7 @@ import {
   type Layer
 } from './project.svelte'
 import { clearMask } from './masks'
+import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
 /** Loaded media elements by asset id, kept outside reactive state. */
 export const mediaElements = new Map<string, HTMLVideoElement | HTMLImageElement>()
@@ -45,31 +46,56 @@ function thumbnail(el: CanvasImageSource, w: number, h: number): string {
   return c.toDataURL(el instanceof HTMLImageElement ? 'image/png' : 'image/jpeg', 0.8)
 }
 
-async function computePeaks(buffer: ArrayBuffer, buckets = 2400): Promise<number[]> {
+/** What's read from a song once: its waveform, and its tempo (null if no steady beat). */
+interface SongInfo {
+  peaks: number[]
+  tempo: Tempo | null
+}
+
+async function analyzeSong(buffer: ArrayBuffer): Promise<SongInfo> {
+  // Before decoding, which empties the buffer.
+  const tagBpm = readTagBpm(buffer)
+  const decoded = await decodeSong(buffer)
+  const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) =>
+    decoded.getChannelData(i)
+  )
+  let tempo: Tempo | null = null
+  try {
+    tempo = detectTempo(channels, decoded.sampleRate, tagBpm)
+  } catch {
+    // No tempo: the BPM stays as it was, and Tap still works.
+  }
+  return { peaks: computePeaks(decoded), tempo }
+}
+
+async function decodeSong(buffer: ArrayBuffer): Promise<AudioBuffer> {
   const ctx = new AudioContext()
   try {
-    const decoded = await ctx.decodeAudioData(buffer)
-    const data = decoded.getChannelData(0)
-    const size = Math.max(1, Math.floor(data.length / buckets))
-    const peaks: number[] = []
-    for (let i = 0; i < buckets; i++) {
-      let max = 0
-      const end = Math.min(data.length, (i + 1) * size)
-      for (let j = i * size; j < end; j += 4) {
-        const v = Math.abs(data[j])
-        if (v > max) max = v
-      }
-      peaks.push(max)
-    }
-    const top = Math.max(...peaks, 0.0001)
-    return peaks.map((p) => p / top)
+    return await ctx.decodeAudioData(buffer)
   } finally {
     void ctx.close()
   }
 }
 
-/** Decoded peaks per audio asset, so switching songs back and forth is instant. */
-const peaksCache = new Map<string, number[]>()
+function computePeaks(decoded: AudioBuffer, buckets = 2400): number[] {
+  const data = decoded.getChannelData(0)
+  const size = Math.max(1, Math.floor(data.length / buckets))
+  const peaks: number[] = []
+  for (let i = 0; i < buckets; i++) {
+    let max = 0
+    const end = Math.min(data.length, (i + 1) * size)
+    for (let j = i * size; j < end; j += 4) {
+      const v = Math.abs(data[j])
+      if (v > max) max = v
+    }
+    peaks.push(max)
+  }
+  const top = Math.max(...peaks, 0.0001)
+  return peaks.map((p) => p / top)
+}
+
+/** Waveform and tempo per audio asset, so switching songs back and forth is instant. */
+const songCache = new Map<string, SongInfo>()
 /** How to read each song's bytes (for its waveform), whether it came from a drop or a saved project. */
 const audioData = new Map<string, () => Promise<ArrayBuffer>>()
 
@@ -232,7 +258,7 @@ export function forgetAllMedia(): void {
   mediaElements.clear()
   sourcePaths.clear()
   audioData.clear()
-  peaksCache.clear()
+  songCache.clear()
   project.assets = []
 }
 
@@ -391,13 +417,17 @@ export function removeAsset(id: string): void {
   mediaElements.delete(id)
   sourcePaths.delete(id)
   audioData.delete(id)
-  peaksCache.delete(id)
+  songCache.delete(id)
   project.assets = project.assets.filter((a) => a.id !== id)
 }
 
 // ---- The song -------------------------------------------------------------------
 
-export async function useAsSong(asset: Asset): Promise<void> {
+/**
+ * Make an asset the song. Its tempo and first beat are found and set, unless `keepTempo`
+ * (opening a saved project keeps the tempo saved with it).
+ */
+export async function useAsSong(asset: Asset, { keepTempo = false } = {}): Promise<void> {
   pause()
   allowCanvas(audio, asset.url)
   audio.src = asset.url
@@ -405,16 +435,21 @@ export async function useAsSong(asset: Asset): Promise<void> {
     audio.onloadedmetadata = (): void => resolve()
     audio.onerror = (): void => reject(new Error('Could not read this audio file'))
   })
-  let peaks = peaksCache.get(asset.id)
-  if (!peaks) {
+  let info = songCache.get(asset.id)
+  if (!info) {
     const read = audioData.get(asset.id)
     try {
-      peaks = read ? await computePeaks(await read()) : []
+      info = read ? await analyzeSong(await read()) : { peaks: [], tempo: null }
     } catch {
       // No waveform (e.g. a video without a sound track): the song still plays and exports.
-      peaks = []
+      info = { peaks: [], tempo: null }
     }
-    peaksCache.set(asset.id, peaks)
+    songCache.set(asset.id, info)
+  }
+  const { peaks, tempo } = info
+  if (tempo && !keepTempo) {
+    project.bpm = tempo.bpm
+    project.firstBeat = tempo.firstBeat
   }
   project.audio = { assetId: asset.id, name: asset.name, peaks }
   project.duration = audio.duration
@@ -424,7 +459,9 @@ export async function useAsSong(asset: Asset): Promise<void> {
     toast(
       `${asset.name} seems to have no sound. Add the song from Assets, or drop it on the timeline`
     )
-  } else toast(`Song: ${asset.name}`)
+  } else if (keepTempo) toast(`Song: ${asset.name}`)
+  else if (tempo) toast(`Song: ${asset.name} · ${tempo.bpm} BPM`)
+  else toast(`Song: ${asset.name} · no steady beat found: press Tap along with it to set the BPM`)
 }
 
 /** Remove the song. Playback falls back to a 30-second timer. */

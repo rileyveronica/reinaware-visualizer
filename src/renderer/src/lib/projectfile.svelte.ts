@@ -390,7 +390,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     await importSheets(data)
 
     const song = project.assets.find((a) => a.id === data.songId && !a.missing)
-    if (song) await useAsSong(song)
+    if (song) await useAsSong(song, { keepTempo: true })
     // useAsSong names the project after the song; keep the saved name instead.
     project.name = data.name
 

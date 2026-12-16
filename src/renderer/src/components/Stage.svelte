@@ -28,8 +28,14 @@
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { pickPainted, pickPart } from '../lib/drawing'
+  import { MAX_BPM, MIN_BPM } from '../lib/tempo'
 
   let view: HTMLElement
+
+  /** Half or double time: the song's tempo is often found an octave off. Beat 1 stays put. */
+  function scaleTempo(by: number): void {
+    project.bpm = Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, project.bpm * by)) * 100) / 100
+  }
   let canvas: HTMLCanvasElement
   let overlay: HTMLCanvasElement
   let frameW = $state(0)
@@ -1208,9 +1214,25 @@
     <span class="dur">/ {formatTime(project.duration)}</span>
 
     <label class="bpm" title="Tempo of the song">
-      <input type="number" min="40" max="240" bind:value={project.bpm} />
+      <input type="number" min={MIN_BPM} max={MAX_BPM} step="any" bind:value={project.bpm} />
       BPM
     </label>
+    <button
+      class="btn"
+      title="Half the tempo, if pulses come twice as fast as the beat"
+      disabled={project.bpm / 2 < MIN_BPM}
+      onclick={() => scaleTempo(0.5)}
+    >
+      ½×
+    </button>
+    <button
+      class="btn"
+      title="Double the tempo, if pulses come half as fast as the beat"
+      disabled={project.bpm * 2 > MAX_BPM}
+      onclick={() => scaleTempo(2)}
+    >
+      2×
+    </button>
     <button class="btn" title="Tap along to the beat to set the tempo" onclick={tapTempo}>
       Tap
     </button>
@@ -1463,7 +1485,7 @@
 
   .zoomctl {
     position: absolute;
-    right: 12px;
+    left: 12px;
     bottom: 8px;
     display: flex;
     align-items: center;
