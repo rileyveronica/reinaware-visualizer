@@ -25,6 +25,7 @@ import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
 import { drawRingHeart, ringHeartBox } from './ringheart'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
+import { seeded as rng } from './random'
 
 export interface Box {
   x: number
@@ -572,14 +573,6 @@ function drawShape(
 }
 
 // ---- Overlays -----------------------------------------------------------------------
-
-function rng(seed: number): () => number {
-  let s = seed | 0 || 1
-  return () => {
-    s = (s * 1664525 + 1013904223) | 0
-    return ((s >>> 0) % 100000) / 100000
-  }
-}
 
 let noise: HTMLCanvasElement | null = null
 function noiseTile(): HTMLCanvasElement {

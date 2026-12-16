@@ -2,6 +2,7 @@
 // All are plain canvas operations (blend modes, CSS filters, edge detection).
 // Nothing here is generated: each filter only transforms the user's own pixels.
 import { project, type Layer } from './project.svelte'
+import { rand } from './random'
 
 export const FILTERS = [
   { id: 'none', label: 'None' },
@@ -58,12 +59,6 @@ function work(name: string, w: number, h: number, readBack = false): CanvasRende
   ctx.filter = 'none'
   ctx.clearRect(0, 0, w, h)
   return ctx
-}
-
-/** Repeatable random number in 0..1. */
-function rand(n: number): number {
-  const x = Math.sin(n * 91.7 + 13.3) * 43758.5453
-  return x - Math.floor(x)
 }
 
 /** One color channel of the source (e.g. red only), keeping its transparency. */

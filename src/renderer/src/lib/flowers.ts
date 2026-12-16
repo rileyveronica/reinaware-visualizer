@@ -1,6 +1,7 @@
 // Flowers drawn with math: petals are Bézier shapes placed by angle (and the golden angle for
 // roses and sunflower seeds). Soft (filled) or Neon (glowing outlines), one flower or a field.
 import type { Layer } from './project.svelte'
+import { rand } from './random'
 
 export const FLOWER_TYPES = [
   { value: 'rose', label: 'Rose' },
@@ -361,12 +362,6 @@ function flower(p: Paint, look: Look, open: number): void {
 }
 
 // ---- The layer -------------------------------------------------------------------
-
-/** Small repeatable random numbers, so a field of flowers looks the same every frame. */
-function rand(i: number, k: number): number {
-  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
 
 export function drawFlowers(
   ctx: CanvasRenderingContext2D,
