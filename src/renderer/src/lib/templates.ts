@@ -10,6 +10,7 @@ export interface Template {
   group:
     | 'Layers'
     | 'Hearts'
+    | 'Sea creatures'
     | 'Flowers'
     | 'Fractals'
     | 'Antlers'
@@ -2626,5 +2627,172 @@ export const TEMPLATES: Template[] = [
     name: 'Scrolling credits',
     description: 'Outlined credits that roll',
     art: 'repeating-linear-gradient(#ffffff33 0 3px, transparent 3px 12px), #120f22'
+  },
+  // ---- Sea creatures ----
+  {
+    id: 'sea-jelly',
+    group: 'Sea creatures',
+    name: 'Neon jellyfish',
+    description: 'A glowing jellyfish that pumps its bell and trails wavy tentacles',
+    art: 'radial-gradient(ellipse 30% 22% at 50% 38%, #ff2fa6 0 70%, transparent 74%), #0a0614',
+    make: () => makeLayer('sea', 'Neon jellyfish')
+  },
+  {
+    id: 'sea-jelly-beat',
+    group: 'Sea creatures',
+    name: 'Jellyfish on the beat',
+    description: 'A purple jellyfish whose bell pumps on every beat',
+    art: 'radial-gradient(ellipse 30% 22% at 50% 38%, #9b5cff 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Jellyfish on the beat', {
+        pump: 'beat',
+        color: '#9b5cff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'sea-jelly-swarm',
+    group: 'Sea creatures',
+    name: 'Jellyfish swarm',
+    description: 'Neon jellyfish in mixed colors, rising slowly up the frame',
+    art: 'radial-gradient(circle at 30% 40%, #3ff0ff 0 10%, transparent 12%), radial-gradient(circle at 70% 60%, #ff2fa6 0 10%, transparent 12%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Jellyfish swarm', {
+        count: 7,
+        motion: 'swim',
+        colors: 'mix',
+        size: 0.18
+      })
+  },
+  {
+    id: 'sea-fish',
+    group: 'Sea creatures',
+    name: 'Neon fish',
+    description: 'A glowing fish that wags its tail and floats in place',
+    art: 'radial-gradient(ellipse 30% 18% at 50% 50%, #3ff0ff 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Neon fish', {
+        creature: 'fish',
+        color: '#3ff0ff',
+        color2: '#ff2fa6',
+        size: 0.22,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-school',
+    group: 'Sea creatures',
+    name: 'School of fish',
+    description: 'Neon fish in mixed colors swimming across the frame',
+    art: 'radial-gradient(ellipse 12% 7% at 30% 35%, #ffd23f 0 70%, transparent 74%), radial-gradient(ellipse 12% 7% at 65% 65%, #3ddc97 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'School of fish', {
+        creature: 'fish',
+        count: 10,
+        motion: 'swim',
+        colors: 'mix',
+        size: 0.12
+      })
+  },
+  {
+    id: 'sea-shark',
+    group: 'Sea creatures',
+    name: 'Neon shark',
+    description: 'A blue neon shark gliding slowly across the frame',
+    art: 'radial-gradient(ellipse 34% 12% at 50% 52%, #2f9bff 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Neon shark', {
+        creature: 'shark',
+        motion: 'swim',
+        color: '#2f9bff',
+        color2: '#3ff0ff',
+        size: 0.35,
+        x: 0.3,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-sharks',
+    group: 'Sea creatures',
+    name: 'Circling sharks',
+    description: 'Three neon sharks cruising past, right to left',
+    art: 'radial-gradient(ellipse 18% 7% at 35% 40%, #2f9bff 0 70%, transparent 74%), radial-gradient(ellipse 18% 7% at 65% 65%, #2f9bff 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Circling sharks', {
+        creature: 'shark',
+        count: 3,
+        motion: 'swim',
+        direction: 'left',
+        color: '#2f9bff',
+        color2: '#ff2fa6',
+        size: 0.25,
+        seed: 4
+      })
+  },
+
+  {
+    id: 'retro-frames',
+    group: 'Overlays',
+    name: 'Retro TV frames',
+    description:
+      'Five white screens with hot pink inside walls, swaying like 3D. Your picture shows through the windows',
+    art: 'radial-gradient(ellipse 14% 12% at 27% 32%, #05040a 0 78%, #ff1158 80% 88%, #fff 90% 100%, transparent 100%), radial-gradient(ellipse 14% 12% at 73% 68%, #05040a 0 78%, #ff1158 80% 88%, #fff 90% 100%, transparent 100%), #05040a',
+    make: () => makeLayer('retro', 'Retro TV frames', { layout: 'five', color2: '#ff1158' })
+  },
+  {
+    id: 'retro-frames-cyan',
+    group: 'Overlays',
+    name: 'Retro TV frames, cyan',
+    description: 'Five white screens with cyan inside walls',
+    art: 'radial-gradient(ellipse 14% 12% at 27% 32%, #05040a 0 78%, #3ff0ff 80% 88%, #fff 90% 100%, transparent 100%), radial-gradient(ellipse 14% 12% at 73% 68%, #05040a 0 78%, #3ff0ff 80% 88%, #fff 90% 100%, transparent 100%), #05040a',
+    make: () => makeLayer('retro', 'Retro TV frames, cyan', { layout: 'five', color2: '#3ff0ff' })
+  },
+  {
+    id: 'retro-frames-yellow',
+    group: 'Overlays',
+    name: 'Retro TV frames, yellow',
+    description: 'Five white screens with yellow inside walls',
+    art: 'radial-gradient(ellipse 14% 12% at 27% 32%, #05040a 0 78%, #ffd23f 80% 88%, #fff 90% 100%, transparent 100%), radial-gradient(ellipse 14% 12% at 73% 68%, #05040a 0 78%, #ffd23f 80% 88%, #fff 90% 100%, transparent 100%), #05040a',
+    make: () => makeLayer('retro', 'Retro TV frames, yellow', { layout: 'five', color2: '#ffd23f' })
+  },
+  {
+    id: 'retro-frames-orange',
+    group: 'Overlays',
+    name: 'Retro TV frames, orange',
+    description: 'Four corner screens with orange inside walls',
+    art: 'radial-gradient(ellipse 14% 12% at 27% 32%, #05040a 0 78%, #ff7a1a 80% 88%, #fff 90% 100%, transparent 100%), radial-gradient(ellipse 14% 12% at 73% 68%, #05040a 0 78%, #ff7a1a 80% 88%, #fff 90% 100%, transparent 100%), #05040a',
+    make: () => makeLayer('retro', 'Retro TV frames, orange', { layout: 'four', color2: '#ff7a1a' })
+  },
+  {
+    id: 'retro-frames-purple',
+    group: 'Overlays',
+    name: 'Retro TV frames, purple',
+    description: 'Four corner screens with purple inside walls',
+    art: 'radial-gradient(ellipse 14% 12% at 27% 32%, #05040a 0 78%, #9b5cff 80% 88%, #fff 90% 100%, transparent 100%), radial-gradient(ellipse 14% 12% at 73% 68%, #05040a 0 78%, #9b5cff 80% 88%, #fff 90% 100%, transparent 100%), #05040a',
+    make: () => makeLayer('retro', 'Retro TV frames, purple', { layout: 'four', color2: '#9b5cff' })
+  },
+  {
+    id: 'retro-frame-one',
+    group: 'Overlays',
+    name: 'Retro TV frame',
+    description: 'One white screen with green inside walls, to move and size',
+    art: 'radial-gradient(ellipse 14% 12% at 27% 32%, #05040a 0 78%, #3ddc97 80% 88%, #fff 90% 100%, transparent 100%), radial-gradient(ellipse 14% 12% at 73% 68%, #05040a 0 78%, #3ddc97 80% 88%, #fff 90% 100%, transparent 100%), #05040a',
+    make: () =>
+      makeLayer('retro', 'Retro TV frame', { layout: 'one', color2: '#3ddc97', x: 0.32, y: 0.36 })
+  },
+  {
+    id: 'retro-flowers',
+    group: 'Flowers',
+    name: 'Flower power',
+    description: 'Flat 60s daisies in orange, yellow and pink, floating up and spinning',
+    art: 'radial-gradient(circle at 30% 40%, #ffd23f 0 6%, #ff7a1a 7% 16%, transparent 17%), radial-gradient(circle at 70% 62%, #ff7a1a 0 6%, #ff4fa3 7% 16%, transparent 17%), #120f22',
+    make: () =>
+      makeLayer('retro', 'Flower power', {
+        design: 'flowers',
+        color: '#ff7a1a',
+        color2: '#ffd23f',
+        color3: '#ff4fa3',
+        count: 14
+      })
   }
 ]

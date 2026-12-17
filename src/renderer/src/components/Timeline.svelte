@@ -70,6 +70,8 @@
     wings: 'rgba(255,194,226,.25)',
     ringheart: 'rgba(224,24,45,.3)',
     flythrough: 'rgba(155,92,255,.26)',
+    sea: 'rgba(63,240,255,.24)',
+    retro: 'rgba(255,17,88,.26)',
     lyrics: 'rgba(255,255,255,.16)'
   }
 

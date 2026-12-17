@@ -8,6 +8,8 @@ import { WIRE_MODELS } from './wire3d'
 import { LANDSCAPE_TYPES } from './landscape'
 import { FLY_SCENES, TUNNEL_SHAPES, sceneGroup } from './flythrough'
 import { CROP_TYPES } from './crop'
+import { SEA_TYPES } from './sea'
+import { RETRO_TYPES } from './retro'
 import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
 /** A fly-through with Fill at 0 in the neon look: lines only, no background or haze. */
@@ -78,7 +80,173 @@ const isVideo = (l: Layer): boolean => String(l.props.assetId).length > 0 && l.p
 
 const hasFilter = (l: Layer): boolean => !!l.props.filter && l.props.filter !== 'none'
 
+const isJelly = (l: Layer): boolean => l.props.creature === 'jellyfish'
+const many = (l: Layer): boolean => Number(l.props.count) > 1
+const design =
+  (...names: string[]) =>
+  (l: Layer): boolean =>
+    names.includes(String(l.props.design))
+
 export const CONTROLS: Record<LayerKind, Control[]> = {
+  sea: [
+    { type: 'select', key: 'creature', label: 'Creature', options: SEA_TYPES },
+    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 12, step: 1 },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Swim across', value: 'swim' },
+        { label: 'Float in place', value: 'float' },
+        { label: 'Still', value: 'static' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'direction',
+      label: 'Facing',
+      showIf: (l) => !isJelly(l),
+      options: [
+        { label: 'Right', value: 'right' },
+        { label: 'Left', value: 'left' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'pump',
+      label: 'Bell pumps',
+      showIf: (l) => isJelly(l) && l.props.motion !== 'static',
+      options: [
+        { label: 'Steadily', value: 'steady' },
+        { label: 'On the beat', value: 'beat' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      showIf: many,
+      options: [
+        { label: 'One color', value: 'one' },
+        { label: 'Mixed neon', value: 'mix' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Neon color',
+      showIf: (l) => !many(l) || l.props.colors !== 'mix'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Accent color',
+      showIf: (l) => !many(l) || l.props.colors !== 'mix'
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 0.8, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'fill', label: 'Fill', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'seed',
+      label: 'Arrangement (try other numbers)',
+      min: 1,
+      max: 100,
+      step: 1,
+      showIf: many
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'glowBeat',
+      label: 'Glow on beat',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  retro: [
+    { type: 'select', key: 'design', label: 'Design', options: RETRO_TYPES },
+    {
+      type: 'segment',
+      key: 'layout',
+      label: 'Frames',
+      showIf: design('frames'),
+      options: [
+        { label: 'Five', value: 'five' },
+        { label: 'Four corners', value: 'four' },
+        { label: 'One', value: 'one' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Frame color', showIf: design('frames') },
+    { type: 'color', key: 'color2', label: 'Inside wall color', showIf: design('frames') },
+    { type: 'color', key: 'color', label: 'Flower color 1', showIf: design('flowers') },
+    { type: 'color', key: 'color2', label: 'Flower color 2', showIf: design('flowers') },
+    { type: 'color', key: 'color3', label: 'Flower color 3', showIf: design('flowers') },
+    {
+      type: 'slider',
+      key: 'count',
+      label: 'Flowers',
+      min: 1,
+      max: 40,
+      step: 1,
+      showIf: design('flowers')
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.4, max: 2, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Moving', value: 'move' },
+        { label: 'Still', value: 'static' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'slider',
+      key: 'seed',
+      label: 'Arrangement (try other numbers)',
+      min: 1,
+      max: 100,
+      step: 1,
+      showIf: design('flowers')
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
   blank: [opacity, ...pulse],
   media: [
     {

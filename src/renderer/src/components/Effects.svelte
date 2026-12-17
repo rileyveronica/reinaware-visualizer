@@ -10,6 +10,7 @@
     'Layers',
     'Backgrounds',
     'Hearts',
+    'Sea creatures',
     'Flowers',
     'Fractals',
     'Antlers',

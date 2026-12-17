@@ -59,6 +59,11 @@ video come from you.
   (builds up), Sierpinski endless zoom, dragon curve (draws itself in)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
   poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
+- Neon sea creatures: jellyfish (pumping steadily or on the beat), fish and sharks; one
+  you place, or a school or swarm swimming across the frame in one color or mixed neon
+- Retro TV frame overlays (from the funky grey-and-black test design): white screens with
+  colored inside walls and a 3D sway, in five, four-corner and single layouts; Flower power
+  (flat 60s daisies) in Flowers
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Effects > Backgrounds)
 - Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
