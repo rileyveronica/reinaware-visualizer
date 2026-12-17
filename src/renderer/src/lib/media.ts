@@ -4,6 +4,7 @@ import {
   assetById,
   clipRange,
   FORMATS,
+  isActive,
   makeLayer,
   newId,
   project,
@@ -485,19 +486,42 @@ export function noSongLength(): number {
   return Math.max(30, project.type === 'video' ? 0 : project.clipLength)
 }
 
-export function syncVideos(force = false): void {
-  const synced = new Set<string>()
+/**
+ * Which layer each video follows at time `t`. One video file has one player, so when
+ * several layers use the same video (a clip copied to play again later), the player
+ * follows the one on screen; with none on screen, the next one coming up, so it's
+ * already waiting at that clip's first frame when the cut arrives.
+ */
+export function videoLeads(t: number): Map<string, { layer: Layer; showing: boolean }> {
+  const leads = new Map<string, { layer: Layer; showing: boolean }>()
   for (const layer of project.layers) {
-    if (layer.kind !== 'media') continue
+    if (layer.kind !== 'media' || !layer.visible) continue
     const id = String(layer.props.assetId)
-    const el = mediaElements.get(id)
-    if (!(el instanceof HTMLVideoElement) || synced.has(id)) continue
-    synced.add(id)
+    if (!(mediaElements.get(id) instanceof HTMLVideoElement)) continue
+    const showing = isActive(layer, t)
+    const best = leads.get(id)
+    const better =
+      !best ||
+      (showing && !best.showing) ||
+      (!showing &&
+        !best.showing &&
+        layer.start > t &&
+        (best.layer.start <= t || layer.start < best.layer.start))
+    if (better) leads.set(id, { layer, showing })
+  }
+  return leads
+}
+
+export function syncVideos(force = false): void {
+  for (const [id, { layer, showing }] of videoLeads(project.time)) {
+    const el = mediaElements.get(id) as HTMLVideoElement
     el.playbackRate = Number(layer.props.speed) || 1
     const target = videoTime(layer, project.time, el.duration)
     if (force || Math.abs(el.currentTime - target) > 0.25) el.currentTime = target
-    if (project.playing && el.paused) void el.play()
-    if (!project.playing && !el.paused) el.pause()
+    // Off screen, it waits paused on the clip's first frame.
+    const run = project.playing && showing
+    if (run && el.paused) void el.play()
+    if (!run && !el.paused) el.pause()
   }
 }
 

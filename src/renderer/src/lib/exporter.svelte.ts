@@ -1,7 +1,7 @@
 // Export to MP4: draw every frame of the clip with the same code as the preview, at full
 // size, and hand the pixels to ffmpeg (in the main process), which adds the song.
 import { clipRange, PROJECT_TYPES, project, videoTime, type Format } from './project.svelte'
-import { mediaElements, pause, seek, sourcePaths } from './media'
+import { mediaElements, pause, seek, sourcePaths, videoLeads } from './media'
 import { renderFrame } from './render'
 
 export const FPS = 30
@@ -48,15 +48,8 @@ export function cancelExport(): void {
 /** Show each video layer's frame for time `t` (same timing as playback), and wait for it. */
 async function seekVideos(t: number): Promise<void> {
   const waits: Promise<void>[] = []
-  // A local helper set, never shown in the page, so a plain Set is right.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  const done = new Set<string>()
-  for (const layer of project.layers) {
-    if (layer.kind !== 'media' || !layer.visible) continue
-    const id = String(layer.props.assetId)
-    const el = mediaElements.get(id)
-    if (!(el instanceof HTMLVideoElement) || done.has(id)) continue
-    done.add(id)
+  for (const [id, { layer }] of videoLeads(t)) {
+    const el = mediaElements.get(id) as HTMLVideoElement
     if (!el.paused) el.pause()
     const target = videoTime(layer, t, el.duration)
     if (Math.abs(el.currentTime - target) < 0.001) continue
