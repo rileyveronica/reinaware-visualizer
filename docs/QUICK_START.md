@@ -9,8 +9,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
 ## Start
 
-- **New** → pick Music video, Spotify Canvas, TikTok/Reel from scratch, Reel from a video, or
-  Square cover or flyer
+- **New** → pick Music video, Spotify Canvas, TikTok/Reel from scratch, Reel from a video,
+  Square cover or flyer, or Poster or flyer
 - Drop your song on the timeline. The visualizer listens for the beat and sets the **BPM**
   and **Beat 1** for you, so beat effects pulse in time with the song
   - It works best on songs with a steady beat (pop, dance, hip-hop, rock). For songs that
@@ -157,12 +157,13 @@ Tips for the photo:
   drawing) in the middle. **Flap**, **Flap on beat** or **Float**
 - Put the wings layer below your drawing and the crown above it in the Layers list
 
-## Square song covers and show flyers
+## Song covers, show flyers and posters
 
-- **New** → **Square cover or flyer** (1:1, for Instagram and other posts)
+- **New** → **Square cover or flyer** (1:1, for Instagram and other posts), or **Poster or
+  flyer** (tall **4:5**, 1080×1350; switch to **3:4**, 1080×1440, at the top for a taller poster)
 - Add photos, text and effects; move the playhead to the moment that looks best
-- **Export cover / flyer** saves that frame as a PNG picture (1080×1080, or 2160×2160 in 4K)
-- Add a song and **Export video** for a 10–60 second square video post
+- **Export picture** saves that frame as a PNG (1080 wide, or 2160 wide in 4K)
+- Add a song and **Export video** for a 10–60 second video post in the same shape
 - Any project can save a picture too: Export → **Picture**
 
 ## Shortcuts

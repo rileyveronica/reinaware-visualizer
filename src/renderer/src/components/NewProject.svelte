@@ -1,6 +1,6 @@
 <script lang="ts">
   // "New project": pick what the project is for. Shown at launch and from File > New.
-  import { PROJECT_TYPES, type ProjectType } from '../lib/project.svelte'
+  import { makesPictures, PROJECT_TYPES, type ProjectType } from '../lib/project.svelte'
   import {
     createProject,
     createReelFromVideo,
@@ -17,7 +17,7 @@
 
   function lengths(type: ProjectType): string {
     const l = PROJECT_TYPES[type].lengths
-    if (type === 'square') return `Picture, or ${l[0]}–${l[l.length - 1]} s video`
+    if (makesPictures(type)) return `Picture, or ${l[0]}–${l[l.length - 1]} s video`
     return l.length ? `${l[0]}–${l[l.length - 1]} s` : 'Whole song'
   }
 </script>
@@ -49,6 +49,7 @@
                 class="frame"
                 class:tall={info.format === '9:16'}
                 class:square={info.format === '1:1'}
+                class:poster={info.format === '4:5' || info.format === '3:4'}
               >
                 <span class="ratio">{info.format}</span>
               </span>
@@ -194,6 +195,10 @@
   .frame.square {
     width: 66px;
     height: 66px;
+  }
+  .frame.poster {
+    width: 58px;
+    height: 72px;
   }
 
   .from-video svg {

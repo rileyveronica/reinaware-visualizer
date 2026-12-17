@@ -77,12 +77,14 @@ export interface AudioTrack {
   peaks: number[]
 }
 
-export type Format = '16:9' | '9:16' | '1:1'
+export type Format = '16:9' | '9:16' | '1:1' | '4:5' | '3:4'
 
 export const FORMATS: Record<Format, { width: number; height: number; label: string }> = {
   '16:9': { width: 1920, height: 1080, label: 'YouTube 16:9' },
   '9:16': { width: 1080, height: 1920, label: 'Reel 9:16' },
-  '1:1': { width: 1080, height: 1080, label: 'Square 1:1' }
+  '1:1': { width: 1080, height: 1080, label: 'Square 1:1' },
+  '4:5': { width: 1080, height: 1350, label: 'Portrait post 4:5' },
+  '3:4': { width: 1080, height: 1440, label: 'Poster 3:4' }
 }
 
 /**
@@ -90,7 +92,12 @@ export const FORMATS: Record<Format, { width: number; height: number; label: str
  * Square is a clip: a window of the song that plays (and will export) on its own. A Square
  * is also for still pictures (song covers, show flyers), exported as an image.
  */
-export type ProjectType = 'video' | 'canvas' | 'reel' | 'square'
+export type ProjectType = 'video' | 'canvas' | 'reel' | 'square' | 'poster'
+
+/** Covers, flyers and posters: made mostly to export as a picture (or a short video). */
+export function makesPictures(type: ProjectType): boolean {
+  return type === 'square' || type === 'poster'
+}
 
 export const PROJECT_TYPES: Record<
   ProjectType,
@@ -133,6 +140,15 @@ export const PROJECT_TYPES: Record<
     short: 'Square',
     description: 'Square 1:1 for posts: a song cover or show flyer picture, or a short video.',
     format: '1:1',
+    lengths: [10, 15, 30, 60],
+    defaultLength: 15
+  },
+  poster: {
+    label: 'Poster or flyer',
+    short: 'Poster',
+    description:
+      'Tall 4:5 or 3:4 for posters, show flyers and portrait posts: a picture, or a short video.',
+    format: '4:5',
     lengths: [10, 15, 30, 60],
     defaultLength: 15
   }

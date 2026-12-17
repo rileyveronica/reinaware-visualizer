@@ -1,6 +1,14 @@
 // Export to MP4: draw every frame of the clip with the same code as the preview, at full
 // size, and hand the pixels to ffmpeg (in the main process), which adds the song.
-import { clipRange, PROJECT_TYPES, project, videoTime, type Format } from './project.svelte'
+import {
+  clipRange,
+  FORMATS,
+  makesPictures,
+  PROJECT_TYPES,
+  project,
+  videoTime,
+  type Format
+} from './project.svelte'
 import { mediaElements, pause, seek, sourcePaths, videoLeads } from './media'
 import { renderFrame } from './render'
 
@@ -22,10 +30,13 @@ export const MAX_4K_SECONDS = 60
 
 export function sizeFor(format: Format, quality: Quality): { width: number; height: number } {
   const s = SHORT_SIDE[quality]
-  const long = Math.round((s * 16) / 9)
-  if (format === '16:9') return { width: long, height: s }
-  if (format === '9:16') return { width: s, height: long }
-  return { width: s, height: s }
+  const { width, height } = FORMATS[format]
+  // The short side is the quality's size; the long side keeps the shape (an even number,
+  // which video files need).
+  const long = (k: number): number => Math.round((s * k) / 2) * 2
+  return width >= height
+    ? { width: long(width / height), height: s }
+    : { width: s, height: long(height / width) }
 }
 
 export const exporter = $state({
@@ -99,7 +110,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   const songPath = project.audio ? (sourcePaths.get(project.audio.assetId) ?? '') : ''
   const withSound = (project.type !== 'canvas' || story) && !!songPath
   // A clip of a song ends with a short fade instead of a sudden cut (shorter for a Story).
-  const fadeOut = project.type === 'reel' || project.type === 'square' ? 1.5 : story ? 0.75 : 0
+  const fadeOut = project.type === 'reel' || makesPictures(project.type) ? 1.5 : story ? 0.75 : 0
 
   Object.assign(exporter, { running: true, frame: 0, total, eta: 0, savedTo: '', error: '' })
   cancelled = false
