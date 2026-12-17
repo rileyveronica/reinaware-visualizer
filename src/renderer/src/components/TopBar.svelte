@@ -31,8 +31,12 @@
   <div class="logo" title="ReinaWare Visualizer">
     <span class="word1">ReinaWare</span> <span class="word2">Visualizer</span>
   </div>
-  <input class="name" bind:value={project.name} aria-label="Project name" spellcheck="false" />
   {#if doc.dirty}<span class="dot" title="Unsaved changes">●</span>{/if}
+
+  <!-- Equal space either side: the size and format buttons sit in the middle, between the
+       logo and the buttons on the right. -->
+  <div class="spacer lead"></div>
+
   <span class="meta">
     {FORMATS[project.format].width}×{FORMATS[project.format].height}
   </span>
@@ -82,8 +86,24 @@
       e.currentTarget.value = ''
     }}
   />
-  <button class="btn" disabled={!history.canUndo} title="Undo (⌘Z)" onclick={undo}>Undo</button>
-  <button class="btn" disabled={!history.canRedo} title="Redo (⇧⌘Z)" onclick={redo}>Redo</button>
+  <button
+    class="btn icon"
+    disabled={!history.canUndo}
+    title="Undo (⌘Z)"
+    aria-label="Undo"
+    onclick={undo}
+  >
+    <Icon path={ICONS.undo} />
+  </button>
+  <button
+    class="btn icon"
+    disabled={!history.canRedo}
+    title="Redo (⇧⌘Z)"
+    aria-label="Redo"
+    onclick={redo}
+  >
+    <Icon path={ICONS.redo} />
+  </button>
   <button
     class="btn icon"
     title={fullscreen ? 'Exit full screen' : 'Full screen'}
@@ -126,7 +146,6 @@
   .dot {
     color: var(--pink);
     font-size: 10px;
-    margin-left: -6px;
   }
 
   header {
@@ -159,25 +178,6 @@
   .logo .word2 {
     color: var(--cyan);
     text-shadow: 0 0 8px var(--cyan);
-  }
-
-  .name {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-weight: 600;
-    width: 220px;
-    min-width: 90px;
-    flex-shrink: 1;
-    user-select: text;
-  }
-
-  .name:hover,
-  .name:focus {
-    border-color: var(--line);
-    outline: none;
-    background: var(--panel-2);
   }
 
   .meta {
@@ -217,5 +217,10 @@
 
   .spacer {
     flex: 1;
+  }
+
+  /* Keeps the size and format buttons clear of the logo even when the bar is full. */
+  .spacer.lead {
+    min-width: 48px;
   }
 </style>
