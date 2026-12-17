@@ -95,6 +95,7 @@ export function splitFrame(layer: Layer): void {
   for (const piece of pieces) {
     piece.start = layer.start
     piece.end = layer.end
+    if (layer.clips) piece.clips = layer.clips.map((c) => ({ ...c }))
     copyMask(layer.id, piece.id)
   }
   // The pieces take the frame's place in the Layers list.

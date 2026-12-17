@@ -558,6 +558,7 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   })
   created.start = layer.start
   created.end = layer.end
+  if (layer.clips) created.clips = layer.clips.map((c) => ({ ...c }))
   if (!addLayer(created)) return
   // ...and out of the original.
   eraseWith(layer.id, source.width, source.height, leaves)

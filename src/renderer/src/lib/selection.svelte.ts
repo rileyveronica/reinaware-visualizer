@@ -4,3 +4,6 @@ export const multi = $state({ ids: [] as string[] })
 export function clearMulti(): void {
   multi.ids = []
 }
+
+/** The clip picked on the timeline, in a split layer (Delete removes just that part). */
+export const clipPick = $state({ layerId: '', index: -1 })

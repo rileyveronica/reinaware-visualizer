@@ -37,7 +37,19 @@ export interface Layer {
   /** Seconds on the timeline. `end` of null means "until the end of the song". */
   start: number
   end: number | null
+  /**
+   * Once a layer is split: its pieces on the timeline, in order and not overlapping,
+   * with `start`/`end` kept around them all. Layers that were never split have none.
+   */
+  clips?: Clip[]
   props: Props
+}
+
+/** One piece of a layer on the timeline. `trimIn`: seconds into the video it starts at. */
+export interface Clip {
+  start: number
+  end: number
+  trimIn: number
 }
 
 export type AssetKind = 'video' | 'image' | 'audio'
@@ -787,7 +799,10 @@ export function setProjectType(type: ProjectType): void {
  */
 export function videoTime(layer: Layer, t: number, duration: number): number {
   const rate = Number(layer.props.speed) || 1
-  const local = (Number(layer.props.trimIn) || 0) + Math.max(0, t - layer.start) * rate
+  // The clip playing now, or else the next one (so the video waits at its first frame).
+  const clips = clipsOf(layer)
+  const c = clips.find((c) => t <= c.end) ?? clips[clips.length - 1]
+  const local = c.trimIn + Math.max(0, t - c.start) * rate
   return duration > 0 ? local % duration : 0
 }
 
@@ -821,7 +836,95 @@ export function flipbookFrame(layer: Layer, t: number): string | undefined {
 }
 
 export function isActive(layer: Layer, t: number): boolean {
-  return layer.visible && t >= layer.start && t <= layerEnd(layer)
+  return layer.visible && clipAt(layer, t) !== undefined
+}
+
+// ---- Clips: cutting a layer into pieces on its own timeline row ----
+
+/** A layer's pieces on the timeline: its clips once split, else one clip for the whole. */
+export function clipsOf(layer: Layer): Clip[] {
+  if (layer.clips?.length) return layer.clips
+  return [{ start: layer.start, end: layerEnd(layer), trimIn: Number(layer.props.trimIn) || 0 }]
+}
+
+export function clipAt(layer: Layer, t: number): Clip | undefined {
+  return clipsOf(layer).find((c) => t >= c.start && t <= c.end)
+}
+
+/** After the clips change: keep them in order and `start`/`end` around them. */
+export function fitToClips(layer: Layer): void {
+  const clips = layer.clips
+  if (!clips?.length) return
+  clips.sort((a, b) => a.start - b.start)
+  layer.start = clips[0].start
+  layer.end = clips[clips.length - 1].end
+  if (clips.length === 1) {
+    // Back to a plain layer.
+    if (layer.kind === 'media') layer.props.trimIn = clips[0].trimIn
+    delete layer.clips
+  }
+}
+
+/** Cut a layer in two at `t` (both pieces stay on its row). False if `t` isn't inside it. */
+export function splitLayer(layer: Layer, t: number): boolean {
+  const clips = clipsOf(layer).map((c) => ({ ...c }))
+  const i = clips.findIndex((c) => t > c.start + 0.1 && t < c.end - 0.1)
+  if (i === -1) return false
+  const c = clips[i]
+  const rate = Number(layer.props.speed) || 1
+  clips.splice(
+    i,
+    1,
+    { start: c.start, end: t, trimIn: c.trimIn },
+    // The second piece carries on from the frame where the cut is.
+    { start: t, end: c.end, trimIn: c.trimIn + (t - c.start) * rate }
+  )
+  layer.clips = clips
+  fitToClips(layer)
+  return true
+}
+
+/**
+ * Delete one piece of a split layer. `closeGap` slides the pieces after it left to fill
+ * the space. Deleting the only piece removes the layer.
+ */
+export function deleteClip(layer: Layer, index: number, closeGap: boolean): void {
+  const clips = clipsOf(layer).map((c) => ({ ...c }))
+  if (clips.length <= 1) {
+    removeLayer(layer.id)
+    return
+  }
+  const [gone] = clips.splice(index, 1)
+  if (!gone) return
+  if (closeGap) {
+    const len = gone.end - gone.start
+    for (const c of clips) {
+      if (c.start >= gone.end - 1e-6) {
+        c.start -= len
+        c.end -= len
+      }
+    }
+  }
+  layer.clips = clips
+  fitToClips(layer)
+}
+
+/** Seconds a layer fades in and out where it starts or stops partway through the song. */
+export const FADE_DEFAULT = 0.3
+
+/**
+ * 0..1: how faded in a layer is at `t`. A clip fades in where it starts and out where it
+ * stops, unless that's the very start or end of the song (nothing to fade from there).
+ */
+export function fadeAt(layer: Layer, t: number): number {
+  const len = layer.props.fade === undefined ? FADE_DEFAULT : Number(layer.props.fade) || 0
+  if (len <= 0) return 1
+  const c = clipAt(layer, t)
+  if (!c) return 1
+  let a = 1
+  if (c.start > 0.01) a = Math.min(a, (t - c.start) / len)
+  if (c.end < project.duration - 0.01) a = Math.min(a, (c.end - t) / len)
+  return Math.max(0, Math.min(1, a))
 }
 
 /**

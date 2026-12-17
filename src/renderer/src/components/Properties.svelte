@@ -279,7 +279,7 @@
   {#each shownControls as c (c.key)}
     <div class="prop">
       {#if c.type === 'slider'}
-        {@const v = Number(layer.props[c.key])}
+        {@const v = Number(layer.props[c.key] ?? c.fallback)}
         <label>
           <span class="row">{c.label} <b>{show(v, c.percent, c.unit)}</b></span>
           <input

@@ -7,12 +7,16 @@
   import NewProject from './components/NewProject.svelte'
   import {
     clipRange,
+    clipsOf,
+    deleteClip,
     project,
     removeLayer,
     selectedLayer,
+    splitLayer,
     toast,
     TOOLS
   } from './lib/project.svelte'
+  import { clipPick } from './lib/selection.svelte'
   import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
   import { preloadFonts } from './lib/fonts'
@@ -78,6 +82,9 @@
     )
   }
 
+  /** A split layer whose whole deletion is waiting for a second Delete press. */
+  let deleteArmed = ''
+
   function onKey(e: KeyboardEvent): void {
     if (isTyping(e) || e.metaKey || e.ctrlKey) return
     if (e.code === 'Space') {
@@ -86,8 +93,37 @@
     } else if (e.key === 'Home') {
       seek(clipRange().start)
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      // Shift-Delete is also the old "cut" shortcut: don't let it cut the layer too.
+      e.preventDefault()
       const layer = selectedLayer()
-      if (layer) removeLayer(layer.id)
+      if (!layer) return
+      // A picked part of a split layer: delete just that part (Shift also closes the gap).
+      const part = clipPick.layerId === layer.id ? clipPick.index : -1
+      const split = clipsOf(layer).length > 1
+      if (split && part >= 0) {
+        deleteClip(layer, part, e.shiftKey)
+        clipPick.index = -1
+      } else if (split && deleteArmed !== layer.id) {
+        // A split layer with no part picked: make sure the whole layer is meant.
+        deleteArmed = layer.id
+        setTimeout(() => (deleteArmed = ''), 4000)
+        toast(
+          'Click a part on the timeline to delete just that part, or press Delete again to delete the whole layer'
+        )
+      } else {
+        deleteArmed = ''
+        removeLayer(layer.id)
+      }
+    } else if (e.key === 's' || e.key === 'S') {
+      // Split the selected layer at the playhead.
+      const layer = selectedLayer()
+      if (!layer) toast('Select a layer, then press S to split it at the playhead')
+      else if (!splitLayer(layer, project.time))
+        toast('Move the playhead over the selected layer on the timeline, then press S to split it')
+      else {
+        clipPick.layerId = layer.id
+        clipPick.index = clipsOf(layer).findIndex((c) => c.start >= project.time - 1e-6)
+      }
     } else {
       const tool = TOOLS.find((t) => TOOL_INFO[t].key === e.key.toUpperCase())
       if (tool) {

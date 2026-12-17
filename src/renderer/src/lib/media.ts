@@ -3,6 +3,7 @@ import {
   addLayer,
   assetById,
   clipRange,
+  clipsOf,
   FORMATS,
   isActive,
   makeLayer,
@@ -498,6 +499,7 @@ export function noSongLength(): number {
  */
 export function videoLeads(t: number): Map<string, { layer: Layer; showing: boolean }> {
   const leads = new Map<string, { layer: Layer; showing: boolean }>()
+  const next = (l: Layer): number => clipsOf(l).find((c) => c.start > t)?.start ?? Infinity
   for (const layer of project.layers) {
     if (layer.kind !== 'media' || !layer.visible) continue
     const id = String(layer.props.assetId)
@@ -507,10 +509,7 @@ export function videoLeads(t: number): Map<string, { layer: Layer; showing: bool
     const better =
       !best ||
       (showing && !best.showing) ||
-      (!showing &&
-        !best.showing &&
-        layer.start > t &&
-        (best.layer.start <= t || layer.start < best.layer.start))
+      (!showing && !best.showing && next(layer) < next(best.layer))
     if (better) leads.set(id, { layer, showing })
   }
   return leads
