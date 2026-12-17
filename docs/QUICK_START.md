@@ -30,6 +30,9 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
+- **Flipbook:** pick several drawings the same way and click **Make flipbook**. They play
+  one after another, bottom layer first. In Properties, choose the speed, or a new drawing
+  on every beat
 
 ## Tools (left side)
 

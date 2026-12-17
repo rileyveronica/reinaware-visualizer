@@ -4,6 +4,7 @@ import {
   beatEnvelope,
   CORNERED_SHAPES,
   formatTime,
+  flipbookFrame,
   isActive,
   layerAsset,
   project,
@@ -87,7 +88,7 @@ function drawMediaLayer(
   t: number
 ): void {
   const asset = layerAsset(layer)
-  const el = asset && mediaElements.get(asset.id)
+  const el = asset && mediaElements.get(flipbookFrame(layer, t) ?? asset.id)
   const rect = mediaRect(layer, w, h)
   if (!el || !rect) return
   const s = pulseScale(layer, t)

@@ -263,7 +263,11 @@ export function forgetAllMedia(): void {
 }
 
 /** Import files into the Assets library. The first song imported becomes the project's song. */
-export async function importFiles(files: FileList | File[]): Promise<Asset[]> {
+export async function importFiles(
+  files: FileList | File[],
+  /** quiet: no "Added to Assets" message per file (the caller says what happened). */
+  opts: { quiet?: boolean } = {}
+): Promise<Asset[]> {
   const added: Asset[] = []
   for (const file of Array.from(files)) {
     try {
@@ -289,7 +293,7 @@ export async function importFiles(files: FileList | File[]): Promise<Asset[]> {
       project.assets.push(asset)
       added.push(asset)
       if (asset.kind === 'audio' && !project.audio) await useAsSong(asset)
-      else toast(`Added to Assets: ${file.name}`)
+      else if (!opts.quiet) toast(`Added to Assets: ${file.name}`)
     } catch (err) {
       toast(`${file.name}: ${(err as Error).message}`)
     }
