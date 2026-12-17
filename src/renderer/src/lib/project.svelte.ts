@@ -913,18 +913,50 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
 export const FADE_DEFAULT = 0.3
 
 /**
- * 0..1: how faded in a layer is at `t`. A clip fades in where it starts and out where it
- * stops, unless that's the very start or end of the song (nothing to fade from there).
+ * 0..1: how faded in a layer is at `t`. A clip fades in where it starts after a gap and
+ * out where it stops before one. Parts of a split layer that touch play straight on, and
+ * there's nothing to fade from at the very start or end of the song.
  */
 export function fadeAt(layer: Layer, t: number): number {
   const len = layer.props.fade === undefined ? FADE_DEFAULT : Number(layer.props.fade) || 0
   if (len <= 0) return 1
-  const c = clipAt(layer, t)
-  if (!c) return 1
+  const clips = clipsOf(layer)
+  const i = clips.findIndex((c) => t >= c.start && t <= c.end)
+  if (i === -1) return 1
+  const c = clips[i]
+  const edge = clipEdges(layer, i)
   let a = 1
-  if (c.start > 0.01) a = Math.min(a, (t - c.start) / len)
-  if (c.end < project.duration - 0.01) a = Math.min(a, (c.end - t) / len)
+  if (edge.start === 'open') a = Math.min(a, (t - c.start) / len)
+  if (edge.end === 'open') a = Math.min(a, (c.end - t) / len)
   return Math.max(0, Math.min(1, a))
+}
+
+/**
+ * What each end of a clip meets: 'open' where it starts after a gap or stops before one
+ * (it fades there), 'join' where it touches another part of the same layer (it plays
+ * straight on), or 'song' at the very start or end of the song.
+ */
+export function clipEdges(
+  layer: Layer,
+  index: number
+): { start: 'open' | 'join' | 'song'; end: 'open' | 'join' | 'song' } {
+  const clips = clipsOf(layer)
+  const c = clips[index]
+  const touch = (a: number, b: number): boolean => Math.abs(a - b) < 1e-3
+  return {
+    start:
+      c.start <= 0.01
+        ? 'song'
+        : clips[index - 1] && touch(clips[index - 1].end, c.start)
+          ? 'join'
+          : 'open',
+    end:
+      c.end >= project.duration - 0.01
+        ? 'song'
+        : clips[index + 1] && touch(clips[index + 1].start, c.end)
+          ? 'join'
+          : 'open'
+  }
 }
 
 /**

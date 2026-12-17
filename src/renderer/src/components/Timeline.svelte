@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
+    clipEdges,
     clipRange,
     clipsOf,
     FADE_DEFAULT,
@@ -429,9 +430,9 @@
       {@const fade = fadeLen(layer)}
       <div class="row" role="presentation" onpointerdown={startScrub}>
         {#each clips as c, i (i)}
-          {@const fin = c.start > 0.01 ? Math.min(fade, (c.end - c.start) / 2) : 0}
-          {@const fout =
-            c.end < project.duration - 0.01 ? Math.min(fade, (c.end - c.start) / 2) : 0}
+          {@const edge = clipEdges(layer, i)}
+          {@const fin = edge.start === 'open' ? Math.min(fade, (c.end - c.start) / 2) : 0}
+          {@const fout = edge.end === 'open' ? Math.min(fade, (c.end - c.start) / 2) : 0}
           <div
             class="clip"
             class:sel={project.selectedId === layer.id}

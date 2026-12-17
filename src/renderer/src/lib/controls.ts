@@ -1,9 +1,9 @@
 // Which controls the Properties panel shows for each kind of layer.
 import {
+  clipEdges,
   clipsOf,
   CORNERED_SHAPES,
   FADE_DEFAULT,
-  project,
   type Layer,
   type LayerKind
 } from './project.svelte'
@@ -2369,6 +2369,10 @@ const fade: Control = {
   step: 0.05,
   unit: ' s',
   fallback: FADE_DEFAULT,
-  showIf: (l) => clipsOf(l).some((c) => c.start > 0.01 || c.end < project.duration - 0.01)
+  showIf: (l) =>
+    clipsOf(l).some((_, i) => {
+      const e = clipEdges(l, i)
+      return e.start === 'open' || e.end === 'open'
+    })
 }
 for (const list of Object.values(CONTROLS)) list.push(fade)
