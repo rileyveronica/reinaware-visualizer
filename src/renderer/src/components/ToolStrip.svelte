@@ -2,6 +2,9 @@
   import { project, toast, type Tool } from '../lib/project.svelte'
   import { TOOL_INFO } from '../lib/icons'
 
+  /** Opens in the web browser (the main process sends new-window links there). */
+  const DONATE_URL = 'https://github.com/sponsors/rileyveronica'
+
   const groups: Tool[][] = [
     ['move', 'select'],
     ['brush', 'eraser', 'line', 'shape', 'text'],
@@ -33,6 +36,17 @@
       </button>
     {/each}
   {/each}
+  <div class="sep"></div>
+  <a
+    class="donate"
+    href={DONATE_URL}
+    target="_blank"
+    rel="noreferrer"
+    title="Donate: support ReinaWare Visualizer on GitHub"
+    aria-label="Donate"
+  >
+    {#each 'DONATE' as letter, i (i)}<span>{letter}</span>{/each}
+  </a>
 </nav>
 
 <style>
@@ -85,6 +99,30 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  /* Donate: the letters stacked one above the other, in the brand pink. */
+  .donate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 32px;
+    padding: 8px 0;
+    border: 1px solid rgba(255, 47, 166, 0.45);
+    border-radius: 8px;
+    color: var(--pink);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    transition:
+      background 0.15s,
+      box-shadow 0.15s;
+  }
+
+  .donate:hover {
+    background: rgba(255, 47, 166, 0.15);
+    box-shadow: 0 0 10px rgba(255, 47, 166, 0.45);
   }
 
   .sep {

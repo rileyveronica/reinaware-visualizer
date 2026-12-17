@@ -31,7 +31,6 @@
   <div class="logo" title="ReinaWare Visualizer">
     <span class="word1">ReinaWare</span> <span class="word2">Visualizer</span>
   </div>
-  <input class="name" bind:value={project.name} aria-label="Project name" spellcheck="false" />
   {#if doc.dirty}<span class="dot" title="Unsaved changes">●</span>{/if}
   <span class="meta">
     {FORMATS[project.format].width}×{FORMATS[project.format].height}
@@ -126,7 +125,6 @@
   .dot {
     color: var(--pink);
     font-size: 10px;
-    margin-left: -6px;
   }
 
   header {
@@ -159,25 +157,6 @@
   .logo .word2 {
     color: var(--cyan);
     text-shadow: 0 0 8px var(--cyan);
-  }
-
-  .name {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-weight: 600;
-    width: 220px;
-    min-width: 90px;
-    flex-shrink: 1;
-    user-select: text;
-  }
-
-  .name:hover,
-  .name:focus {
-    border-color: var(--line);
-    outline: none;
-    background: var(--panel-2);
   }
 
   .meta {

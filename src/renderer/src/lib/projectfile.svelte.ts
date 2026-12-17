@@ -168,6 +168,8 @@ export async function saveAs(): Promise<boolean> {
 }
 
 async function writeTo(path: string): Promise<boolean> {
+  // The project takes its file's name (used for the window title and export file names).
+  project.name = fileName(path).replace(/\.[^.]+$/, '') || project.name
   try {
     await window.api.writeProject(path, JSON.stringify(serialize()))
   } catch (err) {
