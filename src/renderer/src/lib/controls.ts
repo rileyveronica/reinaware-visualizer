@@ -19,6 +19,7 @@ import { SEA_TYPES } from './sea'
 import { RETRO_TYPES } from './retro'
 import { PIXEL_TWO_COLOR, PIXEL_TYPES } from './pixel'
 import { FX_TYPES } from './fx'
+import { CODE_STYLES } from './codescroll'
 import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
 /** A fly-through with Fill at 0 in the neon look: lines only, no background or haze. */
@@ -117,6 +118,74 @@ const fxIs =
     names.includes(String(l.props.fx))
 
 export const CONTROLS: Record<LayerKind, Control[]> = {
+  code: [
+    { type: 'select', key: 'style', label: 'Code', options: CODE_STYLES },
+    {
+      type: 'segment',
+      key: 'direction',
+      label: 'Scrolls',
+      options: [
+        { label: 'Up', value: 'up' },
+        { label: 'Down', value: 'down' }
+      ]
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 5, step: 0.05, unit: '×' },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'One color', value: 'one' },
+        { label: 'Pink hearts', value: 'mix' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Code color',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    {
+      type: 'segment',
+      key: 'area',
+      label: 'Where',
+      options: [
+        { label: 'Fill the frame', value: 'full' },
+        { label: 'In a box', value: 'box' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Text size',
+      min: 0.012,
+      max: 0.1,
+      step: 0.001,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'density',
+      label: 'How full',
+      min: 0.2,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'seed',
+      label: 'Variation (try other numbers)',
+      min: 1,
+      max: 100,
+      step: 1
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
   snow: [
     {
       type: 'segment',
@@ -127,6 +196,16 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Medium', value: 'medium' },
         { label: 'Coarse', value: 'coarse' }
       ]
+    },
+    {
+      type: 'slider',
+      key: 'soft',
+      label: 'Softness',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      fallback: 0.6
     },
     { type: 'color', key: 'color', label: 'Snow color' },
     { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 2, step: 0.05, unit: '×' },

@@ -90,6 +90,10 @@ video come from you.
   into slipping bands with split colors) or **TV** (on: a dot grows into a bright line that
   opens up; off: the reverse), or none; and separately where its parts meet
 - **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines
+- **Scrolling code**: whole lines of real hex, binary and addresses with hearts, squares
+  and symbols mixed in, rolling up or down like a terminal (not falling columns); one
+  color, pink hearts, or rainbow; fill the frame or **in a box** you drag and size, so
+  over a cut-out rectangle it looks like a little terminal window
 - **Cyberspace**: a neon wireframe data city flown through, down its streets or over it,
   in two neons or rainbow, pulsing on the beat (an homage to cyberpunk stories)
 

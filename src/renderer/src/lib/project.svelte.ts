@@ -28,6 +28,7 @@ export type LayerKind =
   | 'fx'
   | 'snow'
   | 'cyber'
+  | 'code'
 
 export type Props = Record<string, number | string>
 
@@ -168,8 +169,30 @@ export function reserveIds(ids: string[]): void {
 const PULSE = { pulse: 0, every: 1 }
 
 export const DEFAULT_PROPS: Record<LayerKind, Props> = {
+  code: {
+    style: 'mixed',
+    direction: 'up',
+    speed: 1,
+    colors: 'one',
+    color: '#3ff0ff',
+    size: 0.035,
+    density: 0.85,
+    /** Fill the frame, or In a box (a rectangle placed at x, y, w wide and h tall). */
+    area: 'full',
+    x: 0.5,
+    y: 0.5,
+    w: 0.4,
+    h: 0.35,
+    seed: 1,
+    glow: 0.4,
+    opacity: 0.9,
+    blend: 'screen',
+    pulse: 0.4,
+    every: 1
+  },
   snow: {
     grain: 'fine',
+    soft: 0.6,
     color: '#ffffff',
     speed: 1,
     flicker: 0.4,
@@ -696,7 +719,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   pixel: '8-bit',
   fx: 'Effect',
   snow: 'TV snow',
-  cyber: 'Cyberspace'
+  cyber: 'Cyberspace',
+  code: 'Scrolling code'
 }
 
 export const SHAPES = [
@@ -800,6 +824,8 @@ export function sizeKeys(layer: Layer): string[] {
       return ['w', 'h']
     case 'hearts':
       return layer.props.mode === 'orbit' ? ['spread'] : ['size']
+    case 'code':
+      return layer.props.area === 'box' ? ['w', 'h'] : ['size']
     default:
       return ['size']
   }
@@ -811,6 +837,7 @@ export function sizeKeys(layer: Layer): string[] {
  */
 export function stretchKeys(layer: Layer): { x: string; y: string } | null {
   if (layer.kind === 'shape') return { x: 'w', y: 'h' }
+  if (layer.kind === 'code' && layer.props.area === 'box') return { x: 'w', y: 'h' }
   if (layer.props.stretchX !== undefined) return { x: 'stretchX', y: 'stretchY' }
   return null
 }

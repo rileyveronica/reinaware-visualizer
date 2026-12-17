@@ -39,7 +39,8 @@ function moves(l: Layer): boolean {
       l.kind === 'pixel' ||
       l.kind === 'fx' ||
       l.kind === 'snow' ||
-      l.kind === 'cyber') &&
+      l.kind === 'cyber' ||
+      l.kind === 'code') &&
     l.props.motion !== 'static'
   )
     return true

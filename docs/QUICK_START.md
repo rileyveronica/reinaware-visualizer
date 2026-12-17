@@ -31,6 +31,8 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - **Cut it up:** put the playhead where you want a cut, select the layer and press **S**. Click a
   part and press **Delete** to remove it (**Shift-Delete** also closes the gap). Clips snap to the
   beat as you drag them; hold ⌥ to place them freely
+- **Little terminal window:** draw a rectangle shape, then add **Effects → Terminal window**
+  and drag its box over the rectangle. Pick the code's color, style and direction in Properties
 - **Zoom the timeline** with the − / + buttons at its top left, a pinch, or ⌘-scroll. Swipe
   sideways to move along the song
 - Layers that start or stop partway through fade in and out. In Properties, pick how they

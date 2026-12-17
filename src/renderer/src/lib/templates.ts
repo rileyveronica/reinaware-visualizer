@@ -2618,6 +2618,48 @@ export const TEMPLATES: Template[] = [
   },
   // From the Effects Library, coming in later versions:
   {
+    id: 'code-scroll',
+    group: 'Effects',
+    name: 'Scrolling code',
+    description: 'Lines of hex, binary, hearts and squares rolling up the screen',
+    art: 'repeating-linear-gradient(#3ff0ff 0 2px, transparent 2px 7px), #05030c',
+    make: () => makeLayer('code', 'Scrolling code')
+  },
+  {
+    id: 'code-terminal',
+    group: 'Effects',
+    name: 'Terminal window',
+    description: 'Scrolling code in a little box: put it over a cut-out rectangle',
+    art: 'linear-gradient(#05030c, #05030c) 30% 30% / 50% 45% no-repeat, #222',
+    make: () =>
+      makeLayer('code', 'Terminal window', {
+        area: 'box',
+        style: 'hex',
+        color: '#3ddc97',
+        x: 0.7,
+        y: 0.7,
+        w: 0.42,
+        h: 0.36,
+        size: 0.028,
+        blend: 'source-over',
+        opacity: 1
+      })
+  },
+  {
+    id: 'code-hearts',
+    group: 'Effects',
+    name: 'Binary hearts',
+    description: 'Binary code with pink hearts, scrolling down',
+    art: 'repeating-linear-gradient(#ff2fa6 0 2px, transparent 2px 7px), #05030c',
+    make: () =>
+      makeLayer('code', 'Binary hearts', {
+        style: 'binary',
+        direction: 'down',
+        colors: 'mix',
+        color: '#ffffff'
+      })
+  },
+  {
     id: 'star-flares',
     group: 'Effects',
     name: 'Star flares',
