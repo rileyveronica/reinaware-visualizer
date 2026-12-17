@@ -42,7 +42,7 @@ function moves(l: Layer): boolean {
   )
     return true
   if (l.kind === 'media') {
-    if (layerAsset(l)?.kind === 'video') return true
+    if (layerAsset(l)?.kind === 'video' || l.props.frames) return true
     const f = filterOf(l).filter
     if (f === 'glitch' || f === 'vhs' || f === 'rainbow') return true
   }

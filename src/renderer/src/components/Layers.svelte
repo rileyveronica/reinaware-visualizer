@@ -14,6 +14,7 @@
   import { importFiles, removeAudio, useAsSong } from '../lib/media'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { mergeLayers } from '../lib/merge'
+  import { makeFlipbook } from '../lib/flipbook'
 
   let songInput: HTMLInputElement
   let menuOpen = $state(false)
@@ -172,10 +173,19 @@
   <div class="multi-bar">
     <span><b>{picked.length}</b> layers selected</span>
     <button class="btn small primary" onclick={() => void mergeLayers(picked)}>Merge</button>
+    <button
+      class="btn small"
+      title="Show these layers one after another, like a flipbook (bottom layer first)"
+      onclick={() => void makeFlipbook(picked)}
+    >
+      Make flipbook
+    </button>
     <button class="btn small" onclick={clearMulti}>Cancel</button>
   </div>
 {:else if project.layers.length > 1}
-  <p class="multi-tip">Tip: ⌘-click or Shift-click layers to select several, then merge them.</p>
+  <p class="multi-tip">
+    Tip: ⌘-click or Shift-click layers to select several, then merge them or make a flipbook.
+  </p>
 {/if}
 
 {#each project.layers as layer, i (layer.id)}
@@ -219,7 +229,7 @@
         spellcheck="false"
         onclick={(e) => e.stopPropagation()}
       />
-      <span class="kind">{KIND_LABEL[layer.kind]}</span>
+      <span class="kind">{layer.props.frames ? 'Flipbook' : KIND_LABEL[layer.kind]}</span>
     </div>
     <div class="actions">
       <button

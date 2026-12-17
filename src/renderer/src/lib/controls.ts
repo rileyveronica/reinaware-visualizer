@@ -78,6 +78,7 @@ const pulse: Control[] = [
 ]
 
 const isFree = (l: Layer): boolean => l.props.fit === 'free'
+const isFlipbook = (l: Layer): boolean => Boolean(l.props.frames)
 const isVideo = (l: Layer): boolean => String(l.props.assetId).length > 0 && l.props.isVideo === 1
 
 const hasFilter = (l: Layer): boolean => !!l.props.filter && l.props.filter !== 'none'
@@ -470,6 +471,40 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
   ],
   blank: [opacity, ...pulse],
   media: [
+    {
+      type: 'segment',
+      key: 'fps',
+      label: 'Flipbook speed (drawings a second)',
+      showIf: isFlipbook,
+      options: [
+        { label: '4', value: 4 },
+        { label: '6', value: 6 },
+        { label: '8', value: 8 },
+        { label: '12', value: 12 }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'flipOn',
+      label: 'Next drawing',
+      showIf: isFlipbook,
+      options: [
+        { label: 'At that speed', value: 'time' },
+        { label: 'Every beat', value: 'beat' },
+        { label: 'Half beat', value: 'half' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'flipMode',
+      label: 'Play',
+      showIf: isFlipbook,
+      options: [
+        { label: 'Loop', value: 'loop' },
+        { label: 'Back and forth', value: 'bounce' },
+        { label: 'Once', value: 'once' }
+      ]
+    },
     {
       type: 'segment',
       key: 'fit',

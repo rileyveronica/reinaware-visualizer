@@ -131,7 +131,10 @@
 {#if !layer}
   <p class="empty">Select a layer to change its settings, or click “Add layer” below.</p>
 {:else}
-  <h4 class="section-title">{layer.name} <span class="kind">{KIND_LABEL[layer.kind]}</span></h4>
+  <h4 class="section-title">
+    {layer.name}
+    <span class="kind">{layer.props.frames ? 'Flipbook' : KIND_LABEL[layer.kind]}</span>
+  </h4>
 
   {#if layer.kind === 'blank' || picking}
     <div class="picker">
@@ -204,12 +207,19 @@
 
   {#if layer.kind === 'media' && !picking}
     {@const asset = layerAsset(layer)}
-    <div class="current">
-      {#if asset}<img src={asset.thumb} alt="" />{/if}
-      <span>{asset?.name ?? 'Missing file'}</span>
-      <button class="btn" onclick={() => (picking = true)}>Change…</button>
-    </div>
-    {#if asset?.kind === 'image'}
+    {#if layer.props.frames}
+      <div class="current">
+        {#if asset}<img src={asset.thumb} alt="" />{/if}
+        <span>{String(layer.props.frames).split(',').length} drawings</span>
+      </div>
+    {:else}
+      <div class="current">
+        {#if asset}<img src={asset.thumb} alt="" />{/if}
+        <span>{asset?.name ?? 'Missing file'}</span>
+        <button class="btn" onclick={() => (picking = true)}>Change…</button>
+      </div>
+    {/if}
+    {#if asset?.kind === 'image' && !layer.props.frames}
       <div class="clean">
         <p class="clean-title">Photo of a drawing on paper? Make the paper see-through:</p>
         <div class="clean-row">

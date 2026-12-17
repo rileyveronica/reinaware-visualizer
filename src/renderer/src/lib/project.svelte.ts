@@ -791,6 +791,35 @@ export function videoTime(layer: Layer, t: number, duration: number): number {
   return duration > 0 ? local % duration : 0
 }
 
+/**
+ * A flipbook's picture at time `t`: the id of one of its drawings (props.frames, ids
+ * separated by commas), or undefined for a plain picture or video layer.
+ */
+export function flipbookFrame(layer: Layer, t: number): string | undefined {
+  const frames = String(layer.props.frames ?? '')
+    .split(',')
+    .filter((id) => id && assetById(id) && !assetById(id)?.missing)
+  if (frames.length === 0) return undefined
+  const n = frames.length
+  const on = String(layer.props.flipOn ?? 'time')
+  let step: number
+  if (on === 'time')
+    step = Math.floor(Math.max(0, t - layer.start) * (Number(layer.props.fps) || 8))
+  else {
+    // On the beat: a new drawing every beat (or half beat), counted from the song's grid.
+    const per = (60 / project.bpm) * (on === 'half' ? 0.5 : 1)
+    step = Math.floor(Math.max(0, t - project.firstBeat) / per + 1e-6)
+  }
+  const mode = String(layer.props.flipMode ?? 'loop')
+  if (mode === 'once') return frames[Math.min(step, n - 1)]
+  if (mode === 'bounce' && n > 2) {
+    const cycle = 2 * n - 2
+    const k = step % cycle
+    return frames[k < n ? k : cycle - k]
+  }
+  return frames[step % n]
+}
+
 export function isActive(layer: Layer, t: number): boolean {
   return layer.visible && t >= layer.start && t <= layerEnd(layer)
 }

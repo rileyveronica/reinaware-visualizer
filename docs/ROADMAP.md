@@ -74,6 +74,10 @@ video come from you.
 - Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
   group, such as two lines making a V; a pasted group drags as one piece
+- Flipbook: pick several drawings (⌘-click) and click **Make flipbook**. They become one
+  layer that shows them in turn, bottom layer first: 4, 6, 8 or 12 drawings a second, or
+  a new drawing every beat or half beat; loop, back and forth, or once. It's still a
+  picture layer, so it moves, resizes, glows, floats and pulses like one
 
 ## In progress
 
@@ -122,11 +126,6 @@ video come from you.
 
 ## Before 1.0
 
-- **Flipbook animation (simple version):** pick several cut-out layers (⌘-click) and
-  click **Make flipbook**: they become one layer that shows them in order and loops. One
-  setting, **Speed** (drawings per second: 4, 6, 8 or 12). Moving across the screen uses
-  the motion the app already has. Drawings come from one photo of a sheet with every
-  frame on it (see the Quick Start tip)
 - **Video editing** (planned for about two weeks from now, late December 2026; once the
   app is solid and usable). For example, to make social media videos of building a project:
   - Videos up to **1 minute** long to start (longer ones come later, see Later)
