@@ -11,9 +11,18 @@
   const types = Object.keys(PROJECT_TYPES) as ProjectType[]
   let videoInput: HTMLInputElement
 
+  // This screen names no other companies (exporting for their sites is fine elsewhere).
   // Reels come two ways: built here from scratch, or from a finished video.
-  const title = (type: ProjectType): string =>
-    type === 'reel' ? `${PROJECT_TYPES[type].label} from scratch` : PROJECT_TYPES[type].label
+  const PICKER_TITLE: Partial<Record<ProjectType, string>> = {
+    canvas: 'Music Canvas',
+    reel: 'Reel / Video from scratch'
+  }
+  const PICKER_DESCRIPTION: Partial<Record<ProjectType, string>> = {
+    video: 'Horizontal 16:9 for video sites. The whole song.'
+  }
+  const title = (type: ProjectType): string => PICKER_TITLE[type] ?? PROJECT_TYPES[type].label
+  const description = (type: ProjectType): string =>
+    PICKER_DESCRIPTION[type] ?? PROJECT_TYPES[type].description
 
   function lengths(type: ProjectType): string {
     const l = PROJECT_TYPES[type].lengths
@@ -55,7 +64,7 @@
               </span>
             </span>
             <strong>{title(type)}</strong>
-            <span class="desc">{info.description}</span>
+            <span class="desc">{description(type)}</span>
             <span class="len">{lengths(type)}</span>
           </button>
           {#if type === 'reel'}
