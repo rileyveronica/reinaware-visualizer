@@ -24,7 +24,7 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 ## Layers
 
 - **Add layer** (in Layers): blank, opacity, text or lyrics
-- **Effects tab**: browse everything else with live previews (flowers, fractals, 3D wireframe skulls, gray aliens, faces, spaceships and alien shapes, Tron landscapes, crop circles, cyberpunk circuit frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces, nodes, chips, radar), tunnels, sacred geometry and more), click to preview, double-click to add. Turn, tilt and roll 3D shapes to point them any way
+- **Effects tab**: browse everything else with live previews (flowers, fractals, 3D wireframe skulls, gray aliens, faces, spaceships and alien shapes, Tron landscapes, neon jellyfish, fish and sharks, retro TV frame overlays, crop circles, cyberpunk circuit frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces, nodes, chips, radar), tunnels, sacred geometry and more), click to preview, double-click to add. Turn, tilt and roll 3D shapes to point them any way
 - **Tools** on the left: lines, shapes and text
 - Top of the list = front of the picture; drag rows to reorder
 - Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play

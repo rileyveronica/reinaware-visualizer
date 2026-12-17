@@ -20,6 +20,8 @@ import { antlerBox, drawAntlers } from './antlers'
 import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
 import { drawFlyThrough } from './flythrough'
+import { drawSea, seaBox } from './sea'
+import { drawRetro, retroBox } from './retro'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
@@ -867,6 +869,8 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'crown') return crownBox(layer, w, h)
   if (layer.kind === 'wings') return wingsBox(layer, w, h)
   if (layer.kind === 'ringheart') return ringHeartBox(layer, w, h)
+  if (layer.kind === 'sea') return seaBox(layer, w, h)
+  if (layer.kind === 'retro') return retroBox(layer, w, h)
   if (layer.kind === 'landscape' || layer.kind === 'flythrough') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -1029,6 +1033,12 @@ export function drawLayer(
         break
       case 'ringheart':
         drawRingHeart(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'sea':
+        drawSea(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'retro':
+        drawRetro(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crown':
         drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
