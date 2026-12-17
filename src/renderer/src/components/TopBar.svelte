@@ -28,7 +28,9 @@
 </script>
 
 <header>
-  <div class="logo">REINAWARE <b>VISUALIZER</b></div>
+  <div class="logo" title="ReinaWare Visualizer">
+    <span class="word1">ReinaWare</span> <span class="word2">Visualizer</span>
+  </div>
   <input class="name" bind:value={project.name} aria-label="Project name" spellcheck="false" />
   {#if doc.dirty}<span class="dot" title="Unsaved changes">●</span>{/if}
   <span class="meta">
@@ -137,17 +139,26 @@
     border-bottom: 1px solid var(--line);
   }
 
+  /* The wordmark: Pacifico, the brand font (see docs/STYLE_GUIDE.md). */
   .logo {
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: #e9fdff;
-    text-shadow: 0 0 8px var(--cyan);
+    font-family: 'Pacifico', cursive;
+    font-size: 21px;
+    line-height: 1;
+    /* Pacifico's tails hang low: nudge it up so it sits in the middle of the bar. */
+    padding: 0 4px 5px;
     white-space: nowrap;
+    color: var(--pink);
   }
 
-  .logo b {
+  /* Pink ReinaWare, cyan Visualizer, each glowing in its own color. */
+  .logo .word1 {
     color: var(--pink);
     text-shadow: 0 0 8px var(--pink);
+  }
+
+  .logo .word2 {
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan);
   }
 
   .name {
