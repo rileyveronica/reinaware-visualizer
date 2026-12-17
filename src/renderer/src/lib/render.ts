@@ -3,6 +3,7 @@
 import {
   beatEnvelope,
   CORNERED_SHAPES,
+  fadeAt,
   formatTime,
   flipbookFrame,
   isActive,
@@ -962,12 +963,40 @@ function drawLayers(
       fc.globalCompositeOperation = 'destination-in'
       fc.drawImage(mask, 0, 0, w, h)
       fc.restore()
+      ctx.globalAlpha = fadeAt(layer, t)
       ctx.drawImage(frameScratch, 0, 0)
+      ctx.globalAlpha = 1
       continue
     }
     ctx.save()
-    drawLayer(ctx, layer, w, h, t)
+    const fade = fadeAt(layer, t)
+    if (fade < 1) drawFaded(ctx, fade, () => drawLayer(ctx, layer, w, h, t))
+    else drawLayer(ctx, layer, w, h, t)
     ctx.restore()
+  }
+}
+
+const alphaProp = Object.getOwnPropertyDescriptor(
+  CanvasRenderingContext2D.prototype,
+  'globalAlpha'
+)!
+
+/**
+ * Draw with everything see-through by `fade` (a layer fading in or out). Each layer sets
+ * its own opacity, so for the moment it draws, every opacity it sets is scaled down.
+ * Blend modes, and effects that read what's below them, work exactly as usual.
+ */
+function drawFaded(ctx: CanvasRenderingContext2D, fade: number, draw: () => void): void {
+  Object.defineProperty(ctx, 'globalAlpha', {
+    configurable: true,
+    get: () => alphaProp.get!.call(ctx) / fade,
+    set: (v: number) => alphaProp.set!.call(ctx, v * fade)
+  })
+  try {
+    ctx.globalAlpha = 1
+    draw()
+  } finally {
+    delete (ctx as { globalAlpha?: number }).globalAlpha
   }
 }
 

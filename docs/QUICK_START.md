@@ -28,6 +28,13 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - **Tools** on the left: lines, shapes and text
 - Top of the list = front of the picture; drag rows to reorder
 - Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play
+- **Cut it up:** put the playhead where you want a cut, select the layer and press **S**. Click a
+  part and press **Delete** to remove it (**Shift-Delete** also closes the gap). Clips snap to the
+  beat as you drag them; hold ⌥ to place them freely
+- **Zoom the timeline** with the − / + buttons at its top left, a pinch, or ⌘-scroll. Swipe
+  sideways to move along the song
+- Layers that start or stop partway through fade in and out. Change how long in Properties
+  (**Fade in and out**; 0 turns it off)
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
 - **Flipbook:** pick several drawings the same way and click **Make flipbook**. They play

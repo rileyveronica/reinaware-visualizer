@@ -78,6 +78,13 @@ video come from you.
   layer that shows them in turn, bottom layer first: 4, 6, 8 or 12 drawings a second, or
   a new drawing every beat or half beat; loop, back and forth, or once. It's still a
   picture layer, so it moves, resizes, glows, floats and pulses like one
+- Video editing, phase 1: press **S** to split the selected layer at the playhead (both
+  parts stay on its timeline row, and a video carries on from the frame at the cut); click
+  a part and press **Delete** to remove it, or **Shift-Delete** to also close the gap.
+  Dragging clips snaps to beats, the playhead and other clips' edges (hold ⌥ to place
+  freely). Timeline zoom with − / + / Fit, pinch or ⌘-scroll
+- Every layer fades in and out (0.3 s, adjustable) where it starts or stops partway
+  through the song, instead of popping on and off
 
 ## In progress
 
@@ -126,19 +133,21 @@ video come from you.
 
 ## Before 1.0
 
-- **Video editing** (planned for about two weeks from now, late December 2026; once the
-  app is solid and usable). For example, to make social media videos of building a project:
+- **Video editing**, in phases. For example, to make social media videos of building a
+  project. **Phase 1 is built** (split with S, delete parts, snapping, timeline zoom,
+  fades on every layer; see Built). Still to come:
   - Videos up to **1 minute** long to start (longer ones come later, see Later)
-  - Cut, trim and splice your own clips (for example a 30-second video of yourself)
-    on the timeline
-  - Import a video, split it, and delete sections
-  - Fades at each cut: the section before fades out, the next one fades in
-  - Fade in at the start of the video, fade out at the end
+  - Phase 2, sound: a video's own sound with a volume, and extra audio files that play
+    along with the video, mixed into the export
+  - Fade in at the start of the whole video, fade out at the end
+  - Crossfades between clips that touch
+  - Phase 4, speed: faster export (play videos through instead of seeking every frame),
+    and small preview copies of 4K videos
+  - Two copies of the same video on screen at the same moment get their own players
   - Transition effects later, such as a TV turning on and turning off, and more like it
   - Video glitch effects that drop, repeat and stutter frames
   - **Choppy frames effect:** drop every few frames so motion looks old-school and
     jerky (like 8, 12 or 15 frames a second), with a setting for how choppy
-  - Add an audio file that plays along with the video
 - **Lo-fi export, as a feature:** export choices become 480p (640 wide), **720p
   (recommended)** and 1080p. 720p is picked by default, for the old-school look and
   quick exports. Don't offer 4K for now (it can come back later). Exports run at 30

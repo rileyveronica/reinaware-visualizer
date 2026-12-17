@@ -1,5 +1,12 @@
 // Which controls the Properties panel shows for each kind of layer.
-import { CORNERED_SHAPES, type Layer, type LayerKind } from './project.svelte'
+import {
+  clipEdges,
+  clipsOf,
+  CORNERED_SHAPES,
+  FADE_DEFAULT,
+  type Layer,
+  type LayerKind
+} from './project.svelte'
 import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 import { ANTLER_TYPES } from './antlers'
@@ -21,7 +28,16 @@ type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
 
 export type Control = Base &
   (
-    | { type: 'slider'; min: number; max: number; step: number; percent?: boolean; unit?: string }
+    | {
+        type: 'slider'
+        min: number
+        max: number
+        step: number
+        percent?: boolean
+        unit?: string
+        /** Shown (and used) when the layer doesn't have this setting yet. */
+        fallback?: number
+      }
     | { type: 'color' }
     | { type: 'segment'; options: { label: string; value: string | number }[] }
     | { type: 'select'; options: { label: string; value: string }[] }
@@ -2342,3 +2358,21 @@ export const SWATCHES = [
   '#ffffff',
   '#000000'
 ]
+
+// Every layer fades in and out where it starts or stops partway through the song.
+const fade: Control = {
+  type: 'slider',
+  key: 'fade',
+  label: 'Fade in and out',
+  min: 0,
+  max: 2,
+  step: 0.05,
+  unit: ' s',
+  fallback: FADE_DEFAULT,
+  showIf: (l) =>
+    clipsOf(l).some((_, i) => {
+      const e = clipEdges(l, i)
+      return e.start === 'open' || e.end === 'open'
+    })
+}
+for (const list of Object.values(CONTROLS)) list.push(fade)
