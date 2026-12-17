@@ -59,7 +59,7 @@ video come from you.
   (builds up), Sierpinski endless zoom, dragon curve (draws itself in)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
   poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
-- Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
+- Six looping color-mist backgrounds, drawn with math in ffmpeg (Effects > Backgrounds)
 - Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
   group, such as two lines making a V; a pasted group drags as one piece
