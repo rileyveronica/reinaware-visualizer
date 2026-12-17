@@ -1,5 +1,5 @@
 // Which controls the Properties panel shows for each kind of layer.
-import type { Layer, LayerKind } from './project.svelte'
+import { CORNERED_SHAPES, type Layer, type LayerKind } from './project.svelte'
 import { FLOWER_TYPES, SIDE_VIEW } from './flowers'
 import { FRACTAL_TYPES, FULL_FRAME } from './fractals'
 import { ANTLER_TYPES } from './antlers'
@@ -376,7 +376,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Shape',
       options: [
         { label: 'Circle', value: 'circle' },
-        { label: 'Square', value: 'square' },
+        { label: 'Square / rectangle', value: 'square' },
         { label: 'Triangle', value: 'triangle' },
         { label: '5-point star', value: 'star' },
         { label: 'Diamond', value: 'diamond' },
@@ -396,6 +396,16 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Filled', value: 1 },
         { label: 'Outline only', value: 0 }
       ]
+    },
+    {
+      type: 'slider',
+      key: 'round',
+      label: 'Corner roundness',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => CORNERED_SHAPES.includes(String(l.props.shape))
     },
     {
       type: 'color',

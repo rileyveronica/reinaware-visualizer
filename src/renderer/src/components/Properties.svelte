@@ -11,6 +11,7 @@
   import type { Layer } from '../lib/project.svelte'
   import { removeBackground } from '../lib/drawing'
   import { canSplit, splitFrame } from '../lib/circuitsplit'
+  import { canCutOut, cutOutOfLayerBelow, layerBelow } from '../lib/cutout'
 
   const layer = $derived(selectedLayer())
   const controls = $derived(
@@ -238,6 +239,23 @@
       <p>
         Gives each corner{layer.props.circuit === 'frame' ? ' and data bar' : ''} its own layer, to move,
         resize or restyle one at a time.
+      </p>
+    </div>
+  {/if}
+
+  {#if canCutOut(layer)}
+    {@const below = layerBelow(layer)}
+    <div class="split">
+      <button class="btn" disabled={!below} onclick={() => cutOutOfLayerBelow(layer)}>
+        Cut out of the layer below
+      </button>
+      <p>
+        {#if below}
+          Cuts this shape out of “{below.name}”, so the layers under it show through. The shape is
+          used up. Undo (⌘Z) puts it back.
+        {:else}
+          Put this shape just above the layer to cut, in Layers.
+        {/if}
       </p>
     </div>
   {/if}

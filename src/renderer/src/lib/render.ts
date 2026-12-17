@@ -2,6 +2,7 @@
 // render frames with the same code so the preview and the video always match.
 import {
   beatEnvelope,
+  CORNERED_SHAPES,
   formatTime,
   isActive,
   layerAsset,
@@ -373,7 +374,47 @@ function polygon(o: Outline, sides: number, rx: number, ry: number, rot = -Math.
   o.closePath()
 }
 
-function outlineOf(type: string, rx: number, ry: number, rungs: number): Outline {
+/**
+ * Soften each corner of a closed outline: cut it back along both sides and join the cuts
+ * with a curve. `amount` 1 cuts halfway along the shorter side, as round as it can be.
+ */
+function roundCorners(pts: Pt[], amount: number): Pt[] {
+  const n = pts.length
+  const out: Pt[] = []
+  for (let i = 0; i < n; i++) {
+    const [px, py] = pts[i]
+    const [ax, ay] = pts[(i + n - 1) % n]
+    const [bx, by] = pts[(i + 1) % n]
+    const la = Math.hypot(ax - px, ay - py)
+    const lb = Math.hypot(bx - px, by - py)
+    if (!la || !lb) {
+      out.push(pts[i])
+      continue
+    }
+    const d = (amount * Math.min(la, lb)) / 2
+    const x1 = px + ((ax - px) * d) / la
+    const y1 = py + ((ay - py) * d) / la
+    const x2 = px + ((bx - px) * d) / lb
+    const y2 = py + ((by - py) * d) / lb
+    // A curve from one cut to the other, pulled toward the old corner.
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12
+      const u = 1 - t
+      out.push([u * u * x1 + 2 * u * t * px + t * t * x2, u * u * y1 + 2 * u * t * py + t * t * y2])
+    }
+  }
+  return out
+}
+
+function outlineOf(type: string, rx: number, ry: number, rungs: number, round = 0): Outline {
+  const o = buildOutline(type, rx, ry, rungs)
+  if (round > 0 && CORNERED_SHAPES.includes(type)) {
+    for (const part of o.parts) if (part.closed) part.pts = roundCorners(part.pts, round)
+  }
+  return o
+}
+
+function buildOutline(type: string, rx: number, ry: number, rungs: number): Outline {
   const o = new Outline()
   switch (type) {
     case 'circle':
@@ -464,10 +505,11 @@ export function shapePath(
   rx: number,
   ry: number,
   persp = 0,
-  rungs = 8
+  rungs = 8,
+  round = 0
 ): void {
   ctx.beginPath()
-  for (const part of outlineOf(type, rx, ry, rungs).parts) {
+  for (const part of outlineOf(type, rx, ry, rungs, round).parts) {
     part.pts.forEach((p, i) => {
       const [x, y] = perspective(p, ry, persp)
       if (i === 0) ctx.moveTo(x, y)
@@ -516,7 +558,8 @@ function drawShape(
     rx,
     ry,
     num(layer, 'perspective') || 0,
-    num(layer, 'rungs') || 8
+    num(layer, 'rungs') || 8,
+    num(layer, 'round') || 0
   )
   const glow = num(layer, 'glow')
   if (num(layer, 'fill')) {
