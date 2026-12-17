@@ -128,6 +128,16 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Coarse', value: 'coarse' }
       ]
     },
+    {
+      type: 'slider',
+      key: 'soft',
+      label: 'Softness',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      fallback: 0.6
+    },
     { type: 'color', key: 'color', label: 'Snow color' },
     { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 2, step: 0.05, unit: '×' },
     { type: 'slider', key: 'flicker', label: 'Flicker', min: 0, max: 1, step: 0.01, percent: true },

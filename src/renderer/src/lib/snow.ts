@@ -12,8 +12,8 @@ let cacheKey = ''
 let frames: HTMLCanvasElement[] = []
 
 /** Noise pictures for this grain and tint (remade only when those change). */
-function noiseFrames(cols: number, rows: number, color: string): HTMLCanvasElement[] {
-  const key = `${cols}x${rows} ${color}`
+function noiseFrames(cols: number, rows: number, color: string, soft: number): HTMLCanvasElement[] {
+  const key = `${cols}x${rows} ${color} ${soft.toFixed(2)}`
   if (key === cacheKey) return frames
   const probe = document.createElement('canvas').getContext('2d')!
   probe.fillStyle = color
@@ -33,8 +33,11 @@ function noiseFrames(cols: number, rows: number, color: string): HTMLCanvasEleme
       // Each line of a real set is a little brighter or darker than the next.
       const lineGain = 0.85 + rand() * 0.3
       for (let x = 0; x < cols; x++) {
-        // Squared, so most dots are dark and a few are bright: it reads as snow, not grey.
-        const v = Math.min(1, rand() ** 1.6 * 1.25 * lineGain) * 255
+        // Raised to a power, so most dots are dark and a few are bright: it reads as snow,
+        // not grey. Softness pulls them all toward a gentle mid grey: no harsh black or
+        // white specks.
+        const raw = Math.min(1, rand() ** 1.6 * 1.25 * lineGain)
+        const v = (0.32 + (raw - 0.32) * (1 - soft * 0.65)) * (1 - soft * 0.15) * 255
         const i = (y * cols + x) * 4
         img.data[i] = v * r
         img.data[i + 1] = v * g
@@ -61,7 +64,9 @@ export function drawSnow(
   const grain = s(layer, 'grain')
   const cols = grain === 'coarse' ? 220 : grain === 'medium' ? 360 : 520
   const rows = Math.max(1, Math.round((cols * h) / w))
-  const list = noiseFrames(cols, rows, s(layer, 'color') || '#ffffff')
+  // Softness: dimmer, lower-contrast, slightly blurred dots (the flicker stays).
+  const soft = layer.props.soft === undefined ? 0.6 : n(layer, 'soft')
+  const list = noiseFrames(cols, rows, s(layer, 'color') || '#ffffff', soft)
   // A new snow picture about 30 times a second (Speed changes that), never the same twice
   // running.
   const tick = Math.floor(t * 30 * (n(layer, 'speed') || 1))
@@ -74,8 +79,10 @@ export function drawSnow(
   const base = n(layer, 'opacity')
   ctx.globalAlpha = base * flick
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
-  ctx.imageSmoothingEnabled = grain !== 'fine'
-  if (kick > 1) ctx.filter = `brightness(${kick})`
+  ctx.imageSmoothingEnabled = grain !== 'fine' || soft > 0.3
+  const blur = soft > 0 ? `blur(${((soft * w) / cols) * 0.45}px)` : ''
+  const bright = kick > 1 ? `brightness(${kick})` : ''
+  if (blur || bright) ctx.filter = `${blur} ${bright}`.trim()
   // A random sideways jolt now and then, like a weak signal.
   const jolt = seeded(tick * 13 + 5)() < 0.08 ? (seeded(tick * 7)() - 0.5) * w * 0.04 : 0
   ctx.drawImage(list[f], jolt, 0, w, h)

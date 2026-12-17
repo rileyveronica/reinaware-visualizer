@@ -170,6 +170,7 @@ const PULSE = { pulse: 0, every: 1 }
 export const DEFAULT_PROPS: Record<LayerKind, Props> = {
   snow: {
     grain: 'fine',
+    soft: 0.6,
     color: '#ffffff',
     speed: 1,
     flicker: 0.4,
