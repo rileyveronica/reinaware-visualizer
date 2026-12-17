@@ -3,7 +3,7 @@
   import LyricsEditor from './LyricsEditor.svelte'
   import { ICONS } from '../lib/icons'
   import { CONTROLS, SWATCHES } from '../lib/controls'
-  import { FONTS } from '../lib/fonts'
+  import { FONT_GROUPS, FONTS, fontInfo, type FontGroup } from '../lib/fonts'
   import { KIND_LABEL, layerAsset, project, selectedLayer } from '../lib/project.svelte'
   import { importFiles, useAssetInLayer } from '../lib/media'
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
@@ -21,6 +21,12 @@
   let picking = $state(false)
   /** Lyrics layers split their settings into two tabs. */
   let lyricsTab = $state<'words' | 'style'>('words')
+  /** The font picker's tab; until one is picked, the tab of the layer's current font. */
+  let fontTab = $state<FontGroup | null>(null)
+  $effect(() => {
+    void layer?.id
+    fontTab = null
+  })
   const shownControls = $derived(layer?.kind === 'lyrics' && lyricsTab === 'words' ? [] : controls)
   let input = $state<HTMLInputElement>()
   /** Remove white background: how much counts as paper (0 gentle .. 1 strong). */
@@ -359,9 +365,22 @@
           {/each}
         </div>
       {:else if c.type === 'font'}
+        {@const tab = fontTab ?? fontInfo(String(layer.props[c.key])).group}
         <span class="row">{c.label} <b>{layer.props[c.key]}</b></span>
+        <div class="seg font-tabs" role="tablist" aria-label="Font groups">
+          {#each FONT_GROUPS as g (g.value)}
+            <button
+              role="tab"
+              aria-selected={tab === g.value}
+              class:on={tab === g.value}
+              onclick={() => (fontTab = g.value)}
+            >
+              {g.label}
+            </button>
+          {/each}
+        </div>
         <div class="fonts">
-          {#each FONTS as f (f.family)}
+          {#each FONTS.filter((f) => f.group === tab) as f (f.family)}
             <button
               class="font"
               class:on={layer.props[c.key] === f.family}
@@ -695,11 +714,15 @@
     border-color: var(--purple);
   }
 
+  .font-tabs {
+    margin-bottom: 6px;
+  }
+
   .fonts {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5px;
-    max-height: 190px;
+    max-height: 230px;
     overflow-y: auto;
     padding-right: 2px;
   }
