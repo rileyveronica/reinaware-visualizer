@@ -233,7 +233,11 @@ export async function createProject(type: ProjectType): Promise<boolean> {
   void window.api.clearRecovery()
   if (type === 'square') {
     toast(
-      'New square: add images, text and effects, then Export cover / flyer. Add a song to make a short video too'
+      'New square: add images, text and effects, then Export picture. Add a song to make a short video too'
+    )
+  } else if (type === 'poster') {
+    toast(
+      'New poster: 4:5 to start (pick 3:4 at the top for a taller poster). Add images, text and effects, then Export picture'
     )
   } else if (type !== 'video') {
     toast(`New ${PROJECT_TYPES[type].label}: add a song, then pick where the clip starts`)

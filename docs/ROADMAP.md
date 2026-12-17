@@ -90,6 +90,8 @@ video come from you.
   into slipping bands with split colors) or **TV** (on: a dot grows into a bright line that
   opens up; off: the reverse), or none; and separately where its parts meet
 - **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines
+- Poster sizes: **4:5** (1080×1350) and **3:4** (1080×1440) next to 16:9, 9:16 and 1:1,
+  and a **Poster or flyer** project type (exports a picture, or a short video)
 - **Scrolling code**: whole lines of real hex, binary and addresses with hearts, squares
   and symbols mixed in, rolling up or down like a terminal (not falling columns); one
   color, pink hearts, or rainbow; fill the frame or **in a box** you drag and size, so
@@ -131,6 +133,11 @@ video come from you.
 - Ship ffmpeg inside the app, so export works without installing it (Mac, Windows, Linux)
 
 ## Later
+
+- **Bug: Expand all in Effects freezes the canvas for about 2 s** while it draws every
+  tile preview at once. Draw only the tiles on screen (and the rest as they scroll in)
+- **Bug: the "Drop images, videos or a song here" hint is cut off on tall canvases**
+  (9:16, 4:5, 3:4): let it wrap to the canvas width
 
 - **More transition effects** (beyond Fade, Glitch and TV)
 - **Molly's glasses:** an overlay that looks like goggles or a visor with a HUD

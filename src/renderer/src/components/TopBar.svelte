@@ -2,7 +2,13 @@
   import Icon from './Icon.svelte'
   import ExportDialog from './ExportDialog.svelte'
   import { ICONS } from '../lib/icons'
-  import { FORMATS, PROJECT_TYPES, project, type Format } from '../lib/project.svelte'
+  import {
+    FORMATS,
+    makesPictures,
+    PROJECT_TYPES,
+    project,
+    type Format
+  } from '../lib/project.svelte'
   import { importFiles } from '../lib/media'
   import { doc, makeReel, newProject, openProject, save, saveAs } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
@@ -92,16 +98,18 @@
       Make reel
     </button>
   {/if}
-  {#if project.type === 'square'}
+  {#if makesPictures(project.type)}
     <button class="btn" title="Export an MP4 video" onclick={() => openExport('video')}>
       Export video
     </button>
     <button
       class="btn primary"
-      title="Save the picture at the playhead as a PNG: a song cover or a show flyer"
+      title={project.type === 'poster'
+        ? 'Save the picture at the playhead as a PNG: a poster or show flyer'
+        : 'Save the picture at the playhead as a PNG: a song cover or a show flyer'}
       onclick={() => openExport('picture')}
     >
-      Export cover / flyer
+      Export picture
     </button>
   {:else}
     <button class="btn primary" title="Export an MP4 video" onclick={() => openExport('video')}>

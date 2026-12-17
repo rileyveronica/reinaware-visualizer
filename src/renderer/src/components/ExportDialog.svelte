@@ -55,7 +55,13 @@
   $effect(() => {
     if (open) picture = untrack(() => start === 'picture')
   })
-  const pictureName = $derived(project.type === 'square' ? 'cover / flyer' : 'picture')
+  const pictureName = $derived(
+    project.type === 'poster'
+      ? 'poster / flyer'
+      : project.type === 'square'
+        ? 'cover / flyer'
+        : 'picture'
+  )
 
   function close(): void {
     if (!exporter.running) open = false
@@ -123,7 +129,13 @@
             aria-checked={picture}
             onclick={() => (picture = true)}
           >
-            <strong>{project.type === 'square' ? 'Cover / flyer' : 'Picture'}</strong>
+            <strong>
+              {project.type === 'poster'
+                ? 'Poster / flyer'
+                : project.type === 'square'
+                  ? 'Cover / flyer'
+                  : 'Picture'}
+            </strong>
             <em>PNG of the frame at the playhead: a song cover, show flyer or thumbnail</em>
           </button>
           <button
