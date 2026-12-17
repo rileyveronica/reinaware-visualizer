@@ -149,6 +149,8 @@
     padding: 4px 8px;
     font-weight: 600;
     width: 220px;
+    min-width: 90px;
+    flex-shrink: 1;
     user-select: text;
   }
 
@@ -174,12 +176,15 @@
 
   .formats {
     display: flex;
+    /* Never squeezed: when the bar is short of room, the project name gives way instead. */
+    flex-shrink: 0;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     overflow: hidden;
   }
 
   .formats button {
+    white-space: nowrap;
     background: var(--panel-2);
     border: 0;
     padding: 5px 10px;
