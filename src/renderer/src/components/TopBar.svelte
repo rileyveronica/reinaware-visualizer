@@ -32,6 +32,11 @@
     <span class="word1">ReinaWare</span> <span class="word2">Visualizer</span>
   </div>
   {#if doc.dirty}<span class="dot" title="Unsaved changes">●</span>{/if}
+
+  <!-- Equal space either side: the size and format buttons sit in the middle, between the
+       logo and the buttons on the right. -->
+  <div class="spacer lead"></div>
+
   <span class="meta">
     {FORMATS[project.format].width}×{FORMATS[project.format].height}
   </span>
@@ -81,8 +86,24 @@
       e.currentTarget.value = ''
     }}
   />
-  <button class="btn" disabled={!history.canUndo} title="Undo (⌘Z)" onclick={undo}>Undo</button>
-  <button class="btn" disabled={!history.canRedo} title="Redo (⇧⌘Z)" onclick={redo}>Redo</button>
+  <button
+    class="btn icon"
+    disabled={!history.canUndo}
+    title="Undo (⌘Z)"
+    aria-label="Undo"
+    onclick={undo}
+  >
+    <Icon path={ICONS.undo} />
+  </button>
+  <button
+    class="btn icon"
+    disabled={!history.canRedo}
+    title="Redo (⇧⌘Z)"
+    aria-label="Redo"
+    onclick={redo}
+  >
+    <Icon path={ICONS.redo} />
+  </button>
   <button
     class="btn icon"
     title={fullscreen ? 'Exit full screen' : 'Full screen'}
@@ -196,5 +217,10 @@
 
   .spacer {
     flex: 1;
+  }
+
+  /* Keeps the size and format buttons clear of the logo even when the bar is full. */
+  .spacer.lead {
+    min-width: 48px;
   }
 </style>
