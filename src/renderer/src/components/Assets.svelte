@@ -4,9 +4,6 @@
   import { formatTime, project, selectedLayer, type Asset } from '../lib/project.svelte'
   import {
     addAssetLayer,
-    addBackground,
-    mediaUrl,
-    type Background,
     importFiles,
     isLarge,
     removeAsset,
@@ -17,20 +14,6 @@
   } from '../lib/media'
 
   let input: HTMLInputElement
-  let backgrounds = $state<Background[]>([])
-  let adding = $state('')
-  void window.api.listBackgrounds().then((list) => (backgrounds = list))
-
-  async function useBackground(bg: Background): Promise<void> {
-    if (adding) return
-    adding = bg.path
-    try {
-      await addBackground(bg)
-      project.panel = 'Properties'
-    } finally {
-      adding = ''
-    }
-  }
   const visual = $derived(project.assets.filter((a) => a.kind !== 'audio'))
   const slotsUsed = $derived(videoSlotsUsed())
   const hasVideo = $derived(project.assets.some((a) => a.kind === 'video'))
@@ -129,27 +112,6 @@
       </div>
     {/each}
   {/if}
-{/if}
-
-{#if backgrounds.length}
-  <h4 class="section-title songs-title">Backgrounds</h4>
-  <p class="tip">Looping color mists. Click to add one as the bottom layer.</p>
-  <div class="grid">
-    {#each backgrounds as bg (bg.path)}
-      <div class="asset">
-        <button
-          class="thumb"
-          title="{bg.title}: click to add as the bottom layer"
-          disabled={!!adding}
-          onclick={() => void useBackground(bg)}
-        >
-          <img src={mediaUrl(bg.thumb)} alt="" />
-          <span class="tag">{adding === bg.path ? 'Adding…' : '▶ Loop'}</span>
-        </button>
-        <div class="meta"><span class="name">{bg.title}</span></div>
-      </div>
-    {/each}
-  </div>
 {/if}
 
 <input

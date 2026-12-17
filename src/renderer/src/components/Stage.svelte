@@ -48,7 +48,7 @@
 
   const SHAPE_LABEL: Record<string, string> = {
     circle: 'Circle',
-    square: 'Square',
+    square: 'Square / rectangle',
     triangle: 'Triangle',
     star: '5-point star',
     diamond: 'Diamond',

@@ -22,7 +22,11 @@ video come from you.
   iPhone HEIC photos convert to JPG
 - Square cover or flyer (1:1): export a PNG picture (song covers, show flyers) or a short
   square video; any project can export a picture of the frame at the playhead
-- Song waveform, BPM and tap tempo; everything can pulse on the beat
+- Song waveform, BPM and tap tempo; everything can pulse on the beat. The BPM and Beat 1
+  are found on their own when a song is added (½× and 2× fix half or double time)
+- Zoom controls at the bottom left of the canvas, next to the Zoom tool
+- Shapes: Corner roundness slider (square/rectangle, triangle, star, diamond, hexagon,
+  octagon), and Cut out of the layer below (a shape becomes a hole in the layer under it)
 - Save, Save As and open projects (`.reinaware`), with auto-recovery after a crash
 - Undo and redo (⌘Z, ⇧⌘Z) for layers, settings and eraser strokes
 - New project picker: Music video (16:9, whole song), Spotify Canvas (9:16, 3–8 s loop)
@@ -55,7 +59,7 @@ video come from you.
   (builds up), Sierpinski endless zoom, dragon curve (draws itself in)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
   poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
-- Six looping color-mist backgrounds, drawn with math in ffmpeg (Assets > Backgrounds)
+- Six looping color-mist backgrounds, drawn with math in ffmpeg (Effects > Backgrounds)
 - Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
   group, such as two lines making a V; a pasted group drags as one piece
@@ -76,8 +80,9 @@ video come from you.
   ruler, and keep it there while scrolling, so it's always in view when moving markers.
   Also fix the timeline scrolling on past the last layer into empty space (the beat
   lines are drawn taller than the tracks, which makes the scroll area grow)
-- **Zoom controls on the left:** move the − 100% + Fit pill to the bottom-left of the
-  canvas, next to the tool strip where the Zoom tool is
+- **Selection outline hides rounded corners:** the box drawn around a selected shape sits
+  right on its corners, so you can't see the rounding while adjusting Corner roundness.
+  Draw the selection box a little outside the shape (or fainter), so the corners show
 - **Collapsible Properties panel** for phones and smaller screens: click the Properties
   header to fold it up so Layers has more room, and click again to open it. A bar or arrow
   in a contrasting color points down when it's open and sideways when it's folded.

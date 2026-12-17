@@ -223,6 +223,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     fillColor: '#ff2fa6',
     /** 0 = flat color; up to 1 = lit from the top left, darker toward the bottom right. */
     shade: 0,
+    /** 0 = sharp corners; 1 = as round as the shortest side allows. */
+    round: 0,
     stroke: 0.3,
     strokeColor: '#ffffff',
     glow: 0.5,
@@ -577,6 +579,8 @@ export const SHAPES = [
   'ladder'
 ] as const
 export type ShapeType = (typeof SHAPES)[number]
+/** Shapes with corners, which the Corner roundness slider can soften. */
+export const CORNERED_SHAPES = ['square', 'triangle', 'star', 'diamond', 'hexagon', 'octagon']
 
 export function makeLayer(
   kind: LayerKind,

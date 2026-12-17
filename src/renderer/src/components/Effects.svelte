@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { addLayer, project } from '../lib/project.svelte'
+  import { addBackground, mediaUrl, type Background } from '../lib/media'
   import { TEMPLATES, type Template } from '../lib/templates'
   import { drawLayer } from '../lib/render'
   import { clearPreview, preview, showPreview } from '../lib/preview.svelte'
 
   const groups = [
     'Layers',
+    'Backgrounds',
     'Hearts',
     'Flowers',
     'Fractals',
@@ -46,6 +48,23 @@
   }
 
   const allOpen = $derived(groups.every((g) => open.includes(g)))
+
+  // ---- Backgrounds: the looping mist videos that ship with the app ----
+  let backgrounds = $state<Background[]>([])
+  let adding = $state('')
+  void window.api.listBackgrounds().then((list) => (backgrounds = list))
+
+  async function useBackground(bg: Background): Promise<void> {
+    if (adding) return
+    clearPreview()
+    adding = bg.path
+    try {
+      await addBackground(bg)
+      project.panel = 'Properties'
+    } finally {
+      adding = ''
+    }
+  }
 
   // Blank and opacity layers look empty when rendered, so they keep their drawn art.
   const usesArt = (t: Template): boolean =>
@@ -120,16 +139,32 @@
 {#each groups as group (group)}
   {@const items = TEMPLATES.filter((t) => t.group === group)}
   {@const isOpen = open.includes(group)}
+  {@const count = group === 'Backgrounds' ? backgrounds.length : items.length}
   <h4 class="section-title">
     <button class="head" aria-expanded={isOpen} onclick={() => toggle(group)}>
       <svg class="chev" class:open={isOpen} viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9 6l6 6-6 6" />
       </svg>
       {group}
-      <span class="count">{items.length}</span>
+      <span class="count">{count}</span>
     </button>
   </h4>
-  {#if isOpen}
+  {#if isOpen && group === 'Backgrounds'}
+    <p class="tip">Looping color mists. Click one to add it as the bottom layer.</p>
+    <div class="grid">
+      {#each backgrounds as bg (bg.path)}
+        <button
+          class="fx"
+          disabled={!!adding}
+          onclick={() => void useBackground(bg)}
+          title="{bg.title}: click to add as the bottom layer"
+        >
+          <img class="art" src={mediaUrl(bg.thumb)} alt="" />
+          <span class="label">{adding === bg.path ? 'Adding…' : bg.title}</span>
+        </button>
+      {/each}
+    </div>
+  {:else if isOpen}
     <div class="grid">
       {#each items as t (t.id)}
         <button
@@ -287,6 +322,16 @@
     box-shadow:
       0 0 0 1px var(--pink),
       0 0 14px rgba(255, 47, 166, 0.45);
+  }
+
+  .tip {
+    margin: -2px 0 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  img.art {
+    object-fit: cover;
   }
 
   .fx.soon {
