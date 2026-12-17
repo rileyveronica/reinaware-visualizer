@@ -2608,7 +2608,8 @@ export const TEMPLATES: Template[] = [
     id: 'rainbow',
     group: 'Effects',
     name: 'Rainbow color cycle',
-    description: 'Shifts the colors of every layer below it around the rainbow',
+    description:
+      'Shifts the colors of every layer below it around the rainbow. Put it on top of your pictures and effects',
     art: 'linear-gradient(90deg, #ff3b3b, #ffe03b, #3ddc5a, #3b8cff, #9b5cff, #ff3b3b)',
     make: () =>
       makeLayer('fx', 'Rainbow color cycle', {
