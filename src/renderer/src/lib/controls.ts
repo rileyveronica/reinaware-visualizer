@@ -39,7 +39,12 @@ export type Control = Base &
         fallback?: number
       }
     | { type: 'color' }
-    | { type: 'segment'; options: { label: string; value: string | number }[] }
+    | {
+        type: 'segment'
+        options: { label: string; value: string | number }[]
+        /** Shown as picked when the layer doesn't have this setting yet. */
+        fallback?: string | number
+      }
     | { type: 'select'; options: { label: string; value: string }[] }
     | { type: 'text' }
     | { type: 'font' }
@@ -112,6 +117,101 @@ const fxIs =
     names.includes(String(l.props.fx))
 
 export const CONTROLS: Record<LayerKind, Control[]> = {
+  snow: [
+    {
+      type: 'segment',
+      key: 'grain',
+      label: 'Grain',
+      options: [
+        { label: 'Fine', value: 'fine' },
+        { label: 'Medium', value: 'medium' },
+        { label: 'Coarse', value: 'coarse' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Snow color' },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 2, step: 0.05, unit: '×' },
+    { type: 'slider', key: 'flicker', label: 'Flicker', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'roll',
+      label: 'Rolling bar',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'scanlines',
+      label: 'Scan lines',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  cyber: [
+    {
+      type: 'segment',
+      key: 'camera',
+      label: 'Camera',
+      options: [
+        { label: 'Down the street', value: 'street' },
+        { label: 'Flying over', value: 'fly' }
+      ]
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0, max: 4, step: 0.05, unit: '×' },
+    {
+      type: 'slider',
+      key: 'density',
+      label: 'How many towers',
+      min: 0.1,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'height',
+      label: 'Tower height',
+      min: 0.3,
+      max: 3,
+      step: 0.05,
+      unit: '×'
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Two neons', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Towers',
+      showIf: (l) => l.props.colors !== 'rainbow'
+    },
+    { type: 'color', key: 'color2', label: 'Grid and horizon' },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'background',
+      label: 'Night sky',
+      options: [
+        { label: 'On', value: 1 },
+        { label: 'Off (see-through)', value: 0 }
+      ]
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
   pixel: [
     { type: 'select', key: 'sprite', label: 'Picture', options: PIXEL_TYPES },
     { type: 'slider', key: 'count', label: 'How many', min: 1, max: 40, step: 1 },
@@ -2359,20 +2459,54 @@ export const SWATCHES = [
   '#000000'
 ]
 
-// Every layer fades in and out where it starts or stops partway through the song.
-const fade: Control = {
-  type: 'slider',
-  key: 'fade',
-  label: 'Fade in and out',
-  min: 0,
-  max: 2,
-  step: 0.05,
-  unit: ' s',
-  fallback: FADE_DEFAULT,
-  showIf: (l) =>
-    clipsOf(l).some((_, i) => {
-      const e = clipEdges(l, i)
-      return e.start === 'open' || e.end === 'open'
-    })
+// Every layer comes and goes with a transition where it starts or stops partway through
+// the song (a fade unless another is picked), and can have one where its parts meet.
+const edges = (l: Layer): { open: boolean; join: boolean } => {
+  const all = clipsOf(l).flatMap((_, i) => {
+    const e = clipEdges(l, i)
+    return [e.start, e.end]
+  })
+  return { open: all.includes('open'), join: all.includes('join') }
 }
-for (const list of Object.values(CONTROLS)) list.push(fade)
+const TRANSITIONS = [
+  { label: 'Fade', value: 'fade' },
+  { label: 'Glitch', value: 'glitch' },
+  { label: 'TV', value: 'tv' },
+  { label: 'None', value: 'none' }
+]
+const transitionControls: Control[] = [
+  {
+    type: 'segment',
+    key: 'edgeFx',
+    label: 'Comes in and goes out with',
+    options: TRANSITIONS,
+    fallback: 'fade',
+    showIf: (l) => edges(l).open
+  },
+  {
+    type: 'segment',
+    key: 'joinFx',
+    label: 'Where its parts meet',
+    options: [TRANSITIONS[3], ...TRANSITIONS.slice(0, 3)],
+    fallback: 'none',
+    showIf: (l) => edges(l).join
+  },
+  {
+    type: 'slider',
+    key: 'fade',
+    label: 'Transition length',
+    min: 0.05,
+    max: 2,
+    step: 0.05,
+    unit: ' s',
+    fallback: FADE_DEFAULT,
+    showIf: (l) => {
+      const e = edges(l)
+      return (
+        (e.open && (l.props.edgeFx ?? 'fade') !== 'none') ||
+        (e.join && (l.props.joinFx ?? 'none') !== 'none')
+      )
+    }
+  }
+]
+for (const list of Object.values(CONTROLS)) list.push(...transitionControls)

@@ -137,6 +137,8 @@
     retro: 'rgba(255,17,88,.26)',
     pixel: 'rgba(255,210,63,.26)',
     fx: 'rgba(255,255,255,.18)',
+    snow: 'rgba(255,255,255,.2)',
+    cyber: 'rgba(63,240,255,.26)',
     lyrics: 'rgba(255,255,255,.16)'
   }
 
@@ -324,6 +326,13 @@
     }
   }
 
+  /** Which transition a clip edge has: open edges and joins each have their own setting. */
+  function edgeFx(layer: Layer, e: 'open' | 'join' | 'song'): string {
+    if (e === 'open') return String(layer.props.edgeFx ?? 'fade')
+    if (e === 'join') return String(layer.props.joinFx ?? 'none')
+    return 'none'
+  }
+
   /** How long a layer's fades are, for drawing them on its clips. */
   const fadeLen = (layer: Layer): number =>
     layer.props.fade === undefined ? FADE_DEFAULT : Number(layer.props.fade) || 0
@@ -431,8 +440,10 @@
       <div class="row" role="presentation" onpointerdown={startScrub}>
         {#each clips as c, i (i)}
           {@const edge = clipEdges(layer, i)}
-          {@const fin = edge.start === 'open' ? Math.min(fade, (c.end - c.start) / 2) : 0}
-          {@const fout = edge.end === 'open' ? Math.min(fade, (c.end - c.start) / 2) : 0}
+          {@const fxIn = edgeFx(layer, edge.start)}
+          {@const fxOut = edgeFx(layer, edge.end)}
+          {@const fin = fxIn !== 'none' ? Math.min(fade, (c.end - c.start) / 2) : 0}
+          {@const fout = fxOut !== 'none' ? Math.min(fade, (c.end - c.start) / 2) : 0}
           <div
             class="clip"
             class:sel={project.selectedId === layer.id}
@@ -447,8 +458,16 @@
             role="presentation"
             onpointerdown={(e) => startClipDrag(e, layer, i, 'move')}
           >
-            {#if fin > 0}<b class="ramp in" style="width:{fin * pxPerSec}px"></b>{/if}
-            {#if fout > 0}<b class="ramp out" style="width:{fout * pxPerSec}px"></b>{/if}
+            {#if fin > 0}<b
+                class="ramp in {fxIn}"
+                title="Comes in with: {fxIn}"
+                style="width:{fin * pxPerSec}px"
+              ></b>{/if}
+            {#if fout > 0}<b
+                class="ramp out {fxOut}"
+                title="Goes out with: {fxOut}"
+                style="width:{fout * pxPerSec}px"
+              ></b>{/if}
             <i
               class="edge l"
               role="presentation"
@@ -663,6 +682,24 @@
   .ramp.out {
     right: 0;
     background: linear-gradient(to left, var(--panel), transparent);
+  }
+
+  .ramp.glitch {
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(63, 240, 255, 0.55) 0 2px,
+      transparent 2px 4px,
+      rgba(255, 47, 166, 0.55) 4px 5px,
+      transparent 5px 8px
+    );
+  }
+
+  .ramp.tv.in {
+    background: linear-gradient(to right, #fff 0 2px, var(--panel) 2px, transparent);
+  }
+
+  .ramp.tv.out {
+    background: linear-gradient(to left, #fff 0 2px, var(--panel) 2px, transparent);
   }
 
   .snapline {
