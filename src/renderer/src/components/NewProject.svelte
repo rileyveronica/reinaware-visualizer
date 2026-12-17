@@ -118,7 +118,7 @@
   }
 
   .dialog {
-    width: min(1180px, calc(100vw - 48px));
+    width: min(980px, calc(100vw - 48px));
     padding: 24px 26px 20px;
     border-radius: 14px;
     background: var(--panel);
@@ -141,7 +141,7 @@
 
   .types {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 14px;
   }
 
