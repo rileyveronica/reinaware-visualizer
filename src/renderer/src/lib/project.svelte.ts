@@ -24,6 +24,8 @@ export type LayerKind =
   | 'flythrough'
   | 'sea'
   | 'retro'
+  | 'pixel'
+  | 'fx'
 
 export type Props = Record<string, number | string>
 
@@ -152,6 +154,47 @@ export function reserveIds(ids: string[]): void {
 const PULSE = { pulse: 0, every: 1 }
 
 export const DEFAULT_PROPS: Record<LayerKind, Props> = {
+  pixel: {
+    sprite: 'star',
+    /** 1 = one you place; more = scattered over the whole frame. */
+    count: 1,
+    motion: 'float',
+    speed: 1,
+    color: '#ffd23f',
+    color2: '#ff7a1a',
+    outline: 1,
+    ink: '#1a1020',
+    size: 0.3,
+    x: 0.5,
+    y: 0.5,
+    seed: 1,
+    glow: 0,
+    opacity: 1,
+    blend: 'source-over',
+    ...PULSE
+  },
+  fx: {
+    fx: 'flares',
+    count: 8,
+    colors: 'one',
+    color: '#ffffff',
+    size: 0.25,
+    speed: 1,
+    seed: 1,
+    amount: 0.3,
+    text: 'Directed by You / Music by You / Thanks for watching',
+    font: 'Orbitron',
+    outline: 1,
+    outlineColor: '#000000',
+    glow: 0.5,
+    glowColor: '#3ff0ff',
+    x: 0.5,
+    y: 0.5,
+    opacity: 1,
+    blend: 'screen',
+    pulse: 0.5,
+    every: 1
+  },
   sea: {
     creature: 'jellyfish',
     /** 1 = one you place; more = a school or swarm over the whole frame. */
@@ -608,7 +651,9 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   ringheart: 'Heart with rings',
   flythrough: 'Fly-through',
   sea: 'Sea creature',
-  retro: 'Retro'
+  retro: 'Retro',
+  pixel: '8-bit',
+  fx: 'Effect'
 }
 
 export const SHAPES = [

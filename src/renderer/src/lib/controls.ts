@@ -10,6 +10,8 @@ import { FLY_SCENES, TUNNEL_SHAPES, sceneGroup } from './flythrough'
 import { CROP_TYPES } from './crop'
 import { SEA_TYPES } from './sea'
 import { RETRO_TYPES } from './retro'
+import { PIXEL_TWO_COLOR, PIXEL_TYPES } from './pixel'
+import { FX_TYPES } from './fx'
 import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
 /** A fly-through with Fill at 0 in the neon look: lines only, no background or haze. */
@@ -87,7 +89,226 @@ const design =
   (l: Layer): boolean =>
     names.includes(String(l.props.design))
 
+const fxIs =
+  (...names: string[]) =>
+  (l: Layer): boolean =>
+    names.includes(String(l.props.fx))
+
 export const CONTROLS: Record<LayerKind, Control[]> = {
+  pixel: [
+    { type: 'select', key: 'sprite', label: 'Picture', options: PIXEL_TYPES },
+    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 40, step: 1 },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      options: [
+        { label: 'Float', value: 'float' },
+        { label: 'Drift', value: 'drift' },
+        { label: 'Twinkle', value: 'twinkle' },
+        { label: 'Still', value: 'static' }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: (l) => l.props.motion !== 'static'
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Color',
+      showIf: (l) => l.props.sprite !== 'rainbow'
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Second color',
+      showIf: (l) => PIXEL_TWO_COLOR.includes(String(l.props.sprite))
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.03, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'outline',
+      label: 'Outline',
+      options: [
+        { label: 'On', value: 1 },
+        { label: 'Off', value: 0 }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'ink',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.outline) !== 0
+    },
+    {
+      type: 'slider',
+      key: 'seed',
+      label: 'Arrangement (try other numbers)',
+      min: 1,
+      max: 100,
+      step: 1,
+      showIf: many
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  fx: [
+    { type: 'select', key: 'fx', label: 'Effect', options: FX_TYPES },
+    {
+      type: 'text',
+      key: 'text',
+      label: 'Credits (put / between lines)',
+      showIf: fxIs('credits')
+    },
+    { type: 'font', key: 'font', label: 'Font', showIf: fxIs('credits') },
+    {
+      type: 'slider',
+      key: 'count',
+      label: 'Flares',
+      min: 1,
+      max: 30,
+      step: 1,
+      showIf: fxIs('flares')
+    },
+    {
+      type: 'slider',
+      key: 'count',
+      label: 'Light spots',
+      min: 5,
+      max: 120,
+      step: 1,
+      showIf: fxIs('disco')
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      showIf: fxIs('flares', 'disco'),
+      options: [
+        { label: 'One color', value: 'one' },
+        { label: 'Mixed neon', value: 'mix' }
+      ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Color',
+      showIf: (l) =>
+        l.props.fx === 'credits' || (fxIs('flares', 'disco')(l) && l.props.colors !== 'mix')
+    },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Size',
+      min: 0.03,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: fxIs('flares', 'disco')
+    },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Text size',
+      min: 0.03,
+      max: 0.3,
+      step: 0.005,
+      percent: true,
+      showIf: fxIs('credits')
+    },
+    {
+      type: 'slider',
+      key: 'amount',
+      label: 'Extra color',
+      min: 0,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: fxIs('rainbow')
+    },
+    {
+      type: 'slider',
+      key: 'speed',
+      label: 'Speed',
+      min: 0.1,
+      max: 4,
+      step: 0.05,
+      unit: '×',
+      showIf: fxIs('disco', 'rainbow', 'credits')
+    },
+    {
+      type: 'slider',
+      key: 'outline',
+      label: 'Outline',
+      min: 0,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: fxIs('credits')
+    },
+    {
+      type: 'color',
+      key: 'outlineColor',
+      label: 'Outline color',
+      showIf: (l) => l.props.fx === 'credits' && Number(l.props.outline) > 0
+    },
+    {
+      type: 'slider',
+      key: 'glow',
+      label: 'Glow',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: fxIs('credits')
+    },
+    {
+      type: 'color',
+      key: 'glowColor',
+      label: 'Glow color',
+      showIf: (l) => l.props.fx === 'credits' && Number(l.props.glow) > 0
+    },
+    {
+      type: 'slider',
+      key: 'seed',
+      label: 'Arrangement (try other numbers)',
+      min: 1,
+      max: 100,
+      step: 1,
+      showIf: fxIs('flares', 'disco')
+    },
+    {
+      type: 'slider',
+      key: 'pulse',
+      label: 'Beat kick',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: fxIs('rainbow')
+    },
+    {
+      type: 'segment',
+      key: 'every',
+      label: 'Timing',
+      showIf: fxIs('flares', 'disco', 'rainbow'),
+      options: [
+        { label: 'Every beat', value: 1 },
+        { label: 'Half time', value: 2 },
+        { label: 'Every bar', value: 4 }
+      ]
+    },
+    opacity
+  ],
   sea: [
     { type: 'select', key: 'creature', label: 'Creature', options: SEA_TYPES },
     { type: 'slider', key: 'count', label: 'How many', min: 1, max: 12, step: 1 },

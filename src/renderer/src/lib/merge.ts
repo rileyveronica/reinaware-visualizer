@@ -35,7 +35,9 @@ function moves(l: Layer): boolean {
       l.kind === 'ringheart' ||
       l.kind === 'flythrough' ||
       l.kind === 'sea' ||
-      l.kind === 'retro') &&
+      l.kind === 'retro' ||
+      l.kind === 'pixel' ||
+      l.kind === 'fx') &&
     l.props.motion !== 'static'
   )
     return true

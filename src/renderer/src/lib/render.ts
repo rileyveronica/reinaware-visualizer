@@ -22,6 +22,8 @@ import { drawLandscape } from './landscape'
 import { drawFlyThrough } from './flythrough'
 import { drawSea, seaBox } from './sea'
 import { drawRetro, retroBox } from './retro'
+import { drawPixel, pixelBox } from './pixel'
+import { drawFx } from './fx'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
@@ -871,6 +873,8 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'ringheart') return ringHeartBox(layer, w, h)
   if (layer.kind === 'sea') return seaBox(layer, w, h)
   if (layer.kind === 'retro') return retroBox(layer, w, h)
+  if (layer.kind === 'pixel') return pixelBox(layer, w, h)
+  if (layer.kind === 'fx') return layer.props.fx === 'credits' ? { x: 0, y: 0, w, h } : null
   if (layer.kind === 'landscape' || layer.kind === 'flythrough') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -1039,6 +1043,12 @@ export function drawLayer(
         break
       case 'retro':
         drawRetro(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'pixel':
+        drawPixel(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'fx':
+        drawFx(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crown':
         drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

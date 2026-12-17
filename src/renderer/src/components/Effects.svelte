@@ -11,6 +11,7 @@
     'Backgrounds',
     'Hearts',
     'Sea creatures',
+    '8-bit',
     'Flowers',
     'Fractals',
     'Antlers',
