@@ -3,7 +3,7 @@
 import {
   beatEnvelope,
   CORNERED_SHAPES,
-  fadeAt,
+  transitionAt,
   formatTime,
   flipbookFrame,
   isActive,
@@ -12,6 +12,7 @@ import {
   type Layer
 } from './project.svelte'
 import { mediaElements } from './media'
+import { drawTransition } from './transitions'
 import { masks, paints } from './masks'
 import { cssFont } from './fonts'
 import { drawMathShape } from './mathshapes'
@@ -26,6 +27,8 @@ import { drawSea, seaBox } from './sea'
 import { drawRetro, retroBox } from './retro'
 import { drawPixel, pixelBox } from './pixel'
 import { drawFx } from './fx'
+import { drawSnow } from './snow'
+import { drawCyberspace } from './cyberspace'
 import { cropBox, drawCrop } from './crop'
 import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
@@ -963,18 +966,38 @@ function drawLayers(
       fc.globalCompositeOperation = 'destination-in'
       fc.drawImage(mask, 0, 0, w, h)
       fc.restore()
-      ctx.globalAlpha = fadeAt(layer, t)
-      ctx.drawImage(frameScratch, 0, 0)
-      ctx.globalAlpha = 1
+      ctx.save()
+      const tr = transitionAt(layer, t)
+      if (tr) drawTransition(ctx, frameScratch, tr.kind, tr.amount, w, h, t)
+      else ctx.drawImage(frameScratch, 0, 0)
+      ctx.restore()
       continue
     }
     ctx.save()
-    const fade = fadeAt(layer, t)
-    if (fade < 1) drawFaded(ctx, fade, () => drawLayer(ctx, layer, w, h, t))
-    else drawLayer(ctx, layer, w, h, t)
+    const tr = transitionAt(layer, t)
+    if (!tr) drawLayer(ctx, layer, w, h, t)
+    else if (tr.kind === 'fade') drawFaded(ctx, 1 - tr.amount, () => drawLayer(ctx, layer, w, h, t))
+    else {
+      // Glitch and TV break the picture apart, so draw it on its own canvas first.
+      transScratch ??= document.createElement('canvas')
+      if (transScratch.width !== w || transScratch.height !== h) {
+        transScratch.width = w
+        transScratch.height = h
+      }
+      const tc = transScratch.getContext('2d')!
+      tc.clearRect(0, 0, w, h)
+      tc.save()
+      drawLayer(tc, layer, w, h, t)
+      tc.restore()
+      ctx.globalCompositeOperation = (str(layer, 'blend') ||
+        'source-over') as GlobalCompositeOperation
+      drawTransition(ctx, transScratch, tr.kind, tr.amount, w, h, t)
+    }
     ctx.restore()
   }
 }
+
+let transScratch: HTMLCanvasElement | null = null
 
 const alphaProp = Object.getOwnPropertyDescriptor(
   CanvasRenderingContext2D.prototype,
@@ -1079,6 +1102,12 @@ export function drawLayer(
         break
       case 'fx':
         drawFx(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'snow':
+        drawSnow(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'cyber':
+        drawCyberspace(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crown':
         drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

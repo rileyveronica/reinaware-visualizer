@@ -317,7 +317,7 @@
         <div class="seg">
           {#each c.options as o (o.value)}
             <button
-              class:on={layer.props[c.key] === o.value}
+              class:on={(layer.props[c.key] ?? c.fallback) === o.value}
               onclick={() => (layer.props[c.key] = o.value)}
             >
               {o.label}

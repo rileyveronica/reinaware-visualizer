@@ -84,7 +84,14 @@ video come from you.
   Dragging clips snaps to beats, the playhead and other clips' edges (hold ⌥ to place
   freely). Timeline zoom with − / + / Fit, pinch or ⌘-scroll
 - Every layer fades in and out (0.3 s, adjustable) where it starts or stops partway
-  through the song, instead of popping on and off
+  through the song, instead of popping on and off. Parts of a split layer that touch play
+  straight on
+- Transitions: a layer can come and go with a **Fade**, a **Glitch** (the picture tears
+  into slipping bands with split colors) or **TV** (on: a dot grows into a bright line that
+  opens up; off: the reverse), or none; and separately where its parts meet
+- **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines
+- **Cyberspace**: a neon wireframe data city flown through, down its streets or over it,
+  in two neons or rainbow, pulsing on the beat (an homage to cyberpunk stories)
 
 ## In progress
 
@@ -121,6 +128,8 @@ video come from you.
 
 ## Later
 
+- **More transition effects** (beyond Fade, Glitch and TV)
+- **Molly's glasses:** an overlay that looks like goggles or a visor with a HUD
 - Layer groups and folders
 - Click on part of an image to animate it (selection by color and edges, not AI)
 - Brush tool

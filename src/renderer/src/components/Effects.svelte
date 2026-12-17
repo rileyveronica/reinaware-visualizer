@@ -79,6 +79,11 @@
     const layer = preview.template?.id === t.id && preview.layer ? preview.layer : t.make()
     clearPreview()
     if (!addLayer(layer)) return
+    // Backgrounds go under everything else.
+    if (t.group === 'Backgrounds') {
+      const i = project.layers.findIndex((l) => l.id === layer.id)
+      if (i !== -1) project.layers.push(...project.layers.splice(i, 1))
+    }
     if (t.id === 'rainbow' && project.layers[project.layers.length - 1]?.id === layer.id) {
       toast('Rainbow color cycle recolors the layers under it. Add pictures or effects below it')
     }
@@ -145,7 +150,7 @@
 {#each groups as group (group)}
   {@const items = TEMPLATES.filter((t) => t.group === group)}
   {@const isOpen = open.includes(group)}
-  {@const count = group === 'Backgrounds' ? backgrounds.length : items.length}
+  {@const count = group === 'Backgrounds' ? backgrounds.length + items.length : items.length}
   <h4 class="section-title">
     <button class="head" aria-expanded={isOpen} onclick={() => toggle(group)}>
       <svg class="chev" class:open={isOpen} viewBox="0 0 24 24" aria-hidden="true">
@@ -167,6 +172,18 @@
         >
           <img class="art" src={mediaUrl(bg.thumb)} alt="" />
           <span class="label">{adding === bg.path ? 'Adding…' : bg.title}</span>
+        </button>
+      {/each}
+      {#each items as t (t.id)}
+        <button
+          class="fx"
+          class:on={preview.template?.id === t.id}
+          onclick={() => pick(t)}
+          ondblclick={() => add(t)}
+          title="{t.description} · click to preview, double-click to add as the bottom layer"
+        >
+          <canvas class="art" width="320" height="180" use:thumb={t}></canvas>
+          <span class="label">{t.name}</span>
         </button>
       {/each}
     </div>

@@ -26,6 +26,7 @@ export interface Template {
     | 'Tunnels'
     | 'Spiral tunnels'
     | 'Fly-throughs'
+    | 'Backgrounds'
     | 'Kaleidoscopes'
     | 'Sacred geometry'
     | 'Math shapes'
@@ -1044,6 +1045,35 @@ export const TEMPLATES: Template[] = [
         fill: 0.1,
         twist: 0.3
       })
+  },
+  {
+    id: 'cyberspace',
+    group: 'Fly-throughs',
+    name: 'Cyberspace',
+    description: 'A neon wireframe city of data, flying down its streets. Pulses on the beat',
+    art: 'linear-gradient(transparent 55%, #ff2fa6 56%, transparent 58%), linear-gradient(90deg, transparent 20%, #3ff0ff 21% 23%, transparent 24% 70%, #3ff0ff 71% 73%, transparent 74%), #05030c',
+    make: () => makeLayer('cyber', 'Cyberspace')
+  },
+  {
+    id: 'cyberspace-fly',
+    group: 'Fly-throughs',
+    name: 'Cyberspace, flying over',
+    description: 'The neon data city from above, in rainbow colors',
+    art: 'linear-gradient(transparent 30%, #ff2fa6 31%, transparent 33%), repeating-linear-gradient(90deg, #3ff0ff33 0 2px, transparent 2px 18px), #05030c',
+    make: () =>
+      makeLayer('cyber', 'Cyberspace, flying over', {
+        camera: 'fly',
+        colors: 'rainbow',
+        height: 1.4
+      })
+  },
+  {
+    id: 'snow-crash',
+    group: 'Backgrounds',
+    name: 'Snow Crash',
+    description: 'White TV snow, like a set tuned to nothing',
+    art: 'repeating-linear-gradient(0deg, #ddd 0 1px, #333 1px 2px, #999 2px 3px, #111 3px 4px)',
+    make: () => makeLayer('snow', 'Snow Crash')
   },
   {
     id: 'fly-boxes',

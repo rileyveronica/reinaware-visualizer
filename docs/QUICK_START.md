@@ -33,8 +33,9 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
   beat as you drag them; hold ⌥ to place them freely
 - **Zoom the timeline** with the − / + buttons at its top left, a pinch, or ⌘-scroll. Swipe
   sideways to move along the song
-- Layers that start or stop partway through fade in and out. Change how long in Properties
-  (**Fade in and out**; 0 turns it off)
+- Layers that start or stop partway through fade in and out. In Properties, pick how they
+  come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
+  layer meet (none unless you pick one), and the **Transition length**
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
 - **Flipbook:** pick several drawings the same way and click **Make flipbook**. They play

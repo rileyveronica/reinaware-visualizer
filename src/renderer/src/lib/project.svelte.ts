@@ -26,6 +26,8 @@ export type LayerKind =
   | 'retro'
   | 'pixel'
   | 'fx'
+  | 'snow'
+  | 'cyber'
 
 export type Props = Record<string, number | string>
 
@@ -166,6 +168,33 @@ export function reserveIds(ids: string[]): void {
 const PULSE = { pulse: 0, every: 1 }
 
 export const DEFAULT_PROPS: Record<LayerKind, Props> = {
+  snow: {
+    grain: 'fine',
+    color: '#ffffff',
+    speed: 1,
+    flicker: 0.4,
+    roll: 0.5,
+    scanlines: 0.3,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0,
+    every: 1
+  },
+  cyber: {
+    camera: 'street',
+    speed: 1,
+    density: 0.6,
+    height: 1,
+    colors: 'two',
+    color: '#3ff0ff',
+    color2: '#ff2fa6',
+    glow: 0.6,
+    background: 1,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0.4,
+    every: 1
+  },
   pixel: {
     sprite: 'star',
     /** 1 = one you place; more = scattered over the whole frame. */
@@ -665,7 +694,9 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   sea: 'Sea creature',
   retro: 'Retro',
   pixel: '8-bit',
-  fx: 'Effect'
+  fx: 'Effect',
+  snow: 'TV snow',
+  cyber: 'Cyberspace'
 }
 
 export const SHAPES = [
@@ -909,27 +940,43 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
   fitToClips(layer)
 }
 
-/** Seconds a layer fades in and out where it starts or stops partway through the song. */
-export const FADE_DEFAULT = 0.3
-
 /**
- * 0..1: how faded in a layer is at `t`. A clip fades in where it starts after a gap and
- * out where it stops before one. Parts of a split layer that touch play straight on, and
- * there's nothing to fade from at the very start or end of the song.
+ * How a layer comes and goes at its clips' ends. `edgeFx` where it starts after a gap or
+ * stops before one (default: fade); `joinFx` where two parts of a split layer meet
+ * (default: none, it plays straight on). `fade` is how long it lasts, in seconds.
  */
-export function fadeAt(layer: Layer, t: number): number {
+export type TransitionKind = 'fade' | 'glitch' | 'tv'
+
+export function transitionAt(
+  layer: Layer,
+  t: number
+): { kind: TransitionKind; amount: number; dir: 'in' | 'out' } | null {
   const len = layer.props.fade === undefined ? FADE_DEFAULT : Number(layer.props.fade) || 0
-  if (len <= 0) return 1
+  if (len <= 0) return null
   const clips = clipsOf(layer)
   const i = clips.findIndex((c) => t >= c.start && t <= c.end)
-  if (i === -1) return 1
+  if (i === -1) return null
   const c = clips[i]
   const edge = clipEdges(layer, i)
-  let a = 1
-  if (edge.start === 'open') a = Math.min(a, (t - c.start) / len)
-  if (edge.end === 'open') a = Math.min(a, (c.end - t) / len)
-  return Math.max(0, Math.min(1, a))
+  const fxFor = (e: 'open' | 'join' | 'song'): string =>
+    e === 'open'
+      ? String(layer.props.edgeFx ?? 'fade')
+      : e === 'join'
+        ? String(layer.props.joinFx ?? 'none')
+        : 'none'
+  const inFx = fxFor(edge.start)
+  const outFx = fxFor(edge.end)
+  // 1 = fully gone (right at the edge), 0 = fully there.
+  const inAmt = inFx === 'none' ? 0 : 1 - (t - c.start) / len
+  const outAmt = outFx === 'none' ? 0 : 1 - (c.end - t) / len
+  if (inAmt <= 0 && outAmt <= 0) return null
+  return inAmt >= outAmt
+    ? { kind: inFx as TransitionKind, amount: Math.min(1, inAmt), dir: 'in' }
+    : { kind: outFx as TransitionKind, amount: Math.min(1, outAmt), dir: 'out' }
 }
+
+/** Seconds a layer fades in and out where it starts or stops partway through the song. */
+export const FADE_DEFAULT = 0.3
 
 /**
  * What each end of a clip meets: 'open' where it starts after a gap or stops before one

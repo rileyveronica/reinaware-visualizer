@@ -72,6 +72,10 @@
         return `background:repeating-conic-gradient(${layer.props.color} 0 25%,#120f22 0 50%) 0 0 / 8px 8px`
       case 'fx':
         return 'background:radial-gradient(circle,#fff 0 12%,#3ff0ff 20%,#120f22 60%)'
+      case 'snow':
+        return 'background:repeating-linear-gradient(0deg,#ddd 0 1px,#333 1px 2px,#999 2px 3px,#111 3px 4px)'
+      case 'cyber':
+        return `background:linear-gradient(transparent 55%,${layer.props.color2} 56%,transparent 58%),linear-gradient(90deg,transparent 30%,${layer.props.color} 31% 33%,transparent 34% 62%,${layer.props.color} 63% 65%,transparent 66%),#05030c`
       case 'retro':
         return `background:radial-gradient(ellipse 30% 22% at 50% 50%,#888 0 92%,transparent 95%),${layer.props.color}`
       case 'ringheart':
