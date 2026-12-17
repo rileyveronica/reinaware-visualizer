@@ -36,7 +36,8 @@
       </button>
     {/each}
   {/each}
-  <div class="sep"></div>
+  <!-- Space between the tools and Donate; it shrinks when the window is short. -->
+  <div class="gap"></div>
   <a
     class="donate"
     href={DONATE_URL}
@@ -99,6 +100,11 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .gap {
+    flex: 0 1 136px;
+    min-height: 8px;
   }
 
   /* Donate: the letters stacked one above the other, in the brand pink. */
