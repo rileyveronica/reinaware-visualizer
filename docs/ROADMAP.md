@@ -64,6 +64,12 @@ video come from you.
 - Retro TV frame overlays (from the funky grey-and-black test design): white screens with
   colored inside walls and a 3D sway, in five, four-corner and single layouts; Flower power
   (flat 60s daisies) in Flowers
+- 8-bit pixel art, every sprite worked out from math: star, heart, flower, sun, cloud,
+  moon, lightning bolt, gem, spinning coin, music note, sparkle, smiley, rainbow, tree and
+  basic shapes; one you place, or many that float, drift or twinkle (star sky, floating
+  hearts, drifting clouds)
+- Effects: star flares that burst on the beat, disco-ball color reflections, a rainbow
+  color cycle for every layer below, and scrolling credits
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Effects > Backgrounds)
 - Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
@@ -85,6 +91,9 @@ video come from you.
   ruler, and keep it there while scrolling, so it's always in view when moving markers.
   Also fix the timeline scrolling on past the last layer into empty space (the beat
   lines are drawn taller than the tracks, which makes the scroll area grow)
+- **Improve the 8-bit shapes:** a few sprites look extra fuzzy instead of crisp. Check
+  whether the canvas is being scaled with smoothing (preview quality or zoom) or a sprite's
+  pixel size isn't a whole number at that size, and refine the shapes that look rough
 - **Selection outline hides rounded corners:** the box drawn around a selected shape sits
   right on its corners, so you can't see the rounding while adjusting Corner roundness.
   Draw the selection box a little outside the shape (or fainter), so the corners show

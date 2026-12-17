@@ -67,6 +67,10 @@
         return `background:repeating-linear-gradient(45deg,${layer.props.color} 0 1px,#120f22 1px 6px)`
       case 'sea':
         return `background:radial-gradient(ellipse 45% 30% at 50% 40%,${layer.props.color} 0 60%,transparent 64%),#120f22`
+      case 'pixel':
+        return `background:repeating-conic-gradient(${layer.props.color} 0 25%,#120f22 0 50%) 0 0 / 8px 8px`
+      case 'fx':
+        return 'background:radial-gradient(circle,#fff 0 12%,#3ff0ff 20%,#120f22 60%)'
       case 'retro':
         return `background:radial-gradient(ellipse 30% 22% at 50% 50%,#888 0 92%,transparent 95%),${layer.props.color}`
       case 'ringheart':

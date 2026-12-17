@@ -11,6 +11,7 @@ export interface Template {
     | 'Layers'
     | 'Hearts'
     | 'Sea creatures'
+    | '8-bit'
     | 'Flowers'
     | 'Fractals'
     | 'Antlers'
@@ -2587,46 +2588,49 @@ export const TEMPLATES: Template[] = [
   },
   // From the Effects Library, coming in later versions:
   {
-    id: 'neon-lines',
-    group: 'Effects',
-    name: 'Neon lines',
-    description: 'Draw glowing lines',
-    art: 'repeating-linear-gradient(60deg, #ff2fa6 0 2px, transparent 2px 14px), #120f22'
-  },
-  {
     id: 'star-flares',
     group: 'Effects',
     name: 'Star flares',
-    description: 'Sparkles that flash on hits',
-    art: 'radial-gradient(circle at 30% 40%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, #fff 0 2px, transparent 3px), #0a0814'
+    description: 'Sparkles that burst out and fade on every beat, somewhere new each time',
+    art: 'radial-gradient(circle at 30% 40%, #fff 0 3%, transparent 8%), radial-gradient(circle at 70% 60%, #fff 0 3%, transparent 8%), #120f22',
+    make: () => makeLayer('fx', 'Star flares', { fx: 'flares' })
   },
   {
     id: 'reflections',
     group: 'Effects',
     name: 'Color reflections',
-    description: 'Disco-ball light spots',
-    art: 'radial-gradient(circle at 30% 30%, #ffd23f 0 6px, transparent 7px), radial-gradient(circle at 65% 55%, #3dff8b 0 6px, transparent 7px), radial-gradient(circle at 45% 75%, #9b5cff 0 6px, transparent 7px), #120f22'
-  },
-  {
-    id: 'neonify',
-    group: 'Effects',
-    name: 'Neon-ify graphic',
-    description: 'Turn a drawing into neon',
-    art: 'linear-gradient(135deg, #ff2fa6, #9b5cff, #3ff0ff)'
+    description: 'Disco-ball light spots sweeping across, flashing on the beat',
+    art: 'radial-gradient(circle at 25% 35%, #ff2fa6 0 4%, transparent 7%), radial-gradient(circle at 60% 55%, #3ff0ff 0 4%, transparent 7%), radial-gradient(circle at 80% 30%, #ffd23f 0 4%, transparent 7%), #120f22',
+    make: () =>
+      makeLayer('fx', 'Color reflections', { fx: 'disco', count: 40, colors: 'mix', size: 0.5 })
   },
   {
     id: 'rainbow',
     group: 'Effects',
     name: 'Rainbow color cycle',
-    description: 'Shift colors over time',
-    art: 'linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta)'
+    description:
+      'Shifts the colors of every layer below it around the rainbow. Put it on top of your pictures and effects',
+    art: 'linear-gradient(90deg, #ff3b3b, #ffe03b, #3ddc5a, #3b8cff, #9b5cff, #ff3b3b)',
+    make: () =>
+      makeLayer('fx', 'Rainbow color cycle', {
+        fx: 'rainbow',
+        blend: 'source-over',
+        pulse: 0.3
+      })
   },
   {
     id: 'credits',
     group: 'Effects',
     name: 'Scrolling credits',
-    description: 'Outlined credits that roll',
-    art: 'repeating-linear-gradient(#ffffff33 0 3px, transparent 3px 12px), #120f22'
+    description: 'Outlined credits that roll up the screen. Put / between lines',
+    art: 'repeating-linear-gradient(#ffffff33 0 3px, transparent 3px 12px), #120f22',
+    make: () =>
+      makeLayer('fx', 'Scrolling credits', {
+        fx: 'credits',
+        size: 0.07,
+        blend: 'source-over',
+        pulse: 0
+      })
   },
   // ---- Sea creatures ----
   {
@@ -2793,6 +2797,235 @@ export const TEMPLATES: Template[] = [
         color2: '#ffd23f',
         color3: '#ff4fa3',
         count: 14
+      })
+  },
+  {
+    id: 'pixel-star',
+    group: '8-bit',
+    name: 'Star',
+    description: 'A yellow star, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffd23f 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit star', { sprite: 'star', color: '#ffd23f' })
+  },
+  {
+    id: 'pixel-heart',
+    group: '8-bit',
+    name: 'Heart',
+    description: 'A red heart, in chunky pixels',
+    art: 'repeating-conic-gradient(#ff2f5a 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit heart', { sprite: 'heart', color: '#ff2f5a' })
+  },
+  {
+    id: 'pixel-flower',
+    group: '8-bit',
+    name: 'Flower',
+    description: 'A pink flower with a yellow middle, swaying, in chunky pixels',
+    art: 'repeating-conic-gradient(#ff4fa3 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () =>
+      makeLayer('pixel', '8-bit flower', { sprite: 'flower', color: '#ff4fa3', color2: '#ffd23f' })
+  },
+  {
+    id: 'pixel-sun',
+    group: '8-bit',
+    name: 'Sun',
+    description: 'A smiling sun whose rays blink, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffd23f 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () =>
+      makeLayer('pixel', '8-bit sun', { sprite: 'sun', color: '#ffd23f', color2: '#ff7a1a' })
+  },
+  {
+    id: 'pixel-cloud',
+    group: '8-bit',
+    name: 'Cloud',
+    description: 'A fluffy white cloud, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffffff 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit cloud', { sprite: 'cloud', color: '#ffffff', size: 0.25 })
+  },
+  {
+    id: 'pixel-moon',
+    group: '8-bit',
+    name: 'Moon',
+    description: 'A crescent moon, in chunky pixels',
+    art: 'repeating-conic-gradient(#fff3b0 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit moon', { sprite: 'moon', color: '#fff3b0' })
+  },
+  {
+    id: 'pixel-bolt',
+    group: '8-bit',
+    name: 'Lightning bolt',
+    description: 'A yellow lightning bolt, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffd23f 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit lightning bolt', { sprite: 'bolt', color: '#ffd23f' })
+  },
+  {
+    id: 'pixel-gem',
+    group: '8-bit',
+    name: 'Gem',
+    description: 'A shiny cyan gem, in chunky pixels',
+    art: 'repeating-conic-gradient(#3ff0ff 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit gem', { sprite: 'gem', color: '#3ff0ff' })
+  },
+  {
+    id: 'pixel-coin',
+    group: '8-bit',
+    name: 'Coin',
+    description: 'A gold coin that spins, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffc83d 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit coin', { sprite: 'coin', color: '#ffc83d' })
+  },
+  {
+    id: 'pixel-note',
+    group: '8-bit',
+    name: 'Music note',
+    description: 'A pink music note, in chunky pixels',
+    art: 'repeating-conic-gradient(#ff2fa6 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit music note', { sprite: 'note', color: '#ff2fa6' })
+  },
+  {
+    id: 'pixel-sparkle',
+    group: '8-bit',
+    name: 'Sparkle',
+    description: 'A white sparkle that twinkles, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffffff 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit sparkle', { sprite: 'sparkle', color: '#ffffff' })
+  },
+  {
+    id: 'pixel-smiley',
+    group: '8-bit',
+    name: 'Smiley',
+    description: 'A smiley face that blinks, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffd23f 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit smiley', { sprite: 'smiley', color: '#ffd23f' })
+  },
+  {
+    id: 'pixel-rainbow',
+    group: '8-bit',
+    name: 'Rainbow',
+    description: 'A rainbow arch, in chunky pixels',
+    art: 'repeating-conic-gradient(#ffffff 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () =>
+      makeLayer('pixel', '8-bit rainbow', { sprite: 'rainbow', color: '#ffffff', size: 0.25 })
+  },
+  {
+    id: 'pixel-tree',
+    group: '8-bit',
+    name: 'Tree',
+    description: 'A round green tree, in chunky pixels',
+    art: 'repeating-conic-gradient(#3ddc5a 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit tree', { sprite: 'tree', color: '#3ddc5a' })
+  },
+  {
+    id: 'pixel-circle',
+    group: '8-bit',
+    name: 'Circle',
+    description: 'A pixel circle, in chunky pixels',
+    art: 'repeating-conic-gradient(#3ff0ff 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit circle', { sprite: 'circle', color: '#3ff0ff' })
+  },
+  {
+    id: 'pixel-square',
+    group: '8-bit',
+    name: 'Square',
+    description: 'A pixel square, in chunky pixels',
+    art: 'repeating-conic-gradient(#ff7a1a 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit square', { sprite: 'square', color: '#ff7a1a' })
+  },
+  {
+    id: 'pixel-triangle',
+    group: '8-bit',
+    name: 'Triangle',
+    description: 'A pixel triangle, in chunky pixels',
+    art: 'repeating-conic-gradient(#9b5cff 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit triangle', { sprite: 'triangle', color: '#9b5cff' })
+  },
+  {
+    id: 'pixel-diamond',
+    group: '8-bit',
+    name: 'Diamond',
+    description: 'A pixel diamond, in chunky pixels',
+    art: 'repeating-conic-gradient(#ff2fa6 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit diamond', { sprite: 'diamond', color: '#ff2fa6' })
+  },
+  {
+    id: 'pixel-plus',
+    group: '8-bit',
+    name: 'Plus',
+    description: 'A pixel plus sign, in chunky pixels',
+    art: 'repeating-conic-gradient(#3ddc5a 0 25%, #120f22 0 50%) 0 0 / 12px 12px',
+    make: () => makeLayer('pixel', '8-bit plus', { sprite: 'plus', color: '#3ddc5a' })
+  },
+  {
+    id: 'pixel-star-sky',
+    group: '8-bit',
+    name: 'Twinkling star sky',
+    description: 'Little pixel stars blinking all over',
+    art: 'repeating-conic-gradient(#ffffff55 0 25%, #1b3fa0 0 50%) 0 0 / 10px 10px',
+    make: () =>
+      makeLayer('pixel', 'Twinkling star sky', {
+        sprite: 'star',
+        count: 24,
+        motion: 'twinkle',
+        size: 0.06
+      })
+  },
+  {
+    id: 'pixel-hearts',
+    group: '8-bit',
+    name: 'Floating hearts',
+    description: 'Pixel hearts drifting up the frame',
+    art: 'repeating-conic-gradient(#ffffff55 0 25%, #1b3fa0 0 50%) 0 0 / 10px 10px',
+    make: () =>
+      makeLayer('pixel', 'Floating hearts', {
+        sprite: 'heart',
+        count: 12,
+        motion: 'drift',
+        size: 0.08,
+        color: '#ff2f5a'
+      })
+  },
+  {
+    id: 'pixel-clouds',
+    group: '8-bit',
+    name: 'Drifting clouds',
+    description: 'Pixel clouds drifting across',
+    art: 'repeating-conic-gradient(#ffffff55 0 25%, #1b3fa0 0 50%) 0 0 / 10px 10px',
+    make: () =>
+      makeLayer('pixel', 'Drifting clouds', {
+        sprite: 'cloud',
+        count: 6,
+        motion: 'drift',
+        size: 0.16,
+        color: '#ffffff'
+      })
+  },
+  {
+    id: 'pixel-sparkles',
+    group: '8-bit',
+    name: 'Sparkles',
+    description: 'White pixel sparkles twinkling',
+    art: 'repeating-conic-gradient(#ffffff55 0 25%, #1b3fa0 0 50%) 0 0 / 10px 10px',
+    make: () =>
+      makeLayer('pixel', 'Sparkles', {
+        sprite: 'sparkle',
+        count: 18,
+        motion: 'twinkle',
+        size: 0.06,
+        color: '#ffffff'
+      })
+  },
+  {
+    id: 'pixel-notes',
+    group: '8-bit',
+    name: 'Floating notes',
+    description: 'Pink pixel music notes drifting up',
+    art: 'repeating-conic-gradient(#ffffff55 0 25%, #1b3fa0 0 50%) 0 0 / 10px 10px',
+    make: () =>
+      makeLayer('pixel', 'Floating notes', {
+        sprite: 'note',
+        count: 10,
+        motion: 'drift',
+        size: 0.09,
+        color: '#ff2fa6'
       })
   }
 ]

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { addLayer, project } from '../lib/project.svelte'
+  import { addLayer, project, toast } from '../lib/project.svelte'
   import { addBackground, mediaUrl, type Background } from '../lib/media'
   import { TEMPLATES, type Template } from '../lib/templates'
   import { drawLayer } from '../lib/render'
@@ -11,6 +11,7 @@
     'Backgrounds',
     'Hearts',
     'Sea creatures',
+    '8-bit',
     'Flowers',
     'Fractals',
     'Antlers',
@@ -68,8 +69,9 @@
   }
 
   // Blank and opacity layers look empty when rendered, so they keep their drawn art.
+  // So does the rainbow cycle: it recolors the layers under it, and a tile has none.
   const usesArt = (t: Template): boolean =>
-    !t.make || t.id === 'blank' || t.id === 'opacity' || t.id === 'lyrics'
+    !t.make || t.id === 'blank' || t.id === 'opacity' || t.id === 'lyrics' || t.id === 'rainbow'
 
   function add(t: Template): void {
     if (!t.make) return
@@ -77,6 +79,9 @@
     const layer = preview.template?.id === t.id && preview.layer ? preview.layer : t.make()
     clearPreview()
     if (!addLayer(layer)) return
+    if (t.id === 'rainbow' && project.layers[project.layers.length - 1]?.id === layer.id) {
+      toast('Rainbow color cycle recolors the layers under it. Add pictures or effects below it')
+    }
     // Ready to drag and resize it right away (empty layers keep the current tool).
     if (t.id !== 'blank' && t.id !== 'opacity') project.tool = 'move'
     project.panel = 'Properties'
