@@ -14,6 +14,10 @@ files:
   - '!{docs,site,scripts}/**'
 asarUnpack:
   - resources/**
+# The fonts' licenses (OFL and Apache), next to the app where anyone can read them.
+extraResources:
+  - from: licenses
+    to: licenses
 win:
   executableName: reinaware-visualizer
 nsis:
