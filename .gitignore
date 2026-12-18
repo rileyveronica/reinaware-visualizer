@@ -21,3 +21,4 @@ out
 
 # Bundled ffmpeg binaries are downloaded at build time
 resources/ffmpeg/
+*.tsbuildinfo
