@@ -1,18 +1,17 @@
-# Quick start
+# ReinaWare Visualizer
 
-The full guide, step by step with screenshots, is on the website:
-https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
+ReinaWare Visualizer is four creative tools in one app:
 
-ReinaWare Visualizer is a suite of tools in one app: a **Visualizer** for music videos,
-Spotify Canvas loops and reels, a **Video editor**, a **Flyer and poster** maker, and
-**Flipbook animation**. Each one starts from **New**. The **Basics** work the same in all of
+- **ReinaWare Music Video Visualizer**: Neon and retro visuals that move to your music, for music
+  videos, Spotify Canvas loops and reels
+- **ReinaWare Flyer Maker**: Song covers, show flyers and posters, as a picture or a short video
+- **ReinaWare Video Editor**: Cut your clips, line them up and join them with transitions
+- **ReinaWare Flipbook Animation**: Draw frame by frame and watch your drawings come to life
+
+Each one starts from **New**. The **Quick start** tab covers what works the same in all of
 them.
 
-> **⭐ Tip: copy keeps everything.** Copy and paste a layer (⌘C, ⌘V) and the copy has
-> all the same settings: font, colors, glow, size, float, pulse. Set one up the way you
-> want, then paste it as many times as you need and only change the words.
-
-# Basics
+# Quick start
 
 How the app works, in every tool: projects, layers, the tools on the left, shortcuts and export.
 
@@ -80,6 +79,13 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   of the frame at the playhead
 - Exporting a Canvas video gives you the option of keeping the audio or removing it:
   silent for a **Spotify Canvas**, with the song for a **Story**
+
+## Tips and suggestions
+
+- **Copy keeps everything.** Copy and paste a layer (⌘C, ⌘V) and the copy has all the
+  same settings: font, colors, glow, size, float, pulse
+- Set one up the way you want, then paste it as many times as you need and only change the
+  words
 
 # Visualizer
 
