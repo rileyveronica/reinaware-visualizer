@@ -124,8 +124,9 @@
             Flipbook to play them in turn.
           </span>
           <span class="tip">
-            Tip: For best performance, put several drawings on one page and import one or two
-            photos. Then use Select to make each drawing its own layer.
+            Tip: Make each Flipbook about 5 seconds (40 drawings), then export it as a video and
+            save it. Later, string several of them together in the Video editor for a 20 or 30
+            second animation.
           </span>
           <span class="len">16:9, short video</span>
         </button>

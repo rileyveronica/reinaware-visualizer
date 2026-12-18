@@ -4,6 +4,7 @@
 // It stays a normal picture layer, so moving, resizing, glow, float and pulse all work.
 import {
   addLayer,
+  FLIPBOOK_MAX_DRAWINGS,
   FORMATS,
   makeLayer,
   project,
@@ -55,6 +56,12 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
   const layers = project.layers.filter((l) => ids.includes(l.id) && l.visible).reverse()
   if (layers.length < 2) {
     toast('Select at least two visible layers (drawings) to make a flipbook')
+    return
+  }
+  if (layers.length > FLIPBOOK_MAX_DRAWINGS) {
+    toast(
+      `A Flipbook can have up to ${FLIPBOOK_MAX_DRAWINGS} drawings (8 seconds). Select fewer drawings.`
+    )
     return
   }
   const { width: w, height: h } = FORMATS[project.format]
@@ -119,6 +126,13 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
 export function addDrawingLayer(): void {
   const used = project.layers.map((l) => Number(/^Drawing (\d+)$/.exec(l.name)?.[1]) || 0)
   const next = Math.max(0, ...used) + 1
+  const drawings = project.layers.filter((l) => l.kind === 'blank').length
+  if (drawings >= FLIPBOOK_MAX_DRAWINGS) {
+    toast(
+      `A Flipbook can have up to ${FLIPBOOK_MAX_DRAWINGS} drawings (8 seconds). Tip: make each Flipbook about 5 seconds (40 drawings), export it and save it. Later, string several together in the Video editor for a 20 or 30 second animation.`
+    )
+    return
+  }
   // addLayer puts it above the selected layer: select the top one first.
   if (project.layers.length) project.selectedId = project.layers[0].id
   if (!addLayer(makeLayer('blank', `Drawing ${next}`))) return

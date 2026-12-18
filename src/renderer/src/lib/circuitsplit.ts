@@ -1,7 +1,7 @@
 // Split a circuit frame (or its corner brackets) into separate layers: one per corner, plus
 // the frame's two data bars, in the same places and with the same look. Each corner gets
 // its own design number, so they can be changed one at a time.
-import { FORMATS, MAX_LAYERS, makeLayer, project, toast, type Layer } from './project.svelte'
+import { FORMATS, maxLayers, makeLayer, project, toast, type Layer } from './project.svelte'
 import { masks, touched } from './masks'
 
 /** The look a piece keeps from the frame it came from. */
@@ -43,8 +43,8 @@ export function splitFrame(layer: Layer): void {
   if (!canSplit(layer)) return
   const withBars = layer.props.circuit === 'frame'
   const count = withBars ? 6 : 4
-  if (project.layers.length - 1 + count > MAX_LAYERS) {
-    toast(`Not enough room: a project can have up to ${MAX_LAYERS} layers.`)
+  if (project.layers.length - 1 + count > maxLayers()) {
+    toast(`Not enough room: a project can have up to ${maxLayers()} layers.`)
     return
   }
   const look = Object.fromEntries(KEEP.map((k) => [k, layer.props[k]]))

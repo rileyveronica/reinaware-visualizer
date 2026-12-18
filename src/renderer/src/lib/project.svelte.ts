@@ -1121,10 +1121,19 @@ export function toast(message: string): void {
 /** Most layers a project can hold; keeps preview and export responsive. */
 export const MAX_LAYERS = 50
 
+/** Most drawings in one Flipbook: 8 seconds at 8 drawings a second. */
+export const FLIPBOOK_MAX_DRAWINGS = 64
+
+/** The layer cap for this project: a Flipbook has room for 64 drawings plus a few
+ *  more layers (background, song, text). */
+export function maxLayers(): number {
+  return project.flipbook ? FLIPBOOK_MAX_DRAWINGS + 6 : MAX_LAYERS
+}
+
 /** Insert above the selected layer (or at the top), like Photoshop. Returns false at the cap. */
 export function addLayer(layer: Layer): boolean {
-  if (project.layers.length >= MAX_LAYERS) {
-    toast(`A project can have up to ${MAX_LAYERS} layers. Remove one to add another.`)
+  if (project.layers.length >= maxLayers()) {
+    toast(`A project can have up to ${maxLayers()} layers. Remove one to add another.`)
     return false
   }
   const i = project.layers.findIndex((l) => l.id === project.selectedId)
