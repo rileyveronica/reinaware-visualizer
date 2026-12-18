@@ -147,15 +147,6 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       showIf: (l) => l.props.colors !== 'rainbow'
     },
     {
-      type: 'segment',
-      key: 'area',
-      label: 'Where',
-      options: [
-        { label: 'Fill the frame', value: 'full' },
-        { label: 'In a box', value: 'box' }
-      ]
-    },
-    {
       type: 'slider',
       key: 'size',
       label: 'Text size',
@@ -181,7 +172,6 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 100,
       step: 1
     },
-    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
     ...pulse,
     blend,
     opacity
@@ -287,7 +277,6 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Off (see-through)', value: 0 }
       ]
     },
-    ...pulse,
     blend,
     opacity
   ],
@@ -1665,7 +1654,6 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       percent: true,
       showIf: (l) => l.props.look !== 'solid'
     },
-    ...pulse,
     blend,
     opacity
   ],
@@ -2494,8 +2482,43 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Style',
       options: [
         { label: 'Camera viewfinder', value: 'viewfinder' },
-        { label: 'Film', value: 'film' }
+        { label: 'Film', value: 'film' },
+        { label: 'Mirror visor', value: 'visor' }
       ]
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'HUD color',
+      showIf: (l) => l.props.style === 'visor'
+    },
+    {
+      type: 'color',
+      key: 'tint',
+      label: 'Lens tint',
+      showIf: (l) => l.props.style === 'visor'
+    },
+    {
+      type: 'slider',
+      key: 'shade',
+      label: 'Darkness around the lenses',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      fallback: 0.88,
+      showIf: (l) => l.props.style === 'visor'
+    },
+    {
+      type: 'slider',
+      key: 'vhs',
+      label: 'VHS look',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      fallback: 0.6,
+      showIf: (l) => l.props.style === 'visor'
     },
     {
       type: 'color',

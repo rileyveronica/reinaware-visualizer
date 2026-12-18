@@ -3,6 +3,10 @@
 Free, open source app for making music visualizers. Electron + Svelte + TypeScript.
 Licensed under GPL-3.0-or-later (see `LICENSE`).
 
+The fonts bundled with the app keep their own licenses: see `licenses/` (one SIL Open
+Font License 1.1 file and one Apache 2.0 file, each listing every font it covers with
+its copyright notice). The installed app carries the same files in its `licenses` folder.
+
 ## Develop
 
 ```bash

@@ -2383,7 +2383,7 @@ export const TEMPLATES: Template[] = [
         colors: 'two',
         color: '#ff2fa6',
         color2: '#ff9a3c',
-        pulse: 0.5,
+        pulse: 0.15,
         speed: 0.6
       })
   },
@@ -2461,7 +2461,7 @@ export const TEMPLATES: Template[] = [
         fillColor: '#e0218a',
         stroke: 0,
         glow: 0.8,
-        pulse: 0.8
+        pulse: 0.15
       })
   },
   {
@@ -2480,7 +2480,7 @@ export const TEMPLATES: Template[] = [
         shade: 0.8,
         stroke: 0,
         glow: 0.4,
-        pulse: 0.8
+        pulse: 0.15
       })
   },
   {
@@ -2510,7 +2510,7 @@ export const TEMPLATES: Template[] = [
         color: '#3ff0ff',
         color2: '#ff2fa6',
         speed: 0.6,
-        pulse: 0.4
+        pulse: 0.15
       })
   },
   {
@@ -2616,12 +2616,22 @@ export const TEMPLATES: Template[] = [
     art: 'repeating-linear-gradient(#e8dcc0 0 6px, #0b0906 6px 12px) 4px 0 / 8px 100% no-repeat, repeating-linear-gradient(#e8dcc0 0 6px, #0b0906 6px 12px) right 4px top 0 / 8px 100% no-repeat, radial-gradient(#6b5a3a, #1a140c)',
     make: () => makeLayer('overlay', 'Film', { style: 'film', opacity: 1 })
   },
+  {
+    id: 'mirror-visor',
+    group: 'Overlays',
+    name: 'Mirror visor',
+    description:
+      'Cyberpunk goggles: mirrored lenses, a HUD of squiggly text and meters, seen through VHS',
+    art: 'radial-gradient(ellipse 20% 22% at 30% 45%, #ff2fa655 0 90%, transparent 100%), radial-gradient(ellipse 20% 22% at 70% 45%, #ff2fa655 0 90%, transparent 100%), repeating-linear-gradient(#0000 0 2px, #0006 2px 3px), #05040c',
+    make: () =>
+      makeLayer('overlay', 'Mirror visor', { style: 'visor', color: '#3ff0ff', opacity: 1 })
+  },
   // From the Effects Library, coming in later versions:
   {
     id: 'code-scroll',
     group: 'Effects',
     name: 'Scrolling code',
-    description: 'Lines of hex, binary, hearts and squares rolling up the screen',
+    description: 'Lines of hex, binary, hearts and squares rolling up a small box',
     art: 'repeating-linear-gradient(#3ff0ff 0 2px, transparent 2px 7px), #05030c',
     make: () => makeLayer('code', 'Scrolling code')
   },
@@ -2633,12 +2643,11 @@ export const TEMPLATES: Template[] = [
     art: 'linear-gradient(#05030c, #05030c) 30% 30% / 50% 45% no-repeat, #222',
     make: () =>
       makeLayer('code', 'Terminal window', {
-        area: 'box',
         style: 'hex',
         color: '#3ddc97',
         x: 0.7,
         y: 0.7,
-        w: 0.42,
+        w: 0.3,
         h: 0.36,
         size: 0.028,
         blend: 'source-over',
@@ -2687,7 +2696,7 @@ export const TEMPLATES: Template[] = [
       makeLayer('fx', 'Rainbow color cycle', {
         fx: 'rainbow',
         blend: 'source-over',
-        pulse: 0.3
+        pulse: 0.15
       })
   },
   {

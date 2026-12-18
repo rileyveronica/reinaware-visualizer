@@ -7,19 +7,24 @@ import {
   PROJECT_TYPES,
   project,
   videoTime,
-  type Format
+  type Format,
+  type Resolution
 } from './project.svelte'
 import { mediaElements, pause, seek, sourcePaths, videoLeads } from './media'
 import { renderFrame } from './render'
 
-export const FPS = 30
-
-export type Quality = '720p' | '1080p' | '4k'
+export type Quality = Resolution
 
 /** The short side of the video for each quality: 720p is 1280×720 wide or 720×1280 tall. */
-const SHORT_SIDE: Record<Quality, number> = { '720p': 720, '1080p': 1080, '4k': 2160 }
+export const SHORT_SIDE: Record<Quality, number> = {
+  '480p': 480,
+  '720p': 720,
+  '1080p': 1080,
+  '4k': 2160
+}
 
 export const QUALITY_LABEL: Record<Quality, string> = {
+  '480p': '480p',
   '720p': '720p',
   '1080p': '1080p',
   '4k': '4K'
@@ -105,7 +110,8 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   const { start, end } = clipRange()
   const length = end - start
   const { width, height } = sizeFor(project.format, quality)
-  const total = Math.max(1, Math.round(length * FPS))
+  const fps = project.fps || 30
+  const total = Math.max(1, Math.round(length * fps))
 
   const songPath = project.audio ? (sourcePaths.get(project.audio.assetId) ?? '') : ''
   const withSound = (project.type !== 'canvas' || story) && !!songPath
@@ -128,7 +134,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
       path,
       width,
       height,
-      fps: FPS,
+      fps,
       title: project.name,
       audio: withSound ? { path: songPath, start, length, fadeOut } : null
     })
@@ -138,7 +144,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
     let stopped = false
     for (let i = 0; i < total; i++) {
       if (cancelled) break
-      const t = start + i / FPS
+      const t = start + i / fps
       await seekVideos(t)
       renderFrame(ctx, width, height, t)
       const pixels = ctx.getImageData(0, 0, width, height).data

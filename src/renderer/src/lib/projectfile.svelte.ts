@@ -6,7 +6,9 @@
 import {
   DEFAULT_PROPS,
   FORMATS,
+  FRAME_RATES,
   makeLayer,
+  RESOLUTIONS,
   PROJECT_TYPES,
   project,
   setProjectType,
@@ -15,7 +17,8 @@ import {
   type Asset,
   type Format,
   type Layer,
-  type ProjectType
+  type ProjectType,
+  type Resolution
 } from './project.svelte'
 import {
   forgetAllMedia,
@@ -61,6 +64,9 @@ interface ProjectFile {
   type?: ProjectType
   clipStart?: number
   clipLength?: number
+  /** Added later: older files open at 720p, 30 fps. */
+  resolution?: Resolution
+  fps?: number
   bpm: number
   firstBeat: number
   songId: string | null
@@ -108,6 +114,8 @@ function serialize(): ProjectFile {
     type: project.type,
     clipStart: project.clipStart,
     clipLength: project.clipLength,
+    resolution: project.resolution,
+    fps: project.fps,
     bpm: project.bpm,
     firstBeat: project.firstBeat,
     songId: project.audio?.assetId ?? null,
@@ -126,6 +134,8 @@ export function fingerprint(): string {
     project.type,
     project.clipStart,
     project.clipLength,
+    project.resolution,
+    project.fps,
     project.bpm,
     project.firstBeat,
     project.audio?.assetId ?? null,
@@ -226,6 +236,8 @@ export async function createProject(type: ProjectType): Promise<boolean> {
   setProjectType(type)
   project.clipStart = 0
   project.duration = noSongLength()
+  project.resolution = '720p'
+  project.fps = 30
   project.bpm = 120
   project.firstBeat = 0
   doc.path = ''
@@ -362,6 +374,9 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     project.clipStart = data.clipStart ?? 0
     project.clipLength = data.clipLength ?? PROJECT_TYPES[project.type].defaultLength
     project.duration = noSongLength()
+    project.resolution =
+      data.resolution && RESOLUTIONS.includes(data.resolution) ? data.resolution : '720p'
+    project.fps = data.fps && FRAME_RATES.includes(data.fps) ? data.fps : 30
     project.bpm = data.bpm || 120
     project.firstBeat = data.firstBeat || 0
 

@@ -1,4 +1,4 @@
-// Scrolling code: whole lines of code rolling up (or down) the screen, like a terminal or
+// Scrolling code: whole lines of code rolling up (or down) a small box, like a terminal or
 // a hex dump: real addresses, hex bytes and binary, with hearts, squares and other
 // characters mixed in. Every line comes from seeded random numbers for its line number,
 // so the scroll goes on forever and plays the same every time. A few characters flip now
@@ -102,13 +102,12 @@ function lineTokens(
   return out
 }
 
-/** Where it draws: the whole frame, or (In a box) a rectangle you place, like a terminal. */
+/** Where it draws: always a small box you place, like a terminal window. */
 export function codeBox(
   layer: Layer,
   w: number,
   h: number
-): { x: number; y: number; w: number; h: number } | null {
-  if (s(layer, 'area') !== 'box') return null
+): { x: number; y: number; w: number; h: number } {
   const bw = n(layer, 'w') * w
   const bh = n(layer, 'h') * h
   return { x: n(layer, 'x') * w - bw / 2, y: n(layer, 'y') * h - bh / 2, w: bw, h: bh }
@@ -125,15 +124,13 @@ export function drawCodeScroll(
   // Text size follows the frame, so a small box shows small, readable code (not giant).
   const lineH = Math.max(8, n(layer, 'size') * frameH)
   const box = codeBox(layer, frameW, frameH)
-  if (box) {
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(box.x, box.y, box.w, box.h)
-    ctx.clip()
-    ctx.translate(box.x, box.y)
-    drawLines(ctx, layer, box.w, box.h, lineH, t, env, true)
-    ctx.restore()
-  } else drawLines(ctx, layer, frameW, frameH, lineH, t, env, false)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(box.x, box.y, box.w, box.h)
+  ctx.clip()
+  ctx.translate(box.x, box.y)
+  drawLines(ctx, layer, box.w, box.h, lineH, t, env)
+  ctx.restore()
 }
 
 function drawLines(
@@ -143,8 +140,7 @@ function drawLines(
   h: number,
   lineH: number,
   t: number,
-  env: number,
-  inBox: boolean
+  env: number
 ): void {
   const px = lineH * 0.78
   const font = cssFont('Share Tech Mono', px)
@@ -155,14 +151,15 @@ function drawLines(
   const mode = s(layer, 'colors')
   const color = s(layer, 'color') || '#3ff0ff'
   const up = s(layer, 'direction') !== 'down'
-  const glow = n(layer, 'glow') || 0
+  // A soft, fixed glow (not a setting): a stronger blur on this much text can crash the GPU.
+  const glow = 0.3
   const kick = (n(layer, 'pulse') || 0) * env
   const seed = n(layer, 'seed') || 1
 
-  // Panels side by side: a hex dump is narrow, so a wide frame gets several.
-  const margin = charW * (inBox ? 1 : 2)
+  // One or two columns side by side, never more: drawing lots of text every frame is heavy.
+  const margin = charW
   const panelCols = style === 'hex' ? 76 : 48
-  const panels = Math.max(1, Math.round((w - margin) / ((panelCols + 3) * charW)))
+  const panels = Math.max(1, Math.min(2, Math.round((w - margin) / ((panelCols + 3) * charW))))
   const panelW = (w - margin * 2) / panels
   const cols = Math.max(8, Math.floor(panelW / charW) - 3)
 
@@ -172,8 +169,8 @@ function drawLines(
   const frac = scrolled - first
   const rows = Math.ceil(h / lineH) + 2
   const flipTick = Math.floor(t * 6)
-  // Lines fade in and out at the edges (less in a box, so it reads like a window).
-  const fadeZone = inBox ? Math.min(h * 0.1, lineH * 1.2) : h * 0.14
+  // Lines fade in and out a little at the edges, so it reads like a window.
+  const fadeZone = Math.min(h * 0.1, lineH * 1.2)
   const base = n(layer, 'opacity')
 
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
@@ -187,8 +184,10 @@ function drawLines(
   for (let k = 0; k < rows; k++) {
     const line = first + k
     // Up: new lines arrive at the bottom and climb. Down: they arrive at the top.
-    const yUp = h - (k - frac) * lineH + lineH * 0.5
-    const y = up ? yUp : h - yUp
+    // Line `line` sits (line - scrolled) rows from the arriving edge, so as time goes on
+    // it moves away from that edge: up for Up, down for Down.
+    const yDown = h - (k - frac) * lineH + lineH * 0.5
+    const y = up ? h - yDown : yDown
     if (y < -lineH || y > h + lineH) continue
     const edge = Math.min(y, h - y)
     const fade = Math.max(0, Math.min(1, edge / fadeZone))

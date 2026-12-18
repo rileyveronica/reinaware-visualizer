@@ -79,6 +79,15 @@ export interface AudioTrack {
 
 export type Format = '16:9' | '9:16' | '1:1' | '4:5' | '3:4'
 
+/**
+ * How many pixels the video has, by its short side. Layers are always placed on the
+ * 1080-based canvas in FORMATS; this only sets how sharp the preview and export are.
+ * 720p is the default: light to run, with a lo-fi feel.
+ */
+export type Resolution = '480p' | '720p' | '1080p' | '4k'
+export const RESOLUTIONS: Resolution[] = ['480p', '720p', '1080p', '4k']
+export const FRAME_RATES = [24, 30]
+
 export const FORMATS: Record<Format, { width: number; height: number; label: string }> = {
   '16:9': { width: 1920, height: 1080, label: 'YouTube 16:9' },
   '9:16': { width: 1080, height: 1920, label: 'Reel 9:16' },
@@ -191,19 +200,17 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     speed: 1,
     colors: 'one',
     color: '#3ff0ff',
-    size: 0.035,
+    size: 0.028,
     density: 0.85,
-    /** Fill the frame, or In a box (a rectangle placed at x, y, w wide and h tall). */
-    area: 'full',
+    /** Always a small box: placed at x, y, w wide and h tall (parts of the frame). */
     x: 0.5,
     y: 0.5,
-    w: 0.4,
-    h: 0.35,
+    w: 0.3,
+    h: 0.36,
     seed: 1,
-    glow: 0.4,
     opacity: 0.9,
     blend: 'screen',
-    pulse: 0.4,
+    pulse: 0.15,
     every: 1
   },
   snow: {
@@ -220,6 +227,11 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     every: 1
   },
   cyber: {
+    /** Placed at x, y, w wide and h tall (parts of the frame); 1 × 1 fills it. */
+    x: 0.5,
+    y: 0.5,
+    w: 1,
+    h: 1,
     camera: 'street',
     speed: 1,
     density: 0.6,
@@ -230,9 +242,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.6,
     background: 1,
     opacity: 1,
-    blend: 'source-over',
-    pulse: 0.4,
-    every: 1
+    blend: 'source-over'
   },
   pixel: {
     sprite: 'star',
@@ -272,7 +282,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     y: 0.5,
     opacity: 1,
     blend: 'screen',
-    pulse: 0.5,
+    pulse: 0.15,
     every: 1
   },
   sea: {
@@ -353,7 +363,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     color: '#ff2fa6',
     blend: 'screen',
     opacity: 1,
-    pulse: 0.5,
+    pulse: 0.15,
     every: 1
   },
   dark: { opacity: 0.45, color: '#000000' },
@@ -418,7 +428,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     y: 0.5,
     opacity: 1,
     blend: 'screen',
-    pulse: 0.3,
+    pulse: 0.15,
     every: 1
   },
   hearts: {
@@ -437,7 +447,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     y: 0.5,
     opacity: 1,
     blend: 'source-over',
-    pulse: 0.3,
+    pulse: 0.15,
     every: 1
   },
   flower: {
@@ -460,7 +470,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.4,
     opacity: 1,
     blend: 'source-over',
-    pulse: 0.2,
+    pulse: 0.15,
     every: 1
   },
   fractal: {
@@ -479,7 +489,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.6,
     opacity: 1,
     blend: 'screen',
-    pulse: 0.2,
+    pulse: 0.15,
     every: 1
   },
   crown: {
@@ -543,7 +553,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glowBeat: 0.4,
     opacity: 1,
     blend: 'source-over',
-    pulse: 0.5,
+    pulse: 0.15,
     every: 1
   },
   antler: {
@@ -565,7 +575,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.6,
     opacity: 1,
     blend: 'screen',
-    pulse: 0.2,
+    pulse: 0.15,
     every: 1
   },
   wire: {
@@ -586,10 +596,15 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.7,
     opacity: 1,
     blend: 'screen',
-    pulse: 0.2,
+    pulse: 0.15,
     every: 1
   },
   flythrough: {
+    /** Placed at x, y, w wide and h tall (parts of the frame); 1 × 1 fills it. */
+    x: 0.5,
+    y: 0.5,
+    w: 1,
+    h: 1,
     scene: 'checker',
     shape: 'round',
     loop: 8,
@@ -610,9 +625,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     thickness: 0.3,
     glow: 0.6,
     opacity: 1,
-    blend: 'source-over',
-    pulse: 0,
-    every: 1
+    blend: 'source-over'
   },
   landscape: {
     landscape: 'mountains',
@@ -654,7 +667,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0.6,
     opacity: 1,
     blend: 'source-over',
-    pulse: 0.2,
+    pulse: 0.15,
     every: 1
   },
   circuit: {
@@ -704,7 +717,10 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     color: '#ffffff',
     opacity: 0.9,
     grain: 0.35,
-    flicker: 0.3
+    flicker: 0.3,
+    tint: '#ff2fa6',
+    shade: 0.88,
+    vhs: 0.6
   }
 }
 
@@ -776,6 +792,9 @@ export const project = $state({
   name: 'Untitled visualizer',
   format: '16:9' as Format,
   type: 'video' as ProjectType,
+  /** Project settings: how sharp the preview and export are, and frames per second. */
+  resolution: '720p' as Resolution,
+  fps: 30,
   /** For a Canvas or TikTok/Reel: where the clip starts in the song, and how long it is. */
   clipStart: 0,
   clipLength: 0,
@@ -841,7 +860,9 @@ export function sizeKeys(layer: Layer): string[] {
     case 'hearts':
       return layer.props.mode === 'orbit' ? ['spread'] : ['size']
     case 'code':
-      return layer.props.area === 'box' ? ['w', 'h'] : ['size']
+    case 'flythrough':
+    case 'cyber':
+      return ['w', 'h']
     default:
       return ['size']
   }
@@ -853,7 +874,8 @@ export function sizeKeys(layer: Layer): string[] {
  */
 export function stretchKeys(layer: Layer): { x: string; y: string } | null {
   if (layer.kind === 'shape') return { x: 'w', y: 'h' }
-  if (layer.kind === 'code' && layer.props.area === 'box') return { x: 'w', y: 'h' }
+  if (layer.kind === 'code' || layer.kind === 'flythrough' || layer.kind === 'cyber')
+    return { x: 'w', y: 'h' }
   if (layer.props.stretchX !== undefined) return { x: 'stretchX', y: 'stretchY' }
   return null
 }
@@ -1060,6 +1082,18 @@ export function beatEnvelope(t: number, every: number): number {
   if (since < 0) return 0
   const phase = (since % period) / beatLength
   return Math.exp(-phase * 5)
+}
+
+/**
+ * Where the beat stands on a slower clock, one tick every `every` beats: which tick it is
+ * (counting from the first beat) and how many beats into it. Null before the first beat.
+ */
+export function beatClock(t: number, every: number): { tick: number; age: number } | null {
+  const beatLength = 60 / project.bpm
+  const period = beatLength * (every || 1)
+  const since = t - project.firstBeat
+  if (since < 0) return null
+  return { tick: Math.floor(since / period), age: (since % period) / beatLength }
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
