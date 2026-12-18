@@ -13,6 +13,7 @@
 //
 // Looping: with Loop set to a length (say 8 s), every moving part goes round a whole
 // number of times in that length, so the end matches the start exactly.
+import { drawInBox } from './placebox'
 import type { Layer } from './project.svelte'
 import { rand } from './random'
 
@@ -178,7 +179,6 @@ interface Scene {
   t: number
   loop: number
   speed: number
-  env: number
   solid: boolean
   paint: Palette
   /** The angle shapes are spread over: one mirror wedge when mirrored, so none are wasted. */
@@ -628,7 +628,7 @@ function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void
           ? drawObjects(layer, sc)
           : drawDrift(layer, sc)
 
-  const glow = n(layer, 'glow') * (1 + 0.8 * n(layer, 'pulse') * sc.env)
+  const glow = n(layer, 'glow')
   batch.draw(ctx, {
     base: sc.base,
     fillAlpha: n(layer, 'fill'),
@@ -661,10 +661,19 @@ function hexA(hex: string, a: number): string {
 export function drawFlyThrough(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
+  frameW: number,
+  frameH: number,
+  t: number
+): void {
+  drawInBox(ctx, layer, frameW, frameH, (w, h) => drawPlaced(ctx, layer, w, h, t))
+}
+
+function drawPlaced(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
   w: number,
   h: number,
-  t: number,
-  env: number
+  t: number
 ): void {
   const loop = n(layer, 'loop')
   const speed = n(layer, 'speed')
@@ -680,14 +689,10 @@ export function drawFlyThrough(
     t,
     loop,
     speed,
-    env,
     solid: s(layer, 'look') === 'solid',
     paint: palette(layer, hueShift),
     wedge: TAU
   }
-  // Rushes forward on the beat: the whole view zooms in a little, then settles.
-  const zoom = 1 + n(layer, 'pulse') * 0.12 * env
-
   ctx.globalAlpha = opacity
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
 
@@ -705,9 +710,6 @@ export function drawFlyThrough(
     o.globalCompositeOperation = 'source-over'
     o.globalAlpha = 1
     o.clearRect(0, 0, sc.w, sc.h)
-    o.translate(sc.cx, sc.cy)
-    o.scale(zoom, zoom)
-    o.translate(-sc.cx, -sc.cy)
     drawScene(o, layer, sc)
     // Turning by two wedges looks the same, so a loop can end on a whole number of those.
     const turn = turning ? moved(t, loop, n(layer, 'spin') * 0.1 * TAU, (2 * TAU) / pieces) : 0
@@ -715,10 +717,5 @@ export function drawFlyThrough(
     return
   }
 
-  ctx.save()
-  ctx.translate(w / 2, h / 2)
-  ctx.scale(zoom, zoom)
-  ctx.translate(-w / 2, -h / 2)
   drawScene(ctx, layer, sc)
-  ctx.restore()
 }

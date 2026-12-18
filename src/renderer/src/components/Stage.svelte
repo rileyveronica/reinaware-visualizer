@@ -24,7 +24,7 @@
   import { addAssetLayer, importFiles, seek, tapTempo, togglePlay } from '../lib/media'
   import { layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
   import { preview } from '../lib/preview.svelte'
-  import { exporter } from '../lib/exporter.svelte'
+  import { exporter, SHORT_SIDE } from '../lib/exporter.svelte'
   import { hasMask, paintMask, paintStroke } from '../lib/masks'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { pickPainted, pickPart } from '../lib/drawing'
@@ -317,7 +317,9 @@
   let slow = $state(false)
   let slowDismissed = false
   let fps = $state(60)
-  const quality = $derived(light ? 0.5 : 1)
+  // The project's resolution sets how sharp the preview is (480p looks chunky, on
+  // purpose). The preview never goes past 1080p: a 4K project still exports in 4K.
+  const quality = $derived(Math.min(1, SHORT_SIDE[project.resolution] / 1080) * (light ? 0.5 : 1))
   // Past 2 screen pixels per canvas pixel, show crisp pixels so erased edges are easy to judge.
   const pixelated = $derived((frameW * zoom) / (size.width * quality) >= 2)
 
@@ -535,6 +537,8 @@
         cy: number
         startDist: number
         start: Record<string, number>
+        /** How many times bigger it may grow before it would outgrow the frame. */
+        room: number
       }
     | {
         mode: 'stretch'
@@ -545,6 +549,8 @@
         center: number
         startDist: number
         start: number
+        /** How many times wider (or taller) it may grow before it would outgrow the frame. */
+        room: number
       }
     | { mode: 'paint'; layer: Layer }
     | { mode: 'shape'; layer: Layer; sx: number; sy: number }
@@ -602,6 +608,16 @@
     }
   }
 
+  /**
+   * Effects grow at most to fill the frame (bigger is heavy on the GPU and never seen).
+   * `fit` is how many times bigger the grabbed box can get before it outgrows the frame.
+   * One that is already bigger can shrink but not grow. Pictures and videos may still
+   * go past the frame, to crop them.
+   */
+  function growRoom(layer: Layer, fit: number): number {
+    return layer.kind === 'media' ? Infinity : Math.max(1, fit)
+  }
+
   function onPointerDown(e: PointerEvent): void {
     const p = toCanvas(e)
     const tool = project.tool
@@ -645,7 +661,8 @@
         axis,
         center,
         startDist: Math.max(1, Math.abs((axis === 'x' ? p.x : p.y) - center)),
-        start: Number(layer.props[key]) || 1
+        start: Number(layer.props[key]) || 1,
+        room: growRoom(layer, axis === 'x' ? size.width / box.w : size.height / box.h)
       }
     } else if (tool === 'move' && handleAt(p)) {
       // Grab a corner: scale the layer around its center.
@@ -658,7 +675,8 @@
         cx,
         cy,
         startDist: Math.max(1, Math.hypot(p.x - cx, p.y - cy)),
-        start: Object.fromEntries(sizeKeys(layer).map((k) => [k, Number(layer.props[k])]))
+        start: Object.fromEntries(sizeKeys(layer).map((k) => [k, Number(layer.props[k])])),
+        room: growRoom(layer, Math.min(size.width / box.w, size.height / box.h))
       }
     } else if (tool === 'move') {
       const under = (l: Layer): boolean => {
@@ -820,13 +838,16 @@
       drag.layer.props.rotation = Math.round(deg * 10) / 10
     } else if (drag.mode === 'stretch') {
       const d = Math.abs((drag.axis === 'x' ? p.x : p.y) - drag.center)
-      const factor = Math.max(0.02, d / drag.startDist)
+      const factor = Math.min(drag.room, Math.max(0.02, d / drag.startDist))
       const v = drag.start * factor
       drag.layer.props[drag.key] =
         Math.round(Math.min(drag.key.startsWith('stretch') ? 4 : 6, Math.max(0.05, v)) * 1000) /
         1000
     } else if (drag.mode === 'resize') {
-      const factor = Math.max(0.02, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist)
+      const factor = Math.min(
+        drag.room,
+        Math.max(0.02, Math.hypot(p.x - drag.cx, p.y - drag.cy) / drag.startDist)
+      )
       for (const [k, v] of Object.entries(drag.start)) {
         drag.layer.props[k] = Math.min(6, Math.max(0.005, v * factor))
       }

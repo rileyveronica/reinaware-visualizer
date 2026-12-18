@@ -4,11 +4,15 @@
   import { ICONS } from '../lib/icons'
   import {
     FORMATS,
+    FRAME_RATES,
     makesPictures,
     PROJECT_TYPES,
     project,
-    type Format
+    RESOLUTIONS,
+    type Format,
+    type Resolution
   } from '../lib/project.svelte'
+  import { QUALITY_LABEL, sizeFor } from '../lib/exporter.svelte'
   import { importFiles } from '../lib/media'
   import { doc, makeReel, newProject, openProject, save, saveAs } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
@@ -25,6 +29,14 @@
   window.api.onFullscreenChanged((value) => (fullscreen = value))
 
   const formats = Object.keys(FORMATS) as Format[]
+  const pixels = $derived(sizeFor(project.format, project.resolution))
+
+  const RES_TIP: Record<Resolution, string> = {
+    '480p': 'Lo-fi and chunky, smallest files',
+    '720p': 'Lighter to run',
+    '1080p': 'Sharper. Needs a strong computer',
+    '4k': 'Sharpest, very large files. Needs a strong computer'
+  }
 </script>
 
 <header>
@@ -37,8 +49,8 @@
        logo and the buttons on the right. -->
   <div class="spacer lead"></div>
 
-  <span class="meta">
-    {FORMATS[project.format].width}×{FORMATS[project.format].height}
+  <span class="meta" title="Video size in pixels, at the project's resolution">
+    {pixels.width}×{pixels.height}
   </span>
   <span class="kind" title={PROJECT_TYPES[project.type].description}>
     {PROJECT_TYPES[project.type].short}
@@ -52,6 +64,35 @@
         onclick={() => (project.format = f)}
       >
         {f}
+      </button>
+    {/each}
+  </div>
+
+  <!-- These use their own tooltips (data-tip): the built-in ones don't show again after a
+       click, and are unreliable in the app window. -->
+  <div class="formats tips" role="group" aria-label="Resolution">
+    {#each RESOLUTIONS as r (r)}
+      <button
+        class:on={project.resolution === r}
+        data-tip={RES_TIP[r]}
+        aria-label="{QUALITY_LABEL[r]}: {RES_TIP[r]}"
+        onclick={() => (project.resolution = r)}
+      >
+        {QUALITY_LABEL[r]}{#if r === '1080p' || r === '4k'}<span class="star">*</span>{/if}
+      </button>
+    {/each}
+  </div>
+
+  <div class="formats tips" role="group" aria-label="Frames per second">
+    {#each FRAME_RATES as n (n)}
+      {@const tip = n === 24 ? '24 frames per second: a film look' : '30 frames per second: smooth'}
+      <button
+        class:on={project.fps === n}
+        data-tip={tip}
+        aria-label={tip}
+        onclick={() => (project.fps = n)}
+      >
+        {n} fps
       </button>
     {/each}
   </div>
@@ -213,6 +254,59 @@
   .formats button.on {
     background: rgba(63, 240, 255, 0.15);
     color: var(--cyan);
+  }
+
+  /* 1080p and 4K: a small mark that they need a strong computer. */
+  .star {
+    margin-left: 1px;
+    color: var(--pink);
+  }
+
+  /* Groups with tooltips can't clip their contents, so the end buttons round themselves. */
+  .formats.tips {
+    overflow: visible;
+  }
+  .formats.tips button {
+    position: relative;
+  }
+  .formats.tips button:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .formats.tips button:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  /* The tooltip: below the button, shown after a short hover, even right after a click. */
+  .formats.tips button::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    width: max-content;
+    max-width: 240px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #111018;
+    border: 1px solid var(--line);
+    color: #f2f2f2;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.12s,
+      visibility 0.12s;
+  }
+  .formats.tips button:hover::after,
+  .formats.tips button:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0.35s;
   }
 
   .spacer {

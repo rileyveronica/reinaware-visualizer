@@ -1,6 +1,7 @@
 // Draws one frame of the project. The live preview uses this now; export will
 // render frames with the same code so the preview and the video always match.
 import {
+  beatClock,
   beatEnvelope,
   CORNERED_SHAPES,
   transitionAt,
@@ -23,6 +24,7 @@ import { antlerBox, drawAntlers } from './antlers'
 import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
 import { drawFlyThrough } from './flythrough'
+import { drawInBox, placedBox } from './placebox'
 import { drawSea, seaBox } from './sea'
 import { drawRetro, retroBox } from './retro'
 import { drawPixel, pixelBox } from './pixel'
@@ -37,6 +39,7 @@ import { drawRingHeart, ringHeartBox } from './ringheart'
 import { applyFilter, filterOf } from './filters'
 import { drawLyrics, lyricsBox } from './lyrics'
 import { seeded as rng } from './random'
+import { drawVisor } from './visor'
 
 export interface Box {
   x: number
@@ -882,7 +885,8 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'pixel') return pixelBox(layer, w, h)
   if (layer.kind === 'code') return codeBox(layer, w, h)
   if (layer.kind === 'fx') return layer.props.fx === 'credits' ? { x: 0, y: 0, w, h } : null
-  if (layer.kind === 'landscape' || layer.kind === 'flythrough') return { x: 0, y: 0, w, h }
+  if (layer.kind === 'flythrough' || layer.kind === 'cyber') return placedBox(layer, w, h)
+  if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
     const reach =
@@ -1082,7 +1086,7 @@ export function drawLayer(
         drawCrop(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'flythrough':
-        drawFlyThrough(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        drawFlyThrough(ctx, layer, w, h, t)
         break
       case 'landscape':
         drawLandscape(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
@@ -1109,7 +1113,9 @@ export function drawLayer(
         drawSnow(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'cyber':
-        drawCyberspace(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        drawInBox(ctx, layer, w, h, (bw, bh) =>
+          drawCyberspace(ctx, layer, bw, bh, t, beatClock(t, 2))
+        )
         break
       case 'code':
         drawCodeScroll(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
@@ -1134,6 +1140,7 @@ export function drawLayer(
         break
       case 'overlay':
         if (str(layer, 'style') === 'film') drawFilm(ctx, layer, w, h, t)
+        else if (str(layer, 'style') === 'visor') drawVisor(ctx, layer, w, h, t, beatEnvelope(t, 1))
         else drawViewfinder(ctx, layer, w, h, t)
         break
     }

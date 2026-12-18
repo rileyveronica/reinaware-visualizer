@@ -19,8 +19,8 @@
     start = 'video'
   }: { open?: boolean; start?: 'picture' | 'video' } = $props()
 
-  const qualities: Quality[] = ['720p', '1080p', '4k']
-  let quality = $state<Quality>('1080p')
+  const qualities: Quality[] = ['480p', '720p', '1080p', '4k']
+  let quality = $state<Quality>(project.resolution)
   let hasFfmpeg = $state(true)
   /** Canvas projects only: export with the song, for an Instagram or TikTok Story. */
   let withSong = $state(false)
@@ -44,6 +44,8 @@
 
   $effect(() => {
     if (!open) return
+    // Starts on the project's resolution; you can still pick another for this export.
+    quality = untrack(() => project.resolution)
     void window.api.hasFfmpeg().then((v) => (hasFfmpeg = v))
     if (quality === '4k' && tooLongFor4k) quality = '1080p'
     exporter.savedTo = ''
@@ -167,13 +169,15 @@
               <strong>{QUALITY_LABEL[q]}</strong>
               <span>{size.width}×{size.height}</span>
               <em>
-                {q === '720p'
-                  ? 'Smaller file, quick drafts'
-                  : q === '1080p'
+                {q === '480p'
+                  ? 'Lo-fi, smallest file'
+                  : q === '720p'
                     ? 'Recommended'
-                    : off
-                      ? `Clips up to ${MAX_4K_SECONDS} s`
-                      : 'Largest file'}
+                    : q === '1080p'
+                      ? 'Needs a strong computer'
+                      : off
+                        ? `Clips up to ${MAX_4K_SECONDS} s`
+                        : 'Needs a strong computer'}
               </em>
             </button>
           {/each}
@@ -207,8 +211,8 @@
             Move the playhead to the moment you want, then export. Saved as PNG, full quality.
           </p>
         {:else}
-          <p class="note">{sound}. 30 frames per second, MP4.</p>
-          {#if quality !== '720p'}
+          <p class="note">{sound}. {project.fps} frames per second, MP4.</p>
+          {#if quality === '1080p' || quality === '4k'}
             <p class="note wait">
               Exporting takes a while: a 30-second {quality === '4k' ? '4K' : '1080p'} video can take
               {quality === '4k' ? '10–20' : '5–10'} minutes, longer on older computers. Keep the app open
