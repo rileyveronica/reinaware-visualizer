@@ -48,6 +48,9 @@ const api = {
     t: number
   ): Promise<{ width: number; height: number; pixels: Uint8Array } | null> =>
     ipcRenderer.invoke('videoframes:frame', handle, t),
+  /** Stop that video's ffmpeg while it's off screen (it starts again when asked for a frame). */
+  videoFramesPause: (handle: number): Promise<void> =>
+    ipcRenderer.invoke('videoframes:pause', handle),
   videoFramesClose: (handle: number): Promise<void> =>
     ipcRenderer.invoke('videoframes:close', handle),
   exportDialog: (suggested: string): Promise<string | null> =>

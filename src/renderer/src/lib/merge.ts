@@ -5,6 +5,7 @@ import {
   FORMATS,
   layerAsset,
   makeLayer,
+  noBeatMotion,
   project,
   toast,
   type Layer
@@ -20,8 +21,8 @@ function moves(l: Layer): boolean {
   // may still have a pulse saved on them).
   if (l.kind === 'circuit') return false
   const noPulse = l.kind === 'flythrough' || l.kind === 'cyber'
-  if (!noPulse && Number(l.props.pulse) > 0) return true
-  if (Number(l.props.float) > 0 || Number(l.props.floatSide) > 0) return true
+  if (!noPulse && !noBeatMotion(l) && Number(l.props.pulse) > 0) return true
+  if (!noBeatMotion(l) && (Number(l.props.float) > 0 || Number(l.props.floatSide) > 0)) return true
   if (Number(l.props.glowBeat) > 0) return true
   if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
     return true

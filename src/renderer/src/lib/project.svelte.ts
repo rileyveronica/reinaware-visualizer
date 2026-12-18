@@ -84,8 +84,9 @@ export type Format = '16:9' | '9:16' | '1:1' | '4:5' | '3:4' | '5:4' | '4:3'
  * 1080-based canvas in FORMATS; this only sets how sharp the preview and export are.
  * 720p is the default: light to run, with a lo-fi feel.
  */
-export type Resolution = '480p' | '720p' | '1080p' | '4k'
-export const RESOLUTIONS: Resolution[] = ['480p', '720p', '1080p', '4k']
+/** No 4K in V1: the app leans lo-fi (4K import and export are on the roadmap). */
+export type Resolution = '480p' | '720p' | '1080p'
+export const RESOLUTIONS: Resolution[] = ['480p', '720p', '1080p']
 export const FRAME_RATES = [24, 30]
 
 export const FORMATS: Record<Format, { width: number; height: number; label: string }> = {
@@ -799,6 +800,8 @@ export const project = $state({
   clipLength: 0,
   /** Made from the Flipbook tile: the transport shows a "+ Layer" button for drawings. */
   flipbook: false,
+  /** Made from the Video edit tile: up to VIDEO_EDIT_MAX seconds, even with a longer song. */
+  videoEdit: false,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
   layers: [] as Layer[],
   assets: [] as Asset[],
@@ -850,15 +853,40 @@ export function projectKind(): string {
   return project.flipbook ? 'Flipbook' : PROJECT_TYPES[project.type].short
 }
 
-/** Short animations: a flipbook's clip can be 2 to 10 seconds. */
-export const FLIPBOOK_LENGTHS = [2, 3, 4, 5, 6, 8, 10]
+/** Short animations: a flipbook's clip can be 2 to 8 seconds (64 drawings at 8 a second). */
+export const FLIPBOOK_LENGTHS = [2, 3, 4, 5, 6, 8]
 
-/** The clip lengths offered for this project. */
+/** Longest Video edit, in seconds (5 minutes). Only the videos on screen play. */
+export const VIDEO_EDIT_MAX = 300
+
+/** A Flipbook's length that plays each drawing once at 8 a second (at least 1 s). */
+export function flipbookLength(drawings: number): number {
+  return Math.max(1, drawings / 8)
+}
+
+/** "5 s", "5.5 s", "5.13 s". */
+export function formatSeconds(s: number): string {
+  return `${Math.round(s * 100) / 100} s`
+}
+
+/** The clip lengths offered for this project (plus a Flipbook's own, e.g. 5.5 s). */
 export function clipLengths(): number[] {
-  return project.flipbook ? FLIPBOOK_LENGTHS : PROJECT_TYPES[project.type].lengths
+  if (!project.flipbook) return PROJECT_TYPES[project.type].lengths
+  const own = project.clipLength
+  if (!own || FLIPBOOK_LENGTHS.includes(own)) return FLIPBOOK_LENGTHS
+  return [...FLIPBOOK_LENGTHS, own].sort((a, b) => a - b)
 }
 
 export function clipRange(): { start: number; end: number } {
+  if (project.videoEdit) {
+    // Up to the last video or picture clip, or the song's end if that's later.
+    const last = Math.max(
+      0,
+      ...project.layers.filter((l) => l.kind === 'media').map((l) => layerEnd(l))
+    )
+    const song = project.audio ? project.duration : 0
+    return { start: 0, end: Math.min(project.duration, Math.max(song, last) || project.duration) }
+  }
   if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
   const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))
   return { start, end: Math.min(project.duration, start + project.clipLength) }
@@ -1120,6 +1148,17 @@ export function toast(message: string): void {
 
 /** Most layers a project can hold; keeps preview and export responsive. */
 export const MAX_LAYERS = 50
+
+/**
+ * V1: no Pulse or Float on Flipbook drawings or Flipbook layers (pulsing seemed to slow
+ * the flipbook down instead of beating). Their controls are hidden and render ignores them.
+ */
+export function noBeatMotion(layer: Layer): boolean {
+  return Boolean(layer.props.frames) || (project.flipbook && layer.kind === 'blank')
+}
+
+/** Pulse and Float controls, hidden where noBeatMotion says so. */
+export const BEAT_MOTION_KEYS = ['pulse', 'every', 'float', 'floatSide', 'floatSpeed']
 
 /** Most drawings in one Flipbook: 8 seconds at 8 drawings a second. */
 export const FLIPBOOK_MAX_DRAWINGS = 64

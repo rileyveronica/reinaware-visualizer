@@ -1,11 +1,14 @@
 // Flipbook: several layers (drawings) become one picture layer that shows them in turn.
 // Each drawing is flattened into a picture once, cropped to the area they all share, so
 // playing it only swaps which ready-made picture is drawn: as fast as a still image.
-// It stays a normal picture layer, so moving, resizing, glow, float and pulse all work.
+// It stays a normal picture layer, so moving, resizing, glow and filters all work
+// (no pulse or float in V1: see noBeatMotion).
 import {
   addLayer,
   FLIPBOOK_MAX_DRAWINGS,
+  flipbookLength,
   FORMATS,
+  formatSeconds,
   makeLayer,
   project,
   removeLayer,
@@ -114,8 +117,10 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
   for (const l of layers) removeLayer(l.id)
   clearMulti()
   project.selectedId = book.id
+  // The export plays every drawing once: drawings ÷ 8 a second (at least 1 s).
+  if (project.flipbook) project.clipLength = flipbookLength(layers.length)
   toast(
-    `Made a flipbook of ${layers.length} drawings, bottom layer first. Press ⌘Z to get the drawings back.`
+    `Made a flipbook of ${layers.length} drawings, bottom layer first${project.flipbook ? ` (${formatSeconds(project.clipLength)} long)` : ''}. Press ⌘Z to get the drawings back.`
   )
 }
 

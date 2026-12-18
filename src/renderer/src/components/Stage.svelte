@@ -6,6 +6,7 @@
   import { SWATCHES } from '../lib/controls'
   import {
     clipLengths,
+    formatSeconds,
     addLayer,
     removeLayer,
     assetById,
@@ -318,7 +319,7 @@
   let slowDismissed = false
   let fps = $state(60)
   // The project's resolution sets how sharp the preview is (480p looks chunky, on
-  // purpose). The preview never goes past 1080p: a 4K project still exports in 4K.
+  // purpose). The preview never goes past 1080p.
   const quality = $derived(Math.min(1, SHORT_SIDE[project.resolution] / 1080) * (light ? 0.5 : 1))
   // Past 2 screen pixels per canvas pixel, show crisp pixels so erased edges are easy to judge.
   const pixelated = $derived((frameW * zoom) / (size.width * quality) >= 2)
@@ -1300,7 +1301,7 @@
           onchange={(e) => (project.clipLength = Number(e.currentTarget.value))}
         >
           {#each clipLengths() as s (s)}
-            <option value={s}>{s} s</option>
+            <option value={s}>{formatSeconds(s)}</option>
           {/each}
         </select>
       </div>

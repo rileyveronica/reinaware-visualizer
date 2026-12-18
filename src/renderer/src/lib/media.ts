@@ -10,6 +10,7 @@ import {
   newId,
   project,
   toast,
+  VIDEO_EDIT_MAX,
   videoTime,
   type Asset,
   type Layer
@@ -111,8 +112,27 @@ function allowCanvas(el: HTMLMediaElement | HTMLImageElement, src: string): void
   if (src.startsWith('reina-media:')) el.crossOrigin = 'anonymous'
 }
 
+/** Largest video file V1 imports (1 GB). A 5-minute 1080p phone video is well under it. */
+export const MAX_VIDEO_BYTES = 1024 ** 3
+
+const TOO_LARGE = 'Video too large. Use a shorter video, or a lower resolution like 1080p or lower'
+
 async function loadVideo(file: File): Promise<Asset> {
+  // Checked before loading, so a huge file never starts to load.
+  if (file.size > MAX_VIDEO_BYTES)
+    throw new Error(
+      `${TOO_LARGE} (this one is ${(file.size / 1024 ** 3).toFixed(1)} GB; the most is 1 GB).`
+    )
   const asset = await loadVideoFrom(URL.createObjectURL(file), file.name)
+  // No 4K (or 1440p) in V1: the app leans lo-fi. 4K import is on the roadmap.
+  if (isLarge(asset)) {
+    const el = mediaElements.get(asset.id) as HTMLVideoElement
+    el.removeAttribute('src')
+    el.load()
+    mediaElements.delete(asset.id)
+    URL.revokeObjectURL(asset.url)
+    throw new Error(`${TOO_LARGE} (this one is ${asset.width}×${asset.height}).`)
+  }
   // Read only if the video's sound becomes the song (Reel from a video), for the waveform.
   audioData.set(asset.id, () => file.arrayBuffer())
   return asset
@@ -155,11 +175,42 @@ async function loadImage(file: File): Promise<Asset> {
   return loadImageFrom(URL.createObjectURL(file), file.name)
 }
 
+/** Photos bigger than this on their longest side are shrunk when loaded (keeps memory low). */
+export const MAX_IMAGE_SIDE = 2048
+
+/**
+ * A copy of `img` no bigger than MAX_IMAGE_SIDE, or `img` itself if it's small enough.
+ * The file on disk is untouched; masks and sizes use 0..1 coordinates, so they still fit.
+ * PNG/WebP keep their see-through parts; GIFs are left alone (they may be animated).
+ */
+async function shrinkImage(img: HTMLImageElement, fileName: string): Promise<HTMLImageElement> {
+  const side = Math.max(img.naturalWidth, img.naturalHeight)
+  if (side <= MAX_IMAGE_SIDE || /\.gif$/i.test(fileName)) return img
+  const k = MAX_IMAGE_SIDE / side
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(img.naturalWidth * k))
+  c.height = Math.max(1, Math.round(img.naturalHeight * k))
+  const ctx = c.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, c.width, c.height)
+  const clear = /\.(png|webp)$/i.test(fileName) || img.src.startsWith('data:image/png')
+  const blob = await new Promise<Blob | null>((resolve) =>
+    c.toBlob(resolve, clear ? 'image/png' : 'image/jpeg', 0.92)
+  )
+  if (!blob) return img
+  const small = new Image()
+  small.src = URL.createObjectURL(blob)
+  await small.decode()
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src)
+  return small
+}
+
 async function loadImageFrom(src: string, fileName: string, id?: string): Promise<Asset> {
-  const img = new Image()
-  allowCanvas(img, src)
-  img.src = src
-  await img.decode()
+  const original = new Image()
+  allowCanvas(original, src)
+  original.src = src
+  await original.decode()
+  const img = await shrinkImage(original, fileName)
   const asset: Asset = {
     id: id ?? newId('asset'),
     kind: 'image',
@@ -315,8 +366,10 @@ function defaultScale(asset: Asset): number {
 
 /** Put an image or video into a layer (turning an empty layer into a media layer). */
 // ---- Video limit ----
-// Each video decodes live during preview. 1080p uses one slot, anything bigger
-// (1440p, 4K) uses two, so four 1080p videos or two 4K videos fit at a time.
+// Each video decodes live during preview, but only while it's on screen. The limit
+// counts videos playing at the same moment: four at once. Clips one after another don't
+// add up, so a long edit can string together as many as it likes. V1 imports no videos
+// bigger than 1080p; one in an older project still counts as two.
 export const VIDEO_SLOTS = 4
 
 export function videoSlots(asset: Asset): number {
@@ -327,27 +380,73 @@ export function isLarge(asset: Asset): boolean {
   return videoSlots(asset) > 1
 }
 
-/** Slots used by videos in layers, not counting `except` (a layer about to change). */
-export function videoSlotsUsed(except?: Layer): number {
-  let used = 0
-  for (const l of project.layers) {
-    if (l === except || l.kind !== 'media') continue
-    const a = assetById(String(l.props.assetId))
-    if (a?.kind === 'video') used += videoSlots(a)
-  }
-  return used
+/** A video and the times it plays. */
+interface VideoUse {
+  asset: Asset
+  ranges: { start: number; end: number }[]
 }
 
-/** Whether a video fits in the remaining slots; explains why not if it doesn't. */
-export function canUseVideo(asset: Asset, replacing?: Layer): boolean {
+function videoUses(except?: Layer): VideoUse[] {
+  const uses: VideoUse[] = []
+  for (const l of project.layers) {
+    if (l === except || l.kind !== 'media' || !l.visible) continue
+    const a = assetById(String(l.props.assetId))
+    if (a?.kind === 'video') uses.push({ asset: a, ranges: clipsOf(l) })
+  }
+  return uses
+}
+
+/**
+ * The most slots in use at any one moment. A video shown by two layers at once counts
+ * once (they share one player). The busiest moment is always when some clip starts.
+ */
+function peakSlots(uses: VideoUse[]): number {
+  let peak = 0
+  for (const u of uses)
+    for (const r of u.ranges) {
+      const t = r.start
+      const on = new Set<Asset>()
+      for (const v of uses)
+        if (v.ranges.some((c) => c.start <= t + 1e-6 && t < c.end - 1e-6)) on.add(v.asset)
+      let used = 0
+      for (const a of on) used += videoSlots(a)
+      peak = Math.max(peak, used)
+    }
+  return peak
+}
+
+/** The most slots videos use at the same moment, not counting `except` (a layer about to change). */
+export function videoSlotsUsed(except?: Layer): number {
+  return peakSlots(videoUses(except))
+}
+
+/**
+ * Whether a video fits, playing during `ranges` (default: where `replacing` is, or the
+ * whole song for a new layer); explains why not if it doesn't.
+ */
+export function canUseVideo(
+  asset: Asset,
+  replacing?: Layer,
+  ranges?: { start: number; end: number }[]
+): boolean {
   if (asset.kind !== 'video') return true
-  if (videoSlotsUsed(replacing) + videoSlots(asset) <= VIDEO_SLOTS) return true
+  const at = ranges ?? (replacing ? clipsOf(replacing) : [{ start: 0, end: project.duration }])
+  if (peakSlots([...videoUses(replacing), { asset, ranges: at }]) <= VIDEO_SLOTS) return true
   toast(
-    isLarge(asset)
-      ? 'No room for another 4K video: the limit is two 4K or four 1080p videos at a time. Remove a video layer, or use a 1080p version (4K counts as two).'
-      : 'That is the most videos the preview can play smoothly: four 1080p, or two 4K. Remove a video layer to add this one.'
+    'That is the most videos the preview can play at the same time: four. Put this one after the others on the timeline, or remove a video layer.'
   )
   return false
+}
+
+/**
+ * After clips move or change length: warn if more videos now play at the same time
+ * than the preview can handle (the move still happens).
+ */
+export function warnIfTooManyVideos(): void {
+  if (videoSlotsUsed() > VIDEO_SLOTS)
+    toast(
+      'More than four videos now play at the same time, so the preview may stutter. Spread them out on the timeline.'
+    )
 }
 
 export function useAssetInLayer(layer: Layer, asset: Asset, at?: { x: number; y: number }): void {
@@ -466,7 +565,8 @@ export async function useAsSong(asset: Asset, { keepTempo = false } = {}): Promi
     project.firstBeat = tempo.firstBeat
   }
   project.audio = { assetId: asset.id, name: asset.name, peaks }
-  project.duration = audio.duration
+  // A Video edit stops at 5 minutes even with a longer song (the song is cut there).
+  project.duration = project.videoEdit ? Math.min(audio.duration, VIDEO_EDIT_MAX) : audio.duration
   project.name = stripExtension(asset.name)
   seek(clipRange().start)
   if (asset.kind === 'video' && !peaks.length) {
@@ -494,8 +594,13 @@ export function removeAudio(): void {
 
 let lastTick = 0
 
-/** Without a song, the timeline is 30 seconds, or long enough for the clip. */
+/**
+ * Without a song, the timeline is 30 seconds, or long enough for the clip. A Video edit's
+ * timeline is 5 minutes, so clips can be added up to there; it plays and exports only as far
+ * as the last clip (see clipRange).
+ */
 export function noSongLength(): number {
+  if (project.videoEdit) return VIDEO_EDIT_MAX
   return Math.max(30, project.type === 'video' ? 0 : project.clipLength)
 }
 
@@ -547,10 +652,16 @@ function tick(now: number): void {
       audio.currentTime = start
       project.time = start
       syncVideos(true)
-    } else if (audio.ended) pause()
+    } else if (audio.ended || (project.videoEdit && project.time >= end)) pause()
   } else {
     project.time += (now - lastTick) / 1000
-    if (project.time >= end) project.time = start
+    if (project.time >= end) {
+      if (project.videoEdit) {
+        project.time = end
+        pause()
+        return
+      } else project.time = start
+    }
   }
   lastTick = now
   syncVideos()

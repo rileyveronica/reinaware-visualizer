@@ -56,14 +56,17 @@
     {/if}
   </p>
   {#if hasVideo}
-    <div class="slots" title="Each 1080p video uses 1 slot; 4K uses 2">
-      <span>Video slots: <b>{slotsUsed} of {VIDEO_SLOTS}</b> used</span>
+    <div class="slots" title="Up to four videos can play at the same time">
+      <span>Videos at the same time: <b>{slotsUsed} of {VIDEO_SLOTS}</b></span>
       <span class="bar">
         {#each Array.from({ length: VIDEO_SLOTS }, (_, i) => i) as i (i)}
           <i class:full={i < slotsUsed}></i>
         {/each}
       </span>
-      <small>Tip: import videos in 1080p. You can use four 1080p videos, or two 4K.</small>
+      <small>
+        Tip: import videos in 720p or 1080p. Four can play at the same time; clips one after another
+        don't count, so you can string together as many as you like.
+      </small>
     </div>
   {/if}
   <div class="grid">

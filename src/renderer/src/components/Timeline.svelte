@@ -13,7 +13,7 @@
     type Clip,
     type Layer
   } from '../lib/project.svelte'
-  import { seek } from '../lib/media'
+  import { seek, VIDEO_SLOTS, videoSlotsUsed, warnIfTooManyVideos } from '../lib/media'
   import { linesOf, setLines } from '../lib/lyrics'
   import { clipPick } from '../lib/selection.svelte'
 
@@ -214,6 +214,7 @@
     clipPick.index = index
     const clips = clipsOf(layer)
     const c = clips[index]
+    slotsBefore = layer.props.isVideo ? videoSlotsUsed() : 0
     clipDrag = {
       layer,
       index,
@@ -343,7 +344,15 @@
     dragClip(e)
   }
 
+  /** Videos playing at once before a video clip was dragged (to warn only if it got worse). */
+  let slotsBefore = 0
+
   function onUp(): void {
+    // Dropped a video clip where more videos now play at the same time than preview can.
+    if (clipDrag?.layer.props.isVideo) {
+      const now = videoSlotsUsed()
+      if (now > VIDEO_SLOTS && now > slotsBefore) warnIfTooManyVideos()
+    }
     scrubbing = false
     windowDrag = null
     windowDragging = false

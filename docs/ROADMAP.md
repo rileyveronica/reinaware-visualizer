@@ -32,8 +32,9 @@ video come from you.
 - Undo and redo (⌘Z, ⇧⌘Z) for layers, settings and eraser strokes
 - New project picker: Music video (16:9, whole song), Spotify Canvas (9:16, 3–8 s loop)
   and TikTok/Reel (9:16, 30–60 s), with a clip you can move along the song
-- Export to MP4 in 720p, 1080p or 4K (4K for clips up to 60 s), with the song clip;
-  Canvas exports have no sound. Uses ffmpeg installed on the computer for now
+- Export to MP4 in 480p, 720p (recommended) or 1080p, with the song clip; Canvas exports
+  have no sound. No 4K in V1, on purpose (lo-fi; see After 1.0). Uses ffmpeg installed on
+  the computer for now
 - Ladder shape and a Perspective slider for every shape (wide near, narrow far)
 - Fly-throughs that fill any frame (16:9, 9:16, 1:1) and loop seamlessly every 4, 5, 8 or
   10 seconds: checkered and spiral tunnels (round, triangle, square, hexagon, star), neon
@@ -78,7 +79,9 @@ video come from you.
 - Flipbook: pick several drawings (⌘-click) and click **Make flipbook**. They become one
   layer that shows them in turn, bottom layer first: 4, 6, 8 or 12 drawings a second, or
   a new drawing every beat or half beat; loop, back and forth, or once. It's still a
-  picture layer, so it moves, resizes, glows, floats and pulses like one
+  picture layer, so it moves, resizes, glows and takes filters like one. Up to 64 drawings
+  (8 s); Make Flipbook sets the clip length to drawings ÷ 8. No pulse or float on drawings
+  in V1 (see After 1.0)
 - Video editing, phase 1: press **S** to split the selected layer at the playhead (both
   parts stay on its timeline row, and a video carries on from the frame at the cut); click
   a part and press **Delete** to remove it, or **Shift-Delete** to also close the gap.
@@ -145,9 +148,8 @@ video come from you.
 - Layer groups and folders
 - Click on part of an image to animate it (selection by color and edges, not AI)
 - Brush tool
-- **Longer lo-fi videos:** string 1-minute clips together into a 5 or 10 minute video.
-  Kept lo-fi on purpose: 480p or 720p only (see Lo-fi export), never 1080p or 4K,
-  for old-school charm and quick exports
+- **Longer videos:** Video edit is up to 5 minutes in V1. Maybe 10 minutes later, if
+  long edits stay smooth to preview and export
 - **Retro looks:** 8-bit and 16-bit pixel styles (big pixels, a small color palette)
   and a CRT TV look (scanlines, a curved glowing screen, color fringes), for flipbooks
   or anything else
@@ -157,22 +159,24 @@ video come from you.
 - **Video editing**, in phases. For example, to make social media videos of building a
   project. **Phase 1 is built** (split with S, delete parts, snapping, timeline zoom,
   fades on every layer; see Built). Still to come:
-  - Videos up to **1 minute** long to start (longer ones come later, see Later)
+  - **Done:** a Video edit is up to **5 minutes**. The limit counts only videos playing at
+    the same moment (four), so clips one after another don't add up, and export decodes
+    only the videos on screen. Each video up to 1080p and 1 GB (no 4K in V1)
   - Phase 2, sound: a video's own sound with a volume, and extra audio files that play
     along with the video, mixed into the export
   - Fade in at the start of the whole video, fade out at the end
   - Crossfades between clips that touch
   - Phase 4, speed: faster export (play videos through instead of seeking every frame),
-    and small preview copies of 4K videos
+    and small preview copies (proxies) of long videos if scrubbing feels slow
   - Two copies of the same video on screen at the same moment get their own players
   - Transition effects later, such as a TV turning on and turning off, and more like it
   - Video glitch effects that drop, repeat and stutter frames
   - **Choppy frames effect:** drop every few frames so motion looks old-school and
     jerky (like 8, 12 or 15 frames a second), with a setting for how choppy
-- **Lo-fi export, as a feature:** export choices become 480p (640 wide), **720p
-  (recommended)** and 1080p. 720p is picked by default, for the old-school look and
-  quick exports. Don't offer 4K for now (it can come back later). Exports run at 30
-  frames a second at most (or fewer with the choppy frames effect)
+- **Lo-fi export, as a feature (4K part done):** export choices are 480p, **720p
+  (recommended)** and 1080p, with 720p picked by default, for the old-school look and
+  quick exports. 4K import and export are gone for V1. Exports run at 30 frames a second
+  at most (or fewer with the choppy frames effect)
 - **Faster video export.** A 30-second 9:16 reel with neon layers takes about 9 minutes.
   Each frame is drawn, read back from the graphics card, sent to ffmpeg as raw pixels
   (8 MB a frame at 1080×1920) and encoded with x264's slower "medium" setting; videos are
@@ -186,6 +190,17 @@ video come from you.
   redraws). The aim is for everything to feel instant before 1.0
 
 ## After 1.0
+
+- **Feature priorities list:** once V1 is out, everything below becomes a ranked list that
+  Riley orders to pick what's built next. Later, users can suggest features and vote on
+  them too
+- **4K video import and export:** taken out of V1 to keep it lo-fi and light. Bring back 4K
+  as an export choice (it was limited to clips up to 60 s, since the files get very large)
+  and allow importing videos bigger than 1080p (they count as two of the four videos that
+  can play at once; small preview copies would help)
+- **Flipbook drawings pulse to the beat:** taken out of V1, because pulsing a Flipbook
+  seemed to slow it down instead of beating. Bring back Pulse and Float for drawings and
+  Flipbook layers once that's fixed (`noBeatMotion` in project.svelte.ts turns them off)
 
 - **Flipbook: background video speed:** a Video speed slider for a Flipbook's background
   video. Taken out for V1, so the background plays at its own speed in step with the

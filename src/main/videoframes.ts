@@ -182,6 +182,11 @@ export function setUpVideoFrames(): void {
         }
       : null
   })
+  // Off screen (a clip that's over, or not started yet): free its ffmpeg and frames.
+  ipcMain.handle('videoframes:pause', (_e, handle: number) => {
+    const d = decoders.get(handle)
+    if (d?.ff) stop(d)
+  })
   ipcMain.handle('videoframes:close', (_e, handle: number) => {
     const d = decoders.get(handle)
     if (d) stop(d)
