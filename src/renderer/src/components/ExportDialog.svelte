@@ -7,7 +7,6 @@
     exporter,
     exportPicture,
     exportVideo,
-    MAX_4K_SECONDS,
     QUALITY_LABEL,
     sizeFor,
     type Quality
@@ -19,7 +18,7 @@
     start = 'video'
   }: { open?: boolean; start?: 'picture' | 'video' } = $props()
 
-  const qualities: Quality[] = ['480p', '720p', '1080p', '4k']
+  const qualities: Quality[] = ['480p', '720p', '1080p']
   let quality = $state<Quality>(project.resolution)
   let hasFfmpeg = $state(true)
   /** Canvas projects only: export with the song, for an Instagram or TikTok Story. */
@@ -28,7 +27,6 @@
   let picture = $state(false)
 
   const length = $derived(clipRange().end - clipRange().start)
-  const tooLongFor4k = $derived(!picture && length > MAX_4K_SECONDS)
   const info = $derived(PROJECT_TYPES[project.type])
   const sound = $derived(
     project.type === 'canvas' && !withSong
@@ -47,7 +45,6 @@
     // Starts on the project's resolution; you can still pick another for this export.
     quality = untrack(() => project.resolution)
     void window.api.hasFfmpeg().then((v) => (hasFfmpeg = v))
-    if (quality === '4k' && tooLongFor4k) quality = '1080p'
     exporter.savedTo = ''
     exporter.error = ''
   })
@@ -154,16 +151,11 @@
         <div class="qualities" role="radiogroup" aria-label="Quality">
           {#each qualities as q (q)}
             {@const size = sizeFor(project.format, q)}
-            {@const off = q === '4k' && tooLongFor4k}
             <button
               class="q"
               class:on={quality === q}
-              disabled={off}
               role="radio"
               aria-checked={quality === q}
-              title={off
-                ? `4K is for clips up to ${MAX_4K_SECONDS} seconds (the files get very large)`
-                : ''}
               onclick={() => (quality = q)}
             >
               <strong>{QUALITY_LABEL[q]}</strong>
@@ -173,11 +165,7 @@
                   ? 'Lo-fi, smallest file'
                   : q === '720p'
                     ? 'Recommended'
-                    : q === '1080p'
-                      ? 'Needs a strong computer'
-                      : off
-                        ? `Clips up to ${MAX_4K_SECONDS} s`
-                        : 'Needs a strong computer'}
+                    : 'Needs a strong computer'}
               </em>
             </button>
           {/each}
@@ -212,11 +200,10 @@
           </p>
         {:else}
           <p class="note">{sound}. {project.fps} frames per second, MP4.</p>
-          {#if quality === '1080p' || quality === '4k'}
+          {#if quality === '1080p'}
             <p class="note wait">
-              Exporting takes a while: a 30-second {quality === '4k' ? '4K' : '1080p'} video can take
-              {quality === '4k' ? '10–20' : '5–10'} minutes, longer on older computers. Keep the app open
-              until it's done. 720p is faster.
+              Exporting takes a while: a 30-second 1080p video can take 5–10 minutes, longer on
+              older computers. Keep the app open until it's done. 720p is faster.
             </p>
           {/if}
         {/if}

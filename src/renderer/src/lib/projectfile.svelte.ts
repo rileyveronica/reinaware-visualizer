@@ -15,6 +15,7 @@ import {
   setProjectType,
   reserveIds,
   toast,
+  VIDEO_EDIT_MAX,
   type Asset,
   type Format,
   type Layer,
@@ -68,6 +69,8 @@ interface ProjectFile {
   clipLength?: number
   /** Made from the Flipbook tile (shows "+ Layer"). Added later; older files: false. */
   flipbook?: boolean
+  /** Made from the Video edit tile (5 minutes at most). Added later; older files: false. */
+  videoEdit?: boolean
   /** Added later: older files open at 720p, 30 fps. */
   resolution?: Resolution
   fps?: number
@@ -119,6 +122,7 @@ function serialize(): ProjectFile {
     clipStart: project.clipStart,
     clipLength: project.clipLength,
     flipbook: project.flipbook || undefined,
+    videoEdit: project.videoEdit || undefined,
     resolution: project.resolution,
     fps: project.fps,
     bpm: project.bpm,
@@ -244,6 +248,7 @@ export async function createProject(
   project.name = 'Untitled visualizer'
   setProjectType(type)
   project.flipbook = false
+  project.videoEdit = false
   project.clipStart = 0
   project.duration = noSongLength()
   project.resolution = '720p'
@@ -277,6 +282,7 @@ export async function createProject(
 export async function createVideoEdit(files: File[]): Promise<void> {
   if (!(await createProject('video'))) return
   project.name = 'Untitled video edit'
+  project.videoEdit = true
   const tip =
     'Press S to split a clip at the playhead, Delete to remove a part, Shift-Delete to also close the gap. Clips snap to each other as you drag them.'
   if (!files.length) {
@@ -289,8 +295,13 @@ export async function createVideoEdit(files: File[]): Promise<void> {
   let placed = 0
   for (const asset of videos) {
     // The first video goes in the empty starting layer; the rest get layers of their own.
-    if (placed > 0 && !canUseVideo(asset)) break
+    if (
+      placed > 0 &&
+      !canUseVideo(asset, undefined, [{ start: at, end: at + (asset.duration || 5) }])
+    )
+      break
     const layer = placed === 0 ? project.layers[0] : makeLayer('blank', asset.name)
+    if (at >= VIDEO_EDIT_MAX - 0.5) break
     if (placed > 0 && !addLayer(layer)) break
     useAssetInLayer(layer, asset)
     if (layer.kind !== 'media') break
@@ -298,7 +309,8 @@ export async function createVideoEdit(files: File[]): Promise<void> {
     layer.props.fit = 'cover'
     layer.props.blend = 'source-over'
     layer.start = at
-    layer.end = at + (asset.duration || 5)
+    // The last one that fits is cut off at 5 minutes.
+    layer.end = Math.min(VIDEO_EDIT_MAX, at + (asset.duration || 5))
     at = layer.end
     placed++
   }
@@ -309,7 +321,7 @@ export async function createVideoEdit(files: File[]): Promise<void> {
   resetHistory()
   if (placed < videos.length) {
     toast(
-      `Added ${placed} of ${videos.length} videos (the preview plays up to four at a time). ${tip}`
+      `Added ${placed} of ${videos.length} videos: a Video edit is up to ${VIDEO_EDIT_MAX / 60} minutes, and the preview plays up to four at the same time. ${tip}`
     )
   } else toast(`${placed} video${placed === 1 ? '' : 's'} laid end to end. ${tip}`)
 }
@@ -454,6 +466,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     project.clipStart = data.clipStart ?? 0
     project.clipLength = data.clipLength ?? PROJECT_TYPES[project.type].defaultLength
     project.flipbook = !!data.flipbook
+    project.videoEdit = !!data.videoEdit
     project.duration = noSongLength()
     project.resolution =
       data.resolution && RESOLUTIONS.includes(data.resolution) ? data.resolution : '720p'
@@ -493,6 +506,8 @@ async function load(data: ProjectFile, path: string): Promise<void> {
 
     const song = project.assets.find((a) => a.id === data.songId && !a.missing)
     if (song) await useAsSong(song, { keepTempo: true })
+    // Now the clips are in, a Video edit without a song is as long as they are.
+    else project.duration = noSongLength()
     // useAsSong names the project after the song; keep the saved name instead.
     project.name = data.name
 

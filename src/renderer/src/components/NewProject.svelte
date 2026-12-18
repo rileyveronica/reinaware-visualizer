@@ -102,10 +102,10 @@
           </span>
           <strong>Video edit</strong>
           <span class="desc">
-            Pick up to four videos: they line up one after another. Cut with S, remove parts with
-            Delete, and add text, effects and a song.
+            Pick your videos: they line up one after another. Cut with S, remove parts with Delete,
+            and add text, effects and a song.
           </span>
-          <span class="len">16:9, up to 1 min</span>
+          <span class="len">16:9, up to 5 min</span>
         </button>
         <button class="type" onclick={() => void createFlipbookProject()}>
           <span class="slot">
@@ -128,7 +128,7 @@
             save it. Later, string several of them together in the Video editor for a 20 or 30
             second animation.
           </span>
-          <span class="len">16:9, short video</span>
+          <span class="len">16:9, up to 8 s (64 drawings)</span>
         </button>
         <input
           bind:this={editInput}

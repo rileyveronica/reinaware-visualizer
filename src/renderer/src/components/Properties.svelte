@@ -4,7 +4,14 @@
   import { ICONS } from '../lib/icons'
   import { CONTROLS, SWATCHES } from '../lib/controls'
   import { FONT_GROUPS, FONTS, fontInfo, type FontGroup } from '../lib/fonts'
-  import { KIND_LABEL, layerAsset, project, selectedLayer } from '../lib/project.svelte'
+  import {
+    BEAT_MOTION_KEYS,
+    KIND_LABEL,
+    layerAsset,
+    noBeatMotion,
+    project,
+    selectedLayer
+  } from '../lib/project.svelte'
   import { importFiles, useAssetInLayer } from '../lib/media'
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
   import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
@@ -15,7 +22,13 @@
 
   const layer = $derived(selectedLayer())
   const controls = $derived(
-    layer ? CONTROLS[layer.kind].filter((c) => !c.showIf || c.showIf(layer)) : []
+    layer
+      ? CONTROLS[layer.kind].filter(
+          (c) =>
+            (!c.showIf || c.showIf(layer)) &&
+            !(noBeatMotion(layer) && 'key' in c && BEAT_MOTION_KEYS.includes(String(c.key)))
+        )
+      : []
   )
   const visualAssets = $derived(project.assets.filter((a) => a.kind !== 'audio'))
   let picking = $state(false)

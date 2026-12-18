@@ -36,8 +36,7 @@
   const RES_TIP: Record<Resolution, string> = {
     '480p': 'Lo-fi and chunky, smallest files',
     '720p': 'Lighter to run',
-    '1080p': 'Sharper. Needs a strong computer',
-    '4k': 'Sharpest, very large files. Needs a strong computer'
+    '1080p': 'Sharper. Needs a strong computer'
   }
 
   // The window never gets narrower than the top bar needs, so the pink Export button always
@@ -106,7 +105,7 @@
       {#each RESOLUTIONS as r (r)}
         {#each FRAME_RATES as n (n)}
           <option value="{r}|{n}">
-            {QUALITY_LABEL[r]}{r === '1080p' || r === '4k' ? '*' : ''} · {n} fps
+            {QUALITY_LABEL[r]}{r === '1080p' ? '*' : ''} · {n} fps
           </option>
         {/each}
       {/each}

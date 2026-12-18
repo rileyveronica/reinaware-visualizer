@@ -26,7 +26,7 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 
 - **Change the video format** any time in the shape menu at the top: YouTube 16:9, Retro TV
   4:3, Landscape post 5:4, Square 1:1, Portrait post 4:5, Poster 3:4 or Reel 9:16. The size
-  menu next to it picks 480p, 720p, 1080p or 4K, at 24 or 30 frames a second
+  menu next to it picks 480p, 720p or 1080p, at 24 or 30 frames a second
 - **Open** and **Save** are in the top bar too
 
 ## Layers
@@ -76,7 +76,7 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 
 ## Export
 
-- **Export** (pink, top right) → **Video**: 480p, 720p, 1080p or 4K MP4, or **Picture**: a PNG
+- **Export** (pink, top right) → **Video**: 480p, 720p or 1080p MP4, or **Picture**: a PNG
   of the frame at the playhead
 - Exporting a Canvas video gives you the option of keeping the audio or removing it:
   silent for a **Spotify Canvas**, with the song for a **Story**
@@ -205,10 +205,10 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 
 ## Start a video edit
 
-- **New** → **Video edit**, then pick up to four videos. They line up one after another on
-  the timeline, 16:9, up to 1 minute
-- Add more videos later from the **Assets** tab. The preview plays up to four videos (two
-  4K) at a time
+- **New** → **Video edit**, then pick your videos, as many as you like. They line up one
+  after another on the timeline, 16:9, up to 5 minutes. Each video can be up to 1080p and 1 GB (no 4K yet)
+- Add more videos later from the **Assets** tab. The preview plays up to four videos
+  at the same time; clips one after another don't count toward that
 
 ## Cut, trim and arrange
 
@@ -247,7 +247,7 @@ Song covers, show flyers and posters, saved as a picture or a short video.
   taller poster)
 - Lying down instead? Pick **Landscape post 5:4** or **Retro TV 4:3** in the shape menu
 - Add photos, text and effects; move the playhead to the moment that looks best
-- **Export** → Picture saves that frame as a PNG (1080 wide, or 2160 wide in 4K)
+- **Export** → Picture saves that frame as a PNG (1080 wide)
 - Add a song and **Export** → Video for a 10–60 second video post in the same shape
 
 # Flipbook animation
@@ -264,7 +264,7 @@ Draw one picture on each layer and play them in turn, like a flipbook.
 ## Draw
 
 - Click to stamp a dot with the brush, or drag. Shapes and lines go right into the drawing
-- **8 drawings = 1 second.** Add all your drawings first
+- **8 drawings = 1 second**, up to 64 drawings (8 seconds). Add all your drawings first
 - **Drawing on paper?** Each photo you import uses a lot of memory, so fit as many drawings
   on one page as you can and take one photo of the whole page. Then use **Remove white
   background** and the **Select** tool to make each drawing its own layer. Fewer photos keep
@@ -282,7 +282,10 @@ Draw one picture on each layer and play them in turn, like a flipbook.
 
 - For a background picture, video or audio, add it last, after the animation is done. A
   picture or video goes under every drawing
-- **Clip length** (next to the play button) sets how long the video is, from 2 to 10
-  seconds. For an exact fit, pick your number of drawings ÷ 8: 24 drawings → 3 s, 40 → 5 s
+- **Clip length** (next to the play button) sets how long the video is, up to 8 seconds.
+  Make Flipbook sets it for you: your number of drawings ÷ 8, so 24 drawings → 3 s, 44 →
+  5.5 s
+- Drawings and the Flipbook layer can't pulse or float yet (coming after version 1). Glow
+  and filters work
 - **Export** → Video. Several short animations can be strung together in the **Video
   editor**

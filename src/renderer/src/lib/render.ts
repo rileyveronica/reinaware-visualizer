@@ -9,6 +9,7 @@ import {
   flipbookFrame,
   isActive,
   layerAsset,
+  noBeatMotion,
   project,
   type Layer
 } from './project.svelte'
@@ -58,7 +59,7 @@ function str(layer: Layer, key: string): string {
 }
 
 function pulseScale(layer: Layer, t: number): number {
-  const amount = num(layer, 'pulse') || 0
+  const amount = noBeatMotion(layer) ? 0 : num(layer, 'pulse') || 0
   if (!amount) return 1
   return 1 + amount * 0.3 * beatEnvelope(t, num(layer, 'every'))
 }
@@ -271,6 +272,7 @@ function stackRows(
  * The different timings make a slow, wandering path when both are on.
  */
 function floatOffset(layer: Layer, w: number, h: number, t: number): { x: number; y: number } {
+  if (noBeatMotion(layer)) return { x: 0, y: 0 }
   const up = num(layer, 'float') || 0
   const side = num(layer, 'floatSide') || 0
   const speed = num(layer, 'floatSpeed') || 1

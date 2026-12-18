@@ -20,19 +20,14 @@ export type Quality = Resolution
 export const SHORT_SIDE: Record<Quality, number> = {
   '480p': 480,
   '720p': 720,
-  '1080p': 1080,
-  '4k': 2160
+  '1080p': 1080
 }
 
 export const QUALITY_LABEL: Record<Quality, string> = {
   '480p': '480p',
   '720p': '720p',
-  '1080p': '1080p',
-  '4k': '4K'
+  '1080p': '1080p'
 }
-
-/** 4K files get very large, so it's for clips up to this long. */
-export const MAX_4K_SECONDS = 60
 
 export function sizeFor(format: Format, quality: Quality): { width: number; height: number } {
   const s = SHORT_SIDE[quality]
@@ -94,6 +89,8 @@ async function seekVideos(t: number, skip?: Map<string, unknown>): Promise<void>
 interface Decoded {
   handle: number
   canvas: HTMLCanvasElement
+  /** Its ffmpeg is decoding (it was on screen last time we looked). */
+  running: boolean
 }
 
 /**
@@ -122,17 +119,27 @@ async function openDecoders(width: number, height: number): Promise<Map<string, 
     const k = Math.min(1, drawn || 1)
     const handle = await window.api.videoFramesOpen(path, asset.width * k, asset.height * k)
     if (handle === null) continue
-    out.set(asset.id, { handle, canvas: document.createElement('canvas') })
+    out.set(asset.id, { handle, canvas: document.createElement('canvas'), running: false })
   }
   return out
 }
 
-/** Put each decoded video's frame for time `t` in place of its player. */
+/**
+ * Put each decoded video's frame for time `t` in place of its player. Only videos on
+ * screen are decoded: one that's off screen has its ffmpeg stopped, so a long edit of
+ * many clips back to back only ever runs the few that play at once.
+ */
 async function decodedFrames(t: number, decoded: Map<string, Decoded>): Promise<void> {
   const waits: Promise<void>[] = []
-  for (const [id, { layer }] of videoLeads(t)) {
+  for (const [id, { layer, showing }] of videoLeads(t)) {
     const d = decoded.get(id)
     if (!d) continue
+    if (!showing) {
+      if (d.running) void window.api.videoFramesPause(d.handle)
+      d.running = false
+      continue
+    }
+    d.running = true
     const el = mediaElements.get(id) as HTMLVideoElement
     const target = videoTime(layer, t, el.duration)
     waits.push(
