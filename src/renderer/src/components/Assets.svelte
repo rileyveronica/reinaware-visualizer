@@ -20,7 +20,9 @@
   const songs = $derived(project.assets.filter((a) => a.kind === 'audio'))
   const target = $derived.by(() => {
     const l = selectedLayer()
-    return l && (l.kind === 'blank' || l.kind === 'media') ? l : undefined
+    // In a flipbook, empty layers are drawings: a picture or video gets a layer of its own.
+    const fills = l?.kind === 'media' || (l?.kind === 'blank' && !project.flipbook)
+    return fills ? l : undefined
   })
 
   function use(asset: Asset): void {

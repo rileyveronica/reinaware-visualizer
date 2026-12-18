@@ -4,6 +4,7 @@ import {
   clipsOf,
   CORNERED_SHAPES,
   FADE_DEFAULT,
+  project,
   type Layer,
   type LayerKind
 } from './project.svelte'
@@ -92,6 +93,7 @@ const pulse: Control[] = [
     label: 'Pulse timing',
     showIf: (l) => Number(l.props.pulse) > 0,
     options: [
+      { label: 'Double time', value: 0.5 },
       { label: 'Every beat', value: 1 },
       { label: 'Half time', value: 2 },
       { label: 'Every bar', value: 4 }
@@ -487,6 +489,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Timing',
       showIf: fxIs('flares', 'disco', 'rainbow'),
       options: [
+        { label: 'Double time', value: 0.5 },
         { label: 'Every beat', value: 1 },
         { label: 'Half time', value: 2 },
         { label: 'Every bar', value: 4 }
@@ -829,7 +832,8 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 2,
       step: 0.05,
       unit: '×',
-      showIf: isVideo
+      // A flipbook's background video plays at its own speed, in step with the drawings.
+      showIf: (l) => isVideo(l) && !project.flipbook
     }
   ],
   pulse: [
@@ -1348,25 +1352,6 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
         { label: 'Ink', value: 'ink' }
       ]
     },
-    {
-      type: 'segment',
-      key: 'motion',
-      label: 'Motion',
-      options: [
-        { label: 'Still', value: 'static' },
-        { label: 'Alive', value: 'alive' }
-      ]
-    },
-    {
-      type: 'slider',
-      key: 'speed',
-      label: 'Speed',
-      min: 0.1,
-      max: 4,
-      step: 0.05,
-      unit: '×',
-      showIf: (l) => l.props.motion !== 'static'
-    },
     { type: 'slider', key: 'seed', label: 'Design (try other numbers)', min: 1, max: 100, step: 1 },
     { type: 'slider', key: 'detail', label: 'Detail', min: 0, max: 1, step: 0.01, percent: true },
     {
@@ -1410,7 +1395,6 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       percent: true,
       showIf: (l) => l.props.style !== 'ink'
     },
-    ...pulse,
     blend,
     opacity
   ],

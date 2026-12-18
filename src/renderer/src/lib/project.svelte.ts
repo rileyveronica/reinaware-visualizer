@@ -77,7 +77,7 @@ export interface AudioTrack {
   peaks: number[]
 }
 
-export type Format = '16:9' | '9:16' | '1:1' | '4:5' | '3:4'
+export type Format = '16:9' | '9:16' | '1:1' | '4:5' | '3:4' | '5:4' | '4:3'
 
 /**
  * How many pixels the video has, by its short side. Layers are always placed on the
@@ -93,7 +93,10 @@ export const FORMATS: Record<Format, { width: number; height: number; label: str
   '9:16': { width: 1080, height: 1920, label: 'Reel 9:16' },
   '1:1': { width: 1080, height: 1080, label: 'Square 1:1' },
   '4:5': { width: 1080, height: 1350, label: 'Portrait post 4:5' },
-  '3:4': { width: 1080, height: 1440, label: 'Poster 3:4' }
+  '3:4': { width: 1080, height: 1440, label: 'Poster 3:4' },
+  // The same two shapes lying down. 4:3 at 480p is 640×480, the old TV size.
+  '5:4': { width: 1350, height: 1080, label: 'Landscape post 5:4' },
+  '4:3': { width: 1440, height: 1080, label: 'Retro TV 4:3' }
 }
 
 /**
@@ -681,8 +684,6 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     bend: 'up',
     ends: 'node',
     lines: 3,
-    motion: 'alive',
-    speed: 1,
     seed: 1,
     detail: 0.5,
     margin: 0.04,
@@ -694,9 +695,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     thickness: 0.3,
     glow: 0.7,
     opacity: 1,
-    blend: 'screen',
-    pulse: 0,
-    every: 1
+    blend: 'screen'
   },
   lyrics: {
     lyrics: '',
@@ -798,6 +797,8 @@ export const project = $state({
   /** For a Canvas or TikTok/Reel: where the clip starts in the song, and how long it is. */
   clipStart: 0,
   clipLength: 0,
+  /** Made from the Flipbook tile: the transport shows a "+ Layer" button for drawings. */
+  flipbook: false,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
   layers: [] as Layer[],
   assets: [] as Asset[],
@@ -844,6 +845,19 @@ export function layerEnd(layer: Layer): number {
 }
 
 /** The part of the song this project plays and exports, in song seconds. */
+/** The project's kind, as shown in the top bar and file names ("Flipbook" for those). */
+export function projectKind(): string {
+  return project.flipbook ? 'Flipbook' : PROJECT_TYPES[project.type].short
+}
+
+/** Short animations: a flipbook's clip can be 2 to 10 seconds. */
+export const FLIPBOOK_LENGTHS = [2, 3, 4, 5, 6, 8, 10]
+
+/** The clip lengths offered for this project. */
+export function clipLengths(): number[] {
+  return project.flipbook ? FLIPBOOK_LENGTHS : PROJECT_TYPES[project.type].lengths
+}
+
 export function clipRange(): { start: number; end: number } {
   if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
   const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))

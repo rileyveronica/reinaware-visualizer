@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { addDrawingLayer } from '../lib/flipbook'
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
@@ -51,8 +52,9 @@
 
   // ---- Zoom: the timeline shows `duration / zoom` seconds, from `view` on ----
   // Only what's on screen is drawn, so zooming in on a long song stays quick.
-  const MAX_ZOOM = 40
-  let zoom = $state(1)
+  // V1 always shows the whole song: the zoom buttons and pinch zoom are on the roadmap
+  // for later. The view code stays, so bringing zoom back is small.
+  const zoom = 1
   let view = $state(0)
   const viewLen = $derived(project.duration / zoom)
   const pxPerSec = $derived((width * zoom) / Math.max(project.duration, 0.001))
@@ -61,27 +63,6 @@
 
   function clampView(v: number): number {
     return Math.max(0, Math.min(v, project.duration - project.duration / zoom))
-  }
-
-  /** Zoom by `factor`, keeping the time at `anchor` (default: the playhead) in place. */
-  function zoomBy(factor: number, anchor = project.time): void {
-    const z = Math.max(1, Math.min(MAX_ZOOM, zoom * factor))
-    const frac = (anchor - view) / viewLen
-    zoom = z
-    view = clampView(anchor - frac * (project.duration / z))
-  }
-
-  function onWheel(e: WheelEvent): void {
-    if (e.ctrlKey || e.metaKey) {
-      // Pinch, or ⌘-scroll: zoom around the pointer.
-      e.preventDefault()
-      zoomBy(Math.exp(-e.deltaY * 0.01), timeAt(e.clientX))
-    } else if (zoom > 1) {
-      const dx = e.shiftKey ? e.deltaY : e.deltaX
-      if (Math.abs(dx) < 0.5) return
-      e.preventDefault()
-      view = clampView(view + dx / pxPerSec)
-    }
   }
 
   // While playing zoomed in, keep the playhead on screen.
@@ -377,31 +358,15 @@
 <footer>
   <div class="names">
     <div class="ruler-pad zoomctl">
-      <button
-        title="Zoom out (or pinch / ⌘-scroll on the timeline)"
-        disabled={zoom <= 1}
-        onclick={() => zoomBy(1 / 2)}
-      >
-        −
-      </button>
-      <button
-        title="Zoom in around the playhead (or pinch / ⌘-scroll on the timeline)"
-        disabled={zoom >= MAX_ZOOM}
-        onclick={() => zoomBy(2)}
-      >
-        +
-      </button>
-      <button
-        class="fit"
-        title="Show the whole song"
-        disabled={zoom <= 1}
-        onclick={() => {
-          zoom = 1
-          view = 0
-        }}
-      >
-        Fit
-      </button>
+      {#if project.flipbook}
+        <button
+          class="add-drawing"
+          title="Add an empty drawing on top (it plays last), with the brush ready"
+          onclick={addDrawingLayer}
+        >
+          + Layer
+        </button>
+      {/if}
     </div>
     {#each project.layers as layer (layer.id)}
       <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
@@ -412,7 +377,7 @@
     </div>
   </div>
 
-  <div class="tracks" bind:this={tracksEl} bind:clientWidth={width} onwheel={onWheel}>
+  <div class="tracks" bind:this={tracksEl} bind:clientWidth={width}>
     <canvas class="beats" bind:this={beatCanvas}></canvas>
 
     <div
@@ -621,35 +586,28 @@
   .zoomctl {
     display: flex;
     align-items: center;
+    /* "+ Layer" sits at the right, 15px from where the timeline starts. */
+    justify-content: flex-end;
     gap: 4px;
-    padding: 0 8px;
+    padding: 0 15px 0 8px;
   }
 
+  /* Flipbooks: "+ Layer" where the time ruler starts. */
   .zoomctl button {
-    min-width: 22px;
-    height: 18px;
-    padding: 0 6px;
+    height: 20px;
+    padding: 0 8px;
     border-radius: 5px;
-    border: 1px solid var(--line);
-    background: transparent;
-    color: var(--muted);
-    font-size: 12px;
+    border: 1px solid var(--pink);
+    background: rgba(255, 47, 166, 0.12);
+    color: var(--pink);
+    font-size: 11.5px;
+    font-weight: 600;
     line-height: 1;
     cursor: pointer;
   }
 
-  .zoomctl button:hover:not(:disabled) {
-    color: var(--text);
-    border-color: var(--purple);
-  }
-
-  .zoomctl button:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  .zoomctl .fit {
-    font-size: 10.5px;
+  .zoomctl button:hover {
+    background: rgba(255, 47, 166, 0.25);
   }
 
   .viewbar {

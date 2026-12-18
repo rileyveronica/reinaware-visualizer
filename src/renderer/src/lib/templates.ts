@@ -1,4 +1,4 @@
-// Layer types you can add from the Effects tab (the basic ones also from "+ Add layer").
+// Layer types you can add from the Effects tab (the basic ones are in its Layers group).
 import { makeLayer, type Layer } from './project.svelte'
 
 export interface Template {

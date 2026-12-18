@@ -5,7 +5,9 @@
   import { ICONS, TOOL_INFO } from '../lib/icons'
   import { SWATCHES } from '../lib/controls'
   import {
+    clipLengths,
     addLayer,
+    removeLayer,
     assetById,
     clipRange,
     FORMATS,
@@ -21,21 +23,17 @@
     toast,
     type Layer
   } from '../lib/project.svelte'
-  import { addAssetLayer, importFiles, seek, tapTempo, togglePlay } from '../lib/media'
-  import { layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
+  import { addAssetLayer, importFiles, seek, togglePlay } from '../lib/media'
+  import { drawLayer, layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
   import { preview } from '../lib/preview.svelte'
   import { exporter, SHORT_SIDE } from '../lib/exporter.svelte'
-  import { hasMask, paintMask, paintStroke } from '../lib/masks'
+  import { hasMask, paintMask, paints, paintStroke, stampOnPaint } from '../lib/masks'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { pickPainted, pickPart } from '../lib/drawing'
   import { MAX_BPM, MIN_BPM } from '../lib/tempo'
 
   let view: HTMLElement
 
-  /** Half or double time: the song's tempo is often found an octave off. Beat 1 stays put. */
-  function scaleTempo(by: number): void {
-    project.bpm = Math.round(Math.min(MAX_BPM, Math.max(MIN_BPM, project.bpm * by)) * 100) / 100
-  }
   let canvas: HTMLCanvasElement
   let overlay: HTMLCanvasElement
   let frameW = $state(0)
@@ -45,6 +43,8 @@
   const selected = $derived(selectedLayer())
   // The drop hint shows only on a truly empty project, so it never covers effects.
   const empty = $derived(!project.audio && project.layers.every((l) => l.kind === 'blank'))
+  /** Any drawing has paint yet (maskVersion changes whenever paint does). */
+  const inked = $derived(project.maskVersion >= 0 && project.layers.some((l) => paints.has(l.id)))
 
   const SHAPE_LABEL: Record<string, string> = {
     circle: 'Circle',
@@ -553,8 +553,9 @@
         room: number
       }
     | { mode: 'paint'; layer: Layer }
-    | { mode: 'shape'; layer: Layer; sx: number; sy: number }
-    | { mode: 'line'; layer: Layer; sx: number; sy: number }
+    /** `into`: in a flipbook, the drawing it goes into when let go (no layer of its own). */
+    | { mode: 'shape'; layer: Layer; sx: number; sy: number; into: Layer | null }
+    | { mode: 'line'; layer: Layer; sx: number; sy: number; into: Layer | null }
     /** Select tool: a click picks a part; a drag paints over one. Points in canvas pixels. */
     | { mode: 'pick'; points: Pt[]; cx: number; cy: number; moved: boolean }
     /** Moving the view around (middle mouse button, or the Zoom tool). In screen pixels. */
@@ -737,6 +738,7 @@
       drag = { mode: 'paint', layer }
       strokeOn(layer, p, p)
     } else if (tool === 'line') {
+      const into = drawingTarget()
       const added = addLayer(
         makeLayer('shape', 'Line', {
           shape: 'line',
@@ -753,7 +755,7 @@
       )
       if (!added) return
       const start = snapToLineEnds(p, selectedLayer()!)
-      drag = { mode: 'line', layer: selectedLayer()!, sx: start.x, sy: start.y }
+      drag = { mode: 'line', layer: selectedLayer()!, sx: start.x, sy: start.y, into }
     } else if (tool === 'text') {
       // Drop a text layer where clicked, then jump to its text box so typing replaces it.
       if (!addLayer(makeLayer('text', 'Text', { x: p.x / size.width, y: p.y / size.height })))
@@ -761,12 +763,13 @@
       project.panel = 'Properties'
       project.tool = 'move'
       setTimeout(() => {
-        const input = document.querySelector<HTMLInputElement>('.prop input.text')
+        const input = document.querySelector<HTMLTextAreaElement>('.prop .text')
         input?.focus()
         input?.select()
       }, 60)
       return
     } else if (tool === 'shape') {
+      const into = drawingTarget()
       const added = addLayer(
         makeLayer('shape', SHAPE_LABEL[project.shapeType] ?? 'Shape', {
           shape: project.shapeType,
@@ -783,7 +786,7 @@
         })
       )
       if (!added) return
-      drag = { mode: 'shape', layer: selectedLayer()!, sx: p.x, sy: p.y }
+      drag = { mode: 'shape', layer: selectedLayer()!, sx: p.x, sy: p.y, into }
     } else {
       toast(`${TOOL_INFO[tool].label} is coming in a later version`)
       return
@@ -924,7 +927,29 @@
         l.props.h = side / size.height
       }
     }
+    if ((drag?.mode === 'shape' || drag?.mode === 'line') && drag.into) {
+      stampIntoDrawing(drag.layer, drag.into)
+    }
     drag = null
+  }
+
+  /** In a flipbook, shapes and lines drawn on a drawing layer become part of it. */
+  function drawingTarget(): Layer | null {
+    const l = selectedLayer()
+    return project.flipbook && l?.kind === 'blank' ? l : null
+  }
+
+  /**
+   * The shape (or line) just drawn goes into the drawing's paint, as it looks now but
+   * without beat pulsing, and its own layer goes away. The drawing stays selected.
+   */
+  function stampIntoDrawing(shape: Layer, into: Layer): void {
+    const still = { ...shape, props: { ...shape.props, pulse: 0, float: 0, floatSide: 0 } }
+    stampOnPaint(into.id, size.width, size.height, (ctx, w, h) =>
+      drawLayer(ctx, still, w, h, project.time)
+    )
+    removeLayer(shape.id)
+    project.selectedId = into.id
   }
 
   // ---- Drop files or assets onto the canvas ----
@@ -1165,10 +1190,18 @@
         onpointerleave={() => (pointer = null)}
         onauxclick={(e) => e.preventDefault()}
       ></canvas>
-      {#if empty && !preview.layer}
+      {#if empty && !preview.layer && project.flipbook}
+        <!-- Shown until the first ink: the drawing layers start empty. -->
+        {#if !inked}
+          <div class="hint">
+            <strong>Draw on Drawing 1 with the brush or a shape</strong>
+            <span>+ Layer adds the next drawing. Space plays. A background goes in Assets.</span>
+          </div>
+        {/if}
+      {:else if empty && !preview.layer}
         <div class="hint">
           <strong>Drop images, videos or a song here</strong>
-          <span>or use Add layer → Blank layer, then pick an asset. Space plays.</span>
+          <span>or click an effect in the Effects tab to add a layer. Space plays.</span>
         </div>
       {/if}
     </div>
@@ -1234,68 +1267,42 @@
     <span class="tc">{formatTime(project.time)}</span>
     <span class="dur">/ {formatTime(project.duration)}</span>
 
-    <label class="bpm" title="Tempo of the song">
+    <label class="bpm has-tip">
       <input type="number" min={MIN_BPM} max={MAX_BPM} step="any" bind:value={project.bpm} />
       BPM
+      <span class="tip-bubble wrap">
+        Raise or lower the BPM to adjust the pulse timing; the song plays at the same speed.
+      </span>
     </label>
-    <button
-      class="btn"
-      title="Half the tempo, if pulses come twice as fast as the beat"
-      disabled={project.bpm / 2 < MIN_BPM}
-      onclick={() => scaleTempo(0.5)}
-    >
-      ½×
-    </button>
-    <button
-      class="btn"
-      title="Double the tempo, if pulses come half as fast as the beat"
-      disabled={project.bpm * 2 > MAX_BPM}
-      onclick={() => scaleTempo(2)}
-    >
-      2×
-    </button>
-    <button class="btn" title="Tap along to the beat to set the tempo" onclick={tapTempo}>
-      Tap
-    </button>
-    <button
-      class="btn"
-      title="Line the pulses up: set the current time as the first beat"
-      onclick={() => (project.firstBeat = project.time)}
-    >
-      Beat 1 here
-    </button>
 
     {#if project.type !== 'video'}
       {@const clip = clipRange()}
       <div
         class="clipctl"
-        title="The part of the song this {PROJECT_TYPES[project.type].label} uses"
+        title={project.flipbook
+          ? undefined
+          : `The part of the song this ${PROJECT_TYPES[project.type].label} uses`}
       >
-        <span class="cliptime">
-          Clip {formatTime(clip.start, false)}–{formatTime(clip.end, false)}
-        </span>
+        {#if project.flipbook}
+          <!-- Hover shows what it's for, at once (the built-in tooltip is slow). -->
+          <span class="cliptime has-tip">
+            Clip length
+            <span class="tip-bubble">Flipbook animation length</span>
+          </span>
+        {:else}
+          <span class="cliptime">
+            Clip {formatTime(clip.start, false)}–{formatTime(clip.end, false)}
+          </span>
+        {/if}
         <select
           aria-label="Clip length"
           value={project.clipLength}
           onchange={(e) => (project.clipLength = Number(e.currentTarget.value))}
         >
-          {#each PROJECT_TYPES[project.type].lengths as s (s)}
+          {#each clipLengths() as s (s)}
             <option value={s}>{s} s</option>
           {/each}
         </select>
-        <button
-          class="btn"
-          title="Start the clip at the current time (drag the clip on the timeline to fine-tune)"
-          onclick={() => {
-            project.clipStart = Math.max(
-              0,
-              Math.min(project.time, project.duration - project.clipLength)
-            )
-            seek(project.clipStart)
-          }}
-        >
-          Start here
-        </button>
       </div>
     {/if}
   </div>
@@ -1676,6 +1683,39 @@
   .cliptime {
     color: var(--pink);
     white-space: nowrap;
+  }
+
+  .has-tip {
+    position: relative;
+  }
+
+  /* Opens above, since this bar is at the bottom of the canvas. */
+  .tip-bubble {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 10px;
+    background: var(--panel-3);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 40;
+  }
+
+  .tip-bubble.wrap {
+    width: 240px;
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  .has-tip:hover .tip-bubble,
+  .clipctl:hover .tip-bubble {
+    display: block;
   }
 
   .clipctl select {

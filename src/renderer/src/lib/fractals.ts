@@ -267,14 +267,25 @@ function sierpinski(pen: Pen, R: number, level: number, T: number, motion: strin
     split(mid(a, c), mid(b, c), c, d - 1)
   }
   split(A, B, C, level)
+  // The small cells are crisp lines without a glow; only the outer edge glows. (A glow on
+  // every cell was hundreds of blurs a frame, and made exports crawl.)
+  ctx.shadowBlur = 0
+  ctx.lineWidth = pen.width
   tris.forEach((t, i) => {
     ctx.beginPath()
     ctx.moveTo(t[0][0], t[0][1])
     ctx.lineTo(t[1][0], t[1][1])
     ctx.lineTo(t[2][0], t[2][1])
     ctx.closePath()
-    neonStroke(pen, css(paletteAt(pen.layer, i / tris.length, pen.shift)))
+    ctx.strokeStyle = css(paletteAt(pen.layer, i / tris.length, pen.shift))
+    ctx.stroke()
   })
+  ctx.beginPath()
+  ctx.moveTo(A[0], A[1])
+  ctx.lineTo(B[0], B[1])
+  ctx.lineTo(C[0], C[1])
+  ctx.closePath()
+  neonStroke(pen, css(paletteAt(pen.layer, 0.5, pen.shift)))
 }
 
 function dragonPoints(level: number): Pt[] {

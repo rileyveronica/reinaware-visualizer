@@ -22,8 +22,9 @@ video come from you.
   iPhone HEIC photos convert to JPG
 - Square cover or flyer (1:1): export a PNG picture (song covers, show flyers) or a short
   square video; any project can export a picture of the frame at the playhead
-- Song waveform, BPM and tap tempo; everything can pulse on the beat. The BPM and Beat 1
-  are found on their own when a song is added (½× and 2× fix half or double time)
+- Song waveform and BPM; everything can pulse on the beat. The BPM and Beat 1
+  are found on their own when a song is added. Each layer's Pulse timing: double time,
+  every beat, half time or every bar
 - Zoom controls at the bottom left of the canvas, next to the Zoom tool
 - Shapes: Corner roundness slider (square/rectangle, triangle, star, diamond, hexagon,
   octagon), and Cut out of the layer below (a shape becomes a hole in the layer under it)
@@ -82,7 +83,7 @@ video come from you.
   parts stay on its timeline row, and a video carries on from the frame at the cut); click
   a part and press **Delete** to remove it, or **Shift-Delete** to also close the gap.
   Dragging clips snaps to beats, the playhead and other clips' edges (hold ⌥ to place
-  freely). Timeline zoom with − / + / Fit, pinch or ⌘-scroll
+  freely)
 - Every layer fades in and out (0.3 s, adjustable) where it starts or stops partway
   through the song, instead of popping on and off. Parts of a split layer that touch play
   straight on
@@ -186,6 +187,19 @@ video come from you.
 
 ## After 1.0
 
+- **Flipbook: background video speed:** a Video speed slider for a Flipbook's background
+  video. Taken out for V1, so the background plays at its own speed in step with the
+  drawings
+- **Fix a wrong beat count for the whole song:** the ½× / 2× buttons (taken out for V1;
+  each layer's Pulse timing covers it, and the BPM box can be typed in). If they come
+  back, make the current choice clear and easy to undo
+- **Tap tempo and Beat 1 here:** tap along to set the BPM, and mark the first beat by
+  hand, for songs whose beat isn't found on its own (ambient, or speeding up and slowing
+  down). Taken out for V1, since the beat is found automatically; `tapTempo()` is still
+  in media.ts
+- **Timeline zoom:** zoom in on the timeline (− / + / Fit buttons, pinch or ⌘-scroll) for
+  close-up cuts on long songs. Taken out for V1, which always shows the whole song; the
+  view code is still there in Timeline.svelte
 - **Phones (iOS and Android) with Capacitor:** wrap the same Svelte app as real phone
   apps instead of rewriting it in Swift and Java, so there's still one codebase. Needs
   phone versions of export and file picking, and a layout for small screens (the

@@ -309,6 +309,9 @@ function buildMenu(): void {
         { label: 'Save', accelerator: 'CmdOrCtrl+S', click: send('save') },
         { label: 'Save As…', accelerator: 'Shift+CmdOrCtrl+S', click: send('save-as') },
         { type: 'separator' },
+        // A 9:16 copy of this project, laid out for the tall frame (the original stays).
+        { label: 'Make a Reel Copy', click: send('make-reel') },
+        { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' }
       ]
     },

@@ -8,16 +8,15 @@
     makesPictures,
     PROJECT_TYPES,
     project,
+    projectKind,
     RESOLUTIONS,
     type Format,
     type Resolution
   } from '../lib/project.svelte'
   import { QUALITY_LABEL, sizeFor } from '../lib/exporter.svelte'
-  import { importFiles } from '../lib/media'
-  import { doc, makeReel, newProject, openProject, save, saveAs } from '../lib/projectfile.svelte'
+  import { doc, makeReel, newProject, openProject, save } from '../lib/projectfile.svelte'
   import { history, redo, undo } from '../lib/history.svelte'
 
-  let fileInput: HTMLInputElement
   let exporting = $state(false)
   let exportStart = $state<'picture' | 'video'>('video')
 
@@ -25,10 +24,13 @@
     exportStart = start
     exporting = true
   }
+  /** Where the Make reel hover tip shows (instant; the built-in tooltip is slow). */
+  let reelTip = $state<{ x: number; y: number } | null>(null)
   let fullscreen = $state(false)
   window.api.onFullscreenChanged((value) => (fullscreen = value))
 
-  const formats = Object.keys(FORMATS) as Format[]
+  // Widest to tallest.
+  const formats: Format[] = ['16:9', '4:3', '5:4', '1:1', '4:5', '3:4', '9:16']
   const pixels = $derived(sizeFor(project.format, project.resolution))
 
   const RES_TIP: Record<Resolution, string> = {
@@ -37,9 +39,25 @@
     '1080p': 'Sharper. Needs a strong computer',
     '4k': 'Sharpest, very large files. Needs a strong computer'
   }
+
+  // The window never gets narrower than the top bar needs, so the pink Export button always
+  // shows. Measured from the bar itself, so it stays right when its buttons change (they
+  // differ by project type).
+  let bar: HTMLElement
+  $effect(() => {
+    void [project.type, project.format, project.resolution, doc.dirty, fullscreen]
+    void document.fonts.ready.then(() => {
+      if (!bar) return
+      const was = bar.style.width
+      bar.style.width = 'max-content'
+      const needed = bar.offsetWidth
+      bar.style.width = was
+      void window.api.setMinWidth(needed + 8)
+    })
+  })
 </script>
 
-<header>
+<header bind:this={bar}>
   <div class="logo" title="ReinaWare Visualizer">
     <span class="word1">ReinaWare</span> <span class="word2">Visualizer</span>
   </div>
@@ -49,84 +67,77 @@
        logo and the buttons on the right. -->
   <div class="spacer lead"></div>
 
-  <span class="meta" title="Video size in pixels, at the project's resolution">
-    {pixels.width}×{pixels.height}
-  </span>
-  <span class="kind" title={PROJECT_TYPES[project.type].description}>
-    {PROJECT_TYPES[project.type].short}
-  </span>
+  <!-- The middle gives way first: if the window is ever too narrow, these get cut off,
+       never the buttons on the right (Export always shows). -->
+  <div class="middle">
+    <span class="meta" title="Video size in pixels, at the project's resolution">
+      {pixels.width}×{pixels.height}
+    </span>
+    <span class="kind" title={PROJECT_TYPES[project.type].description}>
+      {projectKind()}
+    </span>
 
-  <div class="formats" role="group" aria-label="Video format">
-    {#each formats as f (f)}
-      <button
-        class:on={project.format === f}
-        title={FORMATS[f].label}
-        onclick={() => (project.format = f)}
-      >
-        {f}
-      </button>
-    {/each}
-  </div>
+    <!-- The picture's shape, in a small menu (seven buttons would crowd the bar). -->
+    <select
+      class="quality"
+      aria-label="Video shape"
+      title="Shape: {FORMATS[project.format].label}"
+      bind:value={project.format}
+    >
+      {#each formats as f (f)}
+        <option value={f}>{FORMATS[f].label}</option>
+      {/each}
+    </select>
 
-  <!-- These use their own tooltips (data-tip): the built-in ones don't show again after a
-       click, and are unreliable in the app window. -->
-  <div class="formats tips" role="group" aria-label="Resolution">
-    {#each RESOLUTIONS as r (r)}
-      <button
-        class:on={project.resolution === r}
-        data-tip={RES_TIP[r]}
-        aria-label="{QUALITY_LABEL[r]}: {RES_TIP[r]}"
-        onclick={() => (project.resolution = r)}
-      >
-        {QUALITY_LABEL[r]}{#if r === '1080p' || r === '4k'}<span class="star">*</span>{/if}
-      </button>
-    {/each}
-  </div>
+    <!-- Resolution and frame rate in one small menu. * = needs a strong computer. -->
+    <select
+      class="quality"
+      aria-label="Resolution and frames per second"
+      title="{QUALITY_LABEL[project.resolution]}: {RES_TIP[project.resolution]}. {project.fps === 24
+        ? '24 frames per second: a film look'
+        : '30 frames per second: smooth'}"
+      value="{project.resolution}|{project.fps}"
+      onchange={(e) => {
+        const [r, n] = e.currentTarget.value.split('|')
+        project.resolution = r as Resolution
+        project.fps = Number(n)
+      }}
+    >
+      {#each RESOLUTIONS as r (r)}
+        {#each FRAME_RATES as n (n)}
+          <option value="{r}|{n}">
+            {QUALITY_LABEL[r]}{r === '1080p' || r === '4k' ? '*' : ''} · {n} fps
+          </option>
+        {/each}
+      {/each}
+    </select>
 
-  <div class="formats tips" role="group" aria-label="Frames per second">
-    {#each FRAME_RATES as n (n)}
-      {@const tip = n === 24 ? '24 frames per second: a film look' : '30 frames per second: smooth'}
+    <!-- Not in a reel already, and not in a Flipbook (pick Reel 9:16 in the shape menu). -->
+    {#if project.type !== 'reel' && !project.flipbook}
       <button
-        class:on={project.fps === n}
-        data-tip={tip}
-        aria-label={tip}
-        onclick={() => (project.fps = n)}
+        class="btn"
+        aria-label="Make reel: convert this project into a reel"
+        onmouseenter={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          reelTip = { x: r.left + r.width / 2, y: r.bottom + 8 }
+        }}
+        onmouseleave={() => (reelTip = null)}
+        onclick={() => {
+          reelTip = null
+          void makeReel()
+        }}
       >
-        {n} fps
+        Make reel
       </button>
-    {/each}
+    {/if}
   </div>
 
   <div class="spacer"></div>
 
+  <!-- New, Open and Save As live in the File menu (⌘N, ⌘O, ⇧⌘S), to keep the bar short. -->
   <button class="btn" title="Start a new project (⌘N)" onclick={newProject}>New</button>
   <button class="btn" title="Open a project (⌘O)" onclick={() => void openProject()}>Open</button>
   <button class="btn" title="Save the project (⌘S)" onclick={() => void save()}>Save</button>
-  <button
-    class="btn"
-    title="Save a copy under a new name or folder (⇧⌘S)"
-    onclick={() => void saveAs()}
-  >
-    Save As
-  </button>
-  <button class="btn" onclick={() => fileInput.click()}>
-    <Icon path={ICONS.import} /> Import
-  </button>
-  <input
-    bind:this={fileInput}
-    type="file"
-    multiple
-    accept="video/*,audio/*,image/*,.heic,.heif"
-    hidden
-    onchange={(e) => {
-      const files = e.currentTarget.files
-      if (files) {
-        void importFiles(files)
-        project.panel = 'Assets'
-      }
-      e.currentTarget.value = ''
-    }}
-  />
   <button
     class="btn icon"
     disabled={!history.canUndo}
@@ -145,45 +156,42 @@
   >
     <Icon path={ICONS.redo} />
   </button>
+  <!-- One Export button: its window chooses a picture (PNG) or a video (MP4). Covers and
+       posters start on the picture, everything else on the video. -->
   <button
-    class="btn icon"
-    title={fullscreen ? 'Exit full screen' : 'Full screen'}
-    onclick={() => window.api.toggleFullscreen()}
+    class="btn primary"
+    title="Export a picture (PNG) of the frame at the playhead, or a video (MP4)"
+    onclick={() => openExport(makesPictures(project.type) ? 'picture' : 'video')}
   >
-    <Icon path={ICONS.fullscreen} />
+    Export
   </button>
-  {#if project.type !== 'reel'}
-    <button
-      class="btn"
-      title="Make a TikTok / Reel (9:16) copy of this project, with the same layers and song, laid out for the tall frame. The original project is not changed."
-      onclick={() => void makeReel()}
-    >
-      Make reel
-    </button>
-  {/if}
-  {#if makesPictures(project.type)}
-    <button class="btn" title="Export an MP4 video" onclick={() => openExport('video')}>
-      Export video
-    </button>
-    <button
-      class="btn primary"
-      title={project.type === 'poster'
-        ? 'Save the picture at the playhead as a PNG: a poster or show flyer'
-        : 'Save the picture at the playhead as a PNG: a song cover or a show flyer'}
-      onclick={() => openExport('picture')}
-    >
-      Export picture
-    </button>
-  {:else}
-    <button class="btn primary" title="Export an MP4 video" onclick={() => openExport('video')}>
-      Export video
-    </button>
-  {/if}
 </header>
 
 <ExportDialog bind:open={exporting} start={exportStart} />
 
+<!-- Outside the bar, so its clipped middle can't cut the tip off. -->
+{#if reelTip}
+  <div class="hover-tip" style="left:{reelTip.x}px;top:{reelTip.y}px">
+    Convert this project into a reel
+  </div>
+{/if}
+
 <style>
+  .hover-tip {
+    position: fixed;
+    transform: translateX(-50%);
+    padding: 6px 10px;
+    background: var(--panel-3);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 60;
+  }
+
   .dot {
     color: var(--pink);
     font-size: 10px;
@@ -234,79 +242,27 @@
     white-space: nowrap;
   }
 
-  .formats {
+  /* The size and format controls. They shrink (and clip) before anything on the right. */
+  .middle {
     display: flex;
-    /* Never squeezed: when the bar is short of room, the project name gives way instead. */
-    flex-shrink: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
     overflow: hidden;
   }
 
-  .formats button {
-    white-space: nowrap;
+  /* Everything right of the middle keeps its full size, so Export never gets cut off. */
+  header > :global(.btn) {
+    flex-shrink: 0;
+  }
+
+  .quality {
+    flex-shrink: 0;
     background: var(--panel-2);
-    border: 0;
-    padding: 5px 10px;
-    color: var(--muted);
-  }
-
-  .formats button.on {
-    background: rgba(63, 240, 255, 0.15);
-    color: var(--cyan);
-  }
-
-  /* 1080p and 4K: a small mark that they need a strong computer. */
-  .star {
-    margin-left: 1px;
-    color: var(--pink);
-  }
-
-  /* Groups with tooltips can't clip their contents, so the end buttons round themselves. */
-  .formats.tips {
-    overflow: visible;
-  }
-  .formats.tips button {
-    position: relative;
-  }
-  .formats.tips button:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
-  }
-  .formats.tips button:last-child {
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-
-  /* The tooltip: below the button, shown after a short hover, even right after a click. */
-  .formats.tips button::after {
-    content: attr(data-tip);
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 50;
-    width: max-content;
-    max-width: 240px;
-    padding: 6px 9px;
-    border-radius: 6px;
-    background: #111018;
+    color: var(--text);
     border: 1px solid var(--line);
-    color: #f2f2f2;
-    font-size: 12px;
-    line-height: 1.35;
-    white-space: normal;
-    text-align: left;
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity 0.12s,
-      visibility 0.12s;
-  }
-  .formats.tips button:hover::after,
-  .formats.tips button:focus-visible::after {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0.35s;
+    border-radius: var(--radius);
+    padding: 5px 8px;
   }
 
   .spacer {

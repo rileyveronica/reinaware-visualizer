@@ -2,7 +2,15 @@
 // Each drawing is flattened into a picture once, cropped to the area they all share, so
 // playing it only swaps which ready-made picture is drawn: as fast as a still image.
 // It stays a normal picture layer, so moving, resizing, glow, float and pulse all work.
-import { addLayer, FORMATS, makeLayer, project, toast, type Layer } from './project.svelte'
+import {
+  addLayer,
+  FORMATS,
+  makeLayer,
+  project,
+  removeLayer,
+  toast,
+  type Layer
+} from './project.svelte'
 import { importFiles, useAssetInLayer } from './media'
 import { renderLayers } from './render'
 import { clearMulti } from './selection.svelte'
@@ -94,10 +102,25 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
   book.start = Math.min(...layers.map((l) => l.start))
   book.end = layers.some((l) => l.end === null) ? null : Math.max(...layers.map((l) => l.end ?? 0))
 
-  for (const l of layers) l.visible = false
+  // The drawings are now frames of the flipbook: only the one Flipbook layer stays.
+  // (Undo brings them back.)
+  for (const l of layers) removeLayer(l.id)
   clearMulti()
   project.selectedId = book.id
   toast(
-    `Made a flipbook of ${layers.length} drawings, bottom layer first. The originals are hidden below it; delete them once you're happy.`
+    `Made a flipbook of ${layers.length} drawings, bottom layer first. Press ⌘Z to get the drawings back.`
   )
+}
+
+/**
+ * "+ Layer" in a flipbook project: a new empty drawing on top (it plays last), named
+ * Drawing N with the next number, with the brush picked.
+ */
+export function addDrawingLayer(): void {
+  const used = project.layers.map((l) => Number(/^Drawing (\d+)$/.exec(l.name)?.[1]) || 0)
+  const next = Math.max(0, ...used) + 1
+  // addLayer puts it above the selected layer: select the top one first.
+  if (project.layers.length) project.selectedId = project.layers[0].id
+  if (!addLayer(makeLayer('blank', `Drawing ${next}`))) return
+  project.tool = 'brush'
 }

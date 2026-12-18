@@ -26,7 +26,7 @@ interface Job {
 const jobs = new Map<number, Job>()
 
 /** ffmpeg: one shipped with the app (later), then the usual install places, then PATH. */
-function findFfmpeg(): string | null {
+export function findFfmpeg(): string | null {
   const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
   const bundled = join(app.getAppPath(), 'resources', 'ffmpeg', exe).replace(
     'app.asar',
@@ -178,8 +178,14 @@ export function setUpExport(): void {
     e.sender.once('destroyed', () => void cancel(e.sender.id))
   })
   ipcMain.handle('export:frame', (e, pixels: Uint8Array) => frame(e.sender.id, pixels))
-  ipcMain.handle('export:finish', (e) => finish(e.sender.id))
-  ipcMain.handle('export:cancel', (e) => cancel(e.sender.id))
+  ipcMain.handle('export:finish', (e, timing?: string) => {
+    if (timing) console.log(`[export] ${timing}`)
+    return finish(e.sender.id)
+  })
+  ipcMain.handle('export:cancel', (e, timing?: string) => {
+    if (timing) console.log(`[export] cancelled: ${timing}`)
+    return cancel(e.sender.id)
+  })
   ipcMain.handle('export:show', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('export:picture-dialog', async (e, suggested: string) => {
     const win = BrowserWindow.fromWebContents(e.sender)!

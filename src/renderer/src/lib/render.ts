@@ -25,6 +25,7 @@ import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
 import { drawFlyThrough } from './flythrough'
 import { drawInBox, placedBox } from './placebox'
+import { drawWithOneGlow } from './glowonce'
 import { drawSea, seaBox } from './sea'
 import { drawRetro, retroBox } from './retro'
 import { drawPixel, pixelBox } from './pixel'
@@ -98,7 +99,8 @@ function drawMediaLayer(
   t: number
 ): void {
   const asset = layerAsset(layer)
-  const el = asset && mediaElements.get(flipbookFrame(layer, t) ?? asset.id)
+  const el =
+    asset && (videoOverride.get(asset.id) ?? mediaElements.get(flipbookFrame(layer, t) ?? asset.id))
   const rect = mediaRect(layer, w, h)
   if (!el || !rect) return
   const s = pulseScale(layer, t)
@@ -220,16 +222,27 @@ function textMetrics(layer: Layer, w: number, h: number, scale = 1): TextSize {
   const dir = str(layer, 'direction')
   if (dir === 'stacked') {
     measureCtx.letterSpacing = '0px'
-    const chars = [...text]
+    const chars = [...text.replace(/\n/g, ' ')]
     const widest = Math.max(px * 0.5, ...chars.map((c) => measureCtx.measureText(c).width))
-    return { px, width: widest, boxW: widest, boxH: stackRows(layer, text, px).height }
+    return {
+      px,
+      width: widest,
+      boxW: widest,
+      boxH: stackRows(layer, text.replace(/\n/g, ' '), px).height
+    }
   }
   measureCtx.letterSpacing = `${num(layer, 'spacing') * px}px`
-  const width = measureCtx.measureText(text).width
+  // Several lines (Return in the text box): as wide as the longest, one row each.
+  const lines = text.split('\n')
+  const width = Math.max(...lines.map((l) => measureCtx.measureText(l).width))
+  const tall = px + (lines.length - 1) * px * LINE_STEP
   return dir === 'down' || dir === 'up'
-    ? { px, width, boxW: px, boxH: width }
-    : { px, width, boxW: width, boxH: px }
+    ? { px, width, boxW: tall, boxH: width }
+    : { px, width, boxW: width, boxH: tall }
 }
+
+/** Distance between lines of text, in text heights. */
+const LINE_STEP = 1.15
 
 /** Stacked text: one letter per row (spaces take half a row), centred on the layer's position. */
 function stackRows(
@@ -291,7 +304,12 @@ function drawText(
   if (dir === 'down') ctx.rotate(Math.PI / 2)
   else if (dir === 'up') ctx.rotate(-Math.PI / 2)
   // Lines of text: one per letter when stacked, otherwise the whole text.
-  const lines = dir === 'stacked' ? stackRows(layer, text, px).rows : [{ s: text, dy: 0 }]
+  // Each line on its own row, centred together on the layer's position.
+  const split = text.split('\n')
+  const lines =
+    dir === 'stacked'
+      ? stackRows(layer, text.replace(/\n/g, ' '), px).rows
+      : split.map((s, i) => ({ s, dy: (i - (split.length - 1) / 2) * px * LINE_STEP }))
   // Italic: slant every font the same way (most bundled fonts have no italic face).
   const slant = num(layer, 'italic') ? -0.21 : 0
 
@@ -832,6 +850,18 @@ function drawFilm(
 
 /** Where a movable layer sits on the canvas, in canvas pixels. */
 /** The layer's selection box, widened or heightened by its Width and Height stretch. */
+/**
+ * Where a layer may draw, for the one-glow pass: its box, grown a quarter on each side to
+ * leave room for floating, flapping and pulsing.
+ */
+function glowBox(layer: Layer, w: number, h: number): Box | null {
+  const b = layerBox(layer, w, h)
+  if (!b) return null
+  const gx = b.w * 0.25
+  const gy = b.h * 0.25
+  return { x: b.x - gx, y: b.y - gy, w: b.w + gx * 2, h: b.h + gy * 2 }
+}
+
 export function layerBox(layer: Layer, w: number, h: number): Box | null {
   const box = unstretchedBox(layer, w, h)
   const sx = Number(layer.props.stretchX) || 1
@@ -942,7 +972,24 @@ export function renderFrame(
   }
 }
 
+/**
+ * During an export: a decoded frame to draw in place of a video's player, by asset id.
+ * Export fills it from ffmpeg (playing each video straight through) instead of seeking.
+ */
+export const videoOverride = new Map<string, CanvasImageSource>()
+
 let frameScratch: HTMLCanvasElement | null = null
+
+/**
+ * While `on` (during an export): how long each layer takes to draw, in ms, added up over
+ * the frames, to find what makes an export slow. With `sync` (tests only), it waits for
+ * the graphics card after each layer, so each layer's own GPU work counts against it.
+ */
+export const layerTiming: { on: boolean; sync: boolean; ms: Map<string, number> } = {
+  on: false,
+  sync: false,
+  ms: new Map()
+}
 
 /** Draw layers (given top-first, like the Layers panel) from the bottom up, with their erased parts. */
 function drawLayers(
@@ -955,51 +1002,62 @@ function drawLayers(
   for (let i = layers.length - 1; i >= 0; i--) {
     const layer = layers[i]
     if (!isActive(layer, t)) continue
-    const mask = layer.kind !== 'media' ? masks.get(layer.id) : undefined
-    if (mask) {
-      // Erased parts: draw the layer on its own canvas, cut it with the mask, then composite.
-      frameScratch ??= document.createElement('canvas')
-      if (frameScratch.width !== w || frameScratch.height !== h) {
-        frameScratch.width = w
-        frameScratch.height = h
+    const began = layerTiming.on ? performance.now() : 0
+    try {
+      const mask = layer.kind !== 'media' ? masks.get(layer.id) : undefined
+      if (mask) {
+        // Erased parts: draw the layer on its own canvas, cut it with the mask, then composite.
+        frameScratch ??= document.createElement('canvas')
+        if (frameScratch.width !== w || frameScratch.height !== h) {
+          frameScratch.width = w
+          frameScratch.height = h
+        }
+        const fc = frameScratch.getContext('2d')!
+        fc.clearRect(0, 0, w, h)
+        fc.save()
+        drawLayer(fc, layer, w, h, t)
+        fc.restore()
+        fc.save()
+        fc.globalCompositeOperation = 'destination-in'
+        fc.drawImage(mask, 0, 0, w, h)
+        fc.restore()
+        ctx.save()
+        const tr = transitionAt(layer, t)
+        if (tr) drawTransition(ctx, frameScratch, tr.kind, tr.amount, w, h, t)
+        else ctx.drawImage(frameScratch, 0, 0)
+        ctx.restore()
+        continue
       }
-      const fc = frameScratch.getContext('2d')!
-      fc.clearRect(0, 0, w, h)
-      fc.save()
-      drawLayer(fc, layer, w, h, t)
-      fc.restore()
-      fc.save()
-      fc.globalCompositeOperation = 'destination-in'
-      fc.drawImage(mask, 0, 0, w, h)
-      fc.restore()
       ctx.save()
       const tr = transitionAt(layer, t)
-      if (tr) drawTransition(ctx, frameScratch, tr.kind, tr.amount, w, h, t)
-      else ctx.drawImage(frameScratch, 0, 0)
-      ctx.restore()
-      continue
-    }
-    ctx.save()
-    const tr = transitionAt(layer, t)
-    if (!tr) drawLayer(ctx, layer, w, h, t)
-    else if (tr.kind === 'fade') drawFaded(ctx, 1 - tr.amount, () => drawLayer(ctx, layer, w, h, t))
-    else {
-      // Glitch and TV break the picture apart, so draw it on its own canvas first.
-      transScratch ??= document.createElement('canvas')
-      if (transScratch.width !== w || transScratch.height !== h) {
-        transScratch.width = w
-        transScratch.height = h
+      if (!tr) drawLayer(ctx, layer, w, h, t)
+      else if (tr.kind === 'fade')
+        drawFaded(ctx, 1 - tr.amount, () => drawLayer(ctx, layer, w, h, t))
+      else {
+        // Glitch and TV break the picture apart, so draw it on its own canvas first.
+        transScratch ??= document.createElement('canvas')
+        if (transScratch.width !== w || transScratch.height !== h) {
+          transScratch.width = w
+          transScratch.height = h
+        }
+        const tc = transScratch.getContext('2d')!
+        tc.clearRect(0, 0, w, h)
+        tc.save()
+        drawLayer(tc, layer, w, h, t)
+        tc.restore()
+        ctx.globalCompositeOperation = (str(layer, 'blend') ||
+          'source-over') as GlobalCompositeOperation
+        drawTransition(ctx, transScratch, tr.kind, tr.amount, w, h, t)
       }
-      const tc = transScratch.getContext('2d')!
-      tc.clearRect(0, 0, w, h)
-      tc.save()
-      drawLayer(tc, layer, w, h, t)
-      tc.restore()
-      ctx.globalCompositeOperation = (str(layer, 'blend') ||
-        'source-over') as GlobalCompositeOperation
-      drawTransition(ctx, transScratch, tr.kind, tr.amount, w, h, t)
+      ctx.restore()
+    } finally {
+      if (layerTiming.on) {
+        // Reading one pixel makes the graphics card finish everything drawn so far.
+        if (layerTiming.sync) ctx.getImageData(0, 0, 1, 1)
+        const key = `${layer.name} (${layer.kind})`
+        layerTiming.ms.set(key, (layerTiming.ms.get(key) ?? 0) + performance.now() - began)
+      }
     }
-    ctx.restore()
   }
 }
 
@@ -1080,7 +1138,7 @@ export function drawLayer(
         drawHearts(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'circuit':
-        drawCircuit(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        drawCircuit(ctx, layer, w, h)
         break
       case 'crop':
         drawCrop(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
@@ -1121,10 +1179,14 @@ export function drawLayer(
         drawCodeScroll(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'crown':
-        drawCrown(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        drawWithOneGlow(ctx, glowBox(layer, w, h), w, h, (c) =>
+          drawCrown(c, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        )
         break
       case 'wings':
-        drawWings(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        drawWithOneGlow(ctx, glowBox(layer, w, h), w, h, (c) =>
+          drawWings(c, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        )
         break
       case 'antler':
         drawAntlers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
