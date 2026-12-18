@@ -2,14 +2,17 @@
   // "New project": pick what the project is for. Shown at launch and from File > New.
   import { makesPictures, PROJECT_TYPES, type ProjectType } from '../lib/project.svelte'
   import {
+    createFlipbookProject,
     createProject,
     createReelFromVideo,
+    createVideoEdit,
     openProject,
     picker
   } from '../lib/projectfile.svelte'
 
   const types = Object.keys(PROJECT_TYPES) as ProjectType[]
   let videoInput: HTMLInputElement
+  let editInput: HTMLInputElement
 
   // This screen names no other companies (exporting for their sites is fine elsewhere).
   // Reels come two ways: built here from scratch, or from a finished video.
@@ -86,6 +89,59 @@
             </button>
           {/if}
         {/each}
+        <button class="type" onclick={() => editInput.click()}>
+          <span class="slot">
+            <span class="frame from-video">
+              <!-- Scissors: cut clips. -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M9.6 8.2a3.5 3.5 0 1 0-1.4 1.4L10.6 12l-2.4 2.4a3.5 3.5 0 1 0 1.4 1.4L12 13.4l7 7h3L9.6 8.2zM6.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm0 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM22 3.6h-3l-5.6 5.6 1.4 1.4L22 3.6z"
+                />
+              </svg>
+            </span>
+          </span>
+          <strong>Video edit</strong>
+          <span class="desc">
+            Pick up to four videos: they line up one after another. Cut with S, remove parts with
+            Delete, and add text, effects and a song.
+          </span>
+          <span class="len">16:9, up to 1 min</span>
+        </button>
+        <button class="type" onclick={() => void createFlipbookProject()}>
+          <span class="slot">
+            <span class="frame from-video">
+              <!-- Stacked pages: drawings in turn. -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M8 3h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v10h10V5H9zM3 7h2v12h12v2H4a1 1 0 0 1-1-1V7z"
+                />
+              </svg>
+            </span>
+          </span>
+          <strong>Flipbook</strong>
+          <span class="desc">
+            Empty drawing layers with the brush ready. Draw one picture on each, then click Make
+            Flipbook to play them in turn.
+          </span>
+          <span class="tip">
+            Tip: Make each Flipbook about 5 seconds (40 drawings), then export it as a video and
+            save it. Later, string several of them together in the Video editor for a 20 or 30
+            second animation.
+          </span>
+          <span class="len">16:9, short video</span>
+        </button>
+        <input
+          bind:this={editInput}
+          type="file"
+          accept="video/*"
+          multiple
+          hidden
+          onchange={(e) => {
+            const files = Array.from(e.currentTarget.files ?? [])
+            e.currentTarget.value = ''
+            void createVideoEdit(files)
+          }}
+        />
         <input
           bind:this={videoInput}
           type="file"
@@ -127,8 +183,11 @@
   }
 
   .dialog {
-    width: min(980px, calc(100vw - 48px));
-    padding: 24px 26px 20px;
+    width: min(1120px, calc(100vw - 32px));
+    /* Never taller than the window: anything that doesn't fit scrolls. */
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 20px 22px 16px;
     border-radius: 14px;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -144,22 +203,23 @@
   }
 
   .lead {
-    margin: 4px 0 18px;
+    margin: 4px 0 14px;
     color: var(--muted);
   }
 
+  /* Four across on a laptop, fewer as the window narrows. */
   .types {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
   }
 
   .type {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 18px 14px 16px;
+    gap: 4px;
+    padding: 12px 12px 12px;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--panel-2);
@@ -182,37 +242,37 @@
   .slot {
     display: grid;
     place-items: center;
-    height: 88px;
-    margin-bottom: 4px;
+    height: 58px;
+    margin-bottom: 2px;
   }
 
   .frame {
     display: grid;
     place-items: center;
-    width: 112px;
-    height: 63px;
+    width: 76px;
+    height: 43px;
     border: 2px solid var(--cyan);
     border-radius: 6px;
     box-shadow: 0 0 10px rgba(63, 240, 255, 0.4);
   }
 
   .frame.tall {
-    width: 45px;
-    height: 80px;
+    width: 34px;
+    height: 56px;
   }
 
   .frame.square {
-    width: 66px;
-    height: 66px;
+    width: 44px;
+    height: 44px;
   }
   .frame.poster {
-    width: 58px;
-    height: 72px;
+    width: 40px;
+    height: 50px;
   }
 
   .from-video svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     fill: var(--pink);
     filter: drop-shadow(0 0 4px rgba(255, 47, 166, 0.7));
   }
@@ -253,6 +313,40 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    margin-top: 18px;
+    margin-top: 14px;
+  }
+
+  /* Narrow windows (and phones later): one tile per row, the shape beside the words. */
+  @media (max-width: 560px) {
+    .types {
+      grid-template-columns: 1fr;
+    }
+
+    .type {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      column-gap: 12px;
+      text-align: left;
+      align-items: center;
+    }
+
+    .type > :not(.slot) {
+      grid-column: 2;
+    }
+
+    .slot {
+      grid-row: 1 / span 4;
+      height: auto;
+    }
+
+    .len {
+      justify-self: start;
+    }
+
+    /* Wide shapes fit the narrow column. */
+    .frame:not(.tall):not(.square):not(.poster) {
+      width: 52px;
+      height: 29px;
+    }
   }
 </style>

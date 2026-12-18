@@ -36,7 +36,20 @@ const api = {
   readRecovery: (): Promise<string | null> => ipcRenderer.invoke('recovery:read'),
   clearRecovery: (): Promise<void> => ipcRenderer.invoke('recovery:clear'),
   // ---- Export ----
+  /** Keep the window at least this wide (what the top bar needs to show everything). */
+  setMinWidth: (width: number): Promise<void> => ipcRenderer.invoke('window:min-width', width),
   hasFfmpeg: (): Promise<boolean> => ipcRenderer.invoke('export:has-ffmpeg'),
+  /** Export: decode a video straight through with ffmpeg, at this size. Null if it can't. */
+  videoFramesOpen: (path: string, width: number, height: number): Promise<number | null> =>
+    ipcRenderer.invoke('videoframes:open', path, width, height),
+  /** The frame showing at time `t` in that video (raw RGBA pixels). */
+  videoFrame: (
+    handle: number,
+    t: number
+  ): Promise<{ width: number; height: number; pixels: Uint8Array } | null> =>
+    ipcRenderer.invoke('videoframes:frame', handle, t),
+  videoFramesClose: (handle: number): Promise<void> =>
+    ipcRenderer.invoke('videoframes:close', handle),
   exportDialog: (suggested: string): Promise<string | null> =>
     ipcRenderer.invoke('export:save-dialog', suggested),
   exportStart: (options: {
@@ -49,8 +62,10 @@ const api = {
   }): Promise<void> => ipcRenderer.invoke('export:start', options),
   /** One frame of raw RGBA pixels. False if ffmpeg has stopped. */
   exportFrame: (pixels: Uint8Array): Promise<boolean> => ipcRenderer.invoke('export:frame', pixels),
-  exportFinish: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('export:finish'),
-  exportCancel: (): Promise<void> => ipcRenderer.invoke('export:cancel'),
+  /** `timing`: a one-line summary of where the export's time went, written to the log. */
+  exportFinish: (timing?: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('export:finish', timing),
+  exportCancel: (timing?: string): Promise<void> => ipcRenderer.invoke('export:cancel', timing),
   showInFolder: (path: string): Promise<void> => ipcRenderer.invoke('export:show', path),
   /** Save a still picture (PNG): where to put it, then its bytes. */
   pictureDialog: (suggested: string): Promise<string | null> =>

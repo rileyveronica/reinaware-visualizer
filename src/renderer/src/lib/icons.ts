@@ -16,9 +16,10 @@ export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string;
       path: 'M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4'
     },
     brush: {
-      label: 'Brush',
+      label:
+        'Brush: click to stamp a dot, or drag to paint, on an empty layer (or paint back what you erased)',
       key: 'B',
-      ready: false,
+      ready: true,
       path: 'M18 3l3 3-10 10-3-3zM8 13c-3 0-4 2-4 4 0 1-1 2-2 2 3 2 8 1 8-3'
     },
     eraser: {

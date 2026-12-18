@@ -1,9 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
-  import { TEMPLATES, type Template } from '../lib/templates'
   import {
-    addLayer,
     KIND_LABEL,
     layerAsset,
     moveLayer,
@@ -17,27 +15,20 @@
   import { makeFlipbook } from '../lib/flipbook'
 
   let songInput: HTMLInputElement
-  let menuOpen = $state(false)
-  let menuPos = $state({ right: 0, bottom: 0 })
-  // Only the basic layers; every effect is in the Effects tab (with live previews), and
-  // lines and shapes come from the tools on the left.
-  const BASIC = ['blank', 'opacity', 'text', 'lyrics']
-  const menuItems = TEMPLATES.filter((t) => t.make && BASIC.includes(t.id))
 
-  function browseEffects(): void {
-    menuOpen = false
-    project.panel = 'Effects'
+  /** Make flipbook takes a few seconds: the button shows a spinner meanwhile. */
+  let sequencing = $state(false)
+  async function flipbook(ids: string[]): Promise<void> {
+    if (sequencing) return
+    sequencing = true
+    try {
+      // Let the spinner show before the heavy drawing starts.
+      await new Promise((r) => setTimeout(r, 60))
+      await makeFlipbook(ids)
+    } finally {
+      sequencing = false
+    }
   }
-
-  function add(t: Template): void {
-    if (!t.make) return
-    menuOpen = false
-    if (!addLayer(t.make())) return
-    // Effects can be dragged and resized right away; empty layers keep the current tool (e.g. Eraser).
-    if (t.id !== 'blank' && t.id !== 'opacity') project.tool = 'move'
-    project.panel = 'Properties'
-  }
-
   function thumbStyle(layer: Layer): string {
     const asset = layerAsset(layer)
     if (asset?.thumb) return `background:url(${asset.thumb}) center/cover`
@@ -135,43 +126,22 @@
   }
 </script>
 
-<svelte:window onclick={() => (menuOpen = false)} />
-
 <h4 class="section-title">
   Layers
-  <span class="menu-wrap">
-    <button
-      class="add"
-      onclick={(e) => {
-        e.stopPropagation()
-        // The menu floats above the panels, opening upward from the button.
-        const r = e.currentTarget.getBoundingClientRect()
-        menuPos = { right: window.innerWidth - r.right, bottom: window.innerHeight - r.top + 6 }
-        menuOpen = !menuOpen
-      }}
-    >
-      <Icon path={ICONS.plus} size={12} /> Add layer
-    </button>
-    {#if menuOpen}
-      <div class="menu" role="menu" style="right:{menuPos.right}px;bottom:{menuPos.bottom}px">
-        {#each menuItems as t (t.id)}
-          <button role="menuitem" onclick={() => add(t)} title={t.description}>
-            <span class="swatch" style="background:{t.art}"></span>
-            <span class="label">
-              {t.name}
-              <small>{t.description}</small>
-            </span>
-          </button>
-        {/each}
-        <button role="menuitem" class="more" onclick={browseEffects}>
-          <span class="swatch more-art"><Icon path={ICONS.plus} size={14} /></span>
-          <span class="label">
-            Browse effects…
-            <small>Flowers, fractals, 3D shapes, landscapes and more, with previews</small>
-          </span>
-        </button>
-      </div>
-    {/if}
+  <span
+    class="about"
+    role="note"
+    aria-label="Click an effect in the Effects tab to add a layer. Blank, text and lyrics layers are under Layers there."
+  >
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" />
+      <path d="M8 7.2v4.3" />
+      <circle cx="8" cy="4.8" r="0.4" />
+    </svg>
+    <span class="bubble">
+      Click an effect in the Effects tab to add a layer. Blank, text and lyrics layers are under
+      Layers there.
+    </span>
   </span>
 </h4>
 
@@ -182,15 +152,17 @@
     <button
       class="btn small"
       title="Show these layers one after another, like a flipbook (bottom layer first)"
-      onclick={() => void makeFlipbook(picked)}
+      disabled={sequencing}
+      onclick={() => void flipbook(picked)}
     >
-      Make flipbook
+      {#if sequencing}<span class="spinner" aria-hidden="true"></span> Sequencing…{:else}Make
+        Flipbook{/if}
     </button>
     <button class="btn small" onclick={clearMulti}>Cancel</button>
   </div>
 {:else if project.layers.length > 1}
   <p class="multi-tip">
-    Tip: ⌘-click or Shift-click layers to select several, then merge them or make a flipbook.
+    Tip: ⌘-click or Shift-click layers to select several, then merge them or make a Flipbook.
   </p>
 {/if}
 
@@ -267,7 +239,7 @@
 {/each}
 
 {#if project.layers.length === 0}
-  <p class="empty">No layers yet. Click “Add layer” to start.</p>
+  <p class="empty">No layers yet. Click an effect in the Effects tab to add one.</p>
 {/if}
 
 {#if project.audio}
@@ -309,87 +281,65 @@
 />
 
 <style>
-  .menu-wrap {
-    position: relative;
+  .spinner {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-right: 5px;
+    vertical-align: -1px;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-top-color: var(--pink);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
   }
 
-  .add {
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* The square (i) beside the title: hover for how layers are added. */
+  .about {
     display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: none;
-    border: 0;
+    /* Right beside the word (the title row spreads its items apart). */
+    margin: 0 auto 0 6px;
+    position: relative;
     color: var(--cyan);
-    letter-spacing: 0;
-    text-transform: none;
-    font-size: 12px;
   }
 
-  .menu {
-    position: fixed;
-    width: 290px;
-    max-height: 420px;
-    overflow-y: auto;
+  /* Shows at once on hover (the built-in tooltip is slow and sometimes never shows). */
+  .about .bubble {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: -8px;
+    width: 220px;
+    padding: 8px 10px;
     background: var(--panel-3);
-    border: 1px solid var(--purple);
-    border-radius: 10px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-    padding: 6px;
-    z-index: 40;
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
     letter-spacing: 0;
     text-transform: none;
+    z-index: 40;
   }
 
-  .menu button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    background: none;
-    border: 0;
-    padding: 7px 8px;
-    border-radius: 6px;
-    text-align: left;
-    color: var(--text);
-    font-size: 13px;
+  .about:hover .bubble {
+    display: block;
   }
 
-  .menu .more {
-    border-top: 1px solid rgba(155, 92, 255, 0.35);
-    border-radius: 0 0 6px 6px;
-    margin-top: 4px;
-    padding-top: 10px;
-  }
-
-  .more-art {
-    display: grid;
-    place-items: center;
-    background: rgba(255, 47, 166, 0.18);
-    color: var(--pink, #ff2fa6);
-  }
-
-  .menu button:hover {
-    background: rgba(255, 47, 166, 0.15);
-  }
-
-  .swatch {
-    width: 34px;
-    height: 24px;
-    border-radius: 4px;
-    flex: none;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .label {
-    display: flex;
-    flex-direction: column;
-    font-weight: 600;
-  }
-
-  .label small {
-    font-weight: 400;
-    color: var(--muted);
-    font-size: 11px;
+  .about svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
   }
 
   .layer {

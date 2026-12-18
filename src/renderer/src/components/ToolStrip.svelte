@@ -36,7 +36,8 @@
       </button>
     {/each}
   {/each}
-  <!-- Space between the tools and Donate; it shrinks when the window is short. -->
+  <!-- Equal space above and below Donate: it sits halfway between the last tool and the
+       bottom of the strip, whatever the window's height. -->
   <div class="gap"></div>
   <a
     class="donate"
@@ -48,6 +49,7 @@
   >
     {#each 'DONATE' as letter, i (i)}<span>{letter}</span>{/each}
   </a>
+  <div class="gap"></div>
 </nav>
 
 <style>
@@ -103,7 +105,7 @@
   }
 
   .gap {
-    flex: 0 1 136px;
+    flex: 1 1 0;
     min-height: 8px;
   }
 

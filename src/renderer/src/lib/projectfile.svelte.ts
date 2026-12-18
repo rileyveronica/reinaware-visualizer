@@ -4,6 +4,7 @@
 // *links* to media files on disk (videos aren't copied, so files stay small). Images
 // that only exist inside the app, like merged layers, are stored in the file itself.
 import {
+  addLayer,
   DEFAULT_PROPS,
   FORMATS,
   FRAME_RATES,
@@ -30,7 +31,8 @@ import {
   seek,
   sourcePaths,
   useAsSong,
-  useAssetInLayer
+  useAssetInLayer,
+  canUseVideo
 } from './media'
 import { exportSheets, importSheets } from './masks'
 import { duplicateLayers } from './clipboard.svelte'
@@ -64,6 +66,8 @@ interface ProjectFile {
   type?: ProjectType
   clipStart?: number
   clipLength?: number
+  /** Made from the Flipbook tile (shows "+ Layer"). Added later; older files: false. */
+  flipbook?: boolean
   /** Added later: older files open at 720p, 30 fps. */
   resolution?: Resolution
   fps?: number
@@ -114,6 +118,7 @@ function serialize(): ProjectFile {
     type: project.type,
     clipStart: project.clipStart,
     clipLength: project.clipLength,
+    flipbook: project.flipbook || undefined,
     resolution: project.resolution,
     fps: project.fps,
     bpm: project.bpm,
@@ -226,7 +231,11 @@ export function newProject(): void {
 }
 
 /** Start a new project of the chosen type (after asking to save the current one). */
-export async function createProject(type: ProjectType): Promise<boolean> {
+/** `quiet`: no welcome message (the Flipbook, built on a square, has its own how-to). */
+export async function createProject(
+  type: ProjectType,
+  opts: { quiet?: boolean } = {}
+): Promise<boolean> {
   if (!(await okToLeave())) return false
   picker.open = false
   doc.busy = true
@@ -234,6 +243,7 @@ export async function createProject(type: ProjectType): Promise<boolean> {
   await importSheets({})
   project.name = 'Untitled visualizer'
   setProjectType(type)
+  project.flipbook = false
   project.clipStart = 0
   project.duration = noSongLength()
   project.resolution = '720p'
@@ -245,18 +255,84 @@ export async function createProject(type: ProjectType): Promise<boolean> {
   markSaved()
   resetHistory()
   void window.api.clearRecovery()
+  if (opts.quiet) return true
   if (type === 'square') {
     toast(
-      'New square: add images, text and effects, then Export picture. Add a song to make a short video too'
+      'New square: add images, text and effects, then Export a picture. Add a song to export a short video too'
     )
   } else if (type === 'poster') {
     toast(
-      'New poster: 4:5 to start (pick 3:4 at the top for a taller poster). Add images, text and effects, then Export picture'
+      'New poster: 4:5 to start (pick 3:4 at the top for a taller poster). Add images, text and effects, then Export a picture'
     )
   } else if (type !== 'video') {
     toast(`New ${PROJECT_TYPES[type].label}: add a song, then pick where the clip starts`)
   }
   return true
+}
+
+/**
+ * "Video edit": a new 16:9 project with the chosen videos laid end to end, each on its own
+ * row and filling the frame, ready to cut with S and tidy with Delete. A song is optional.
+ */
+export async function createVideoEdit(files: File[]): Promise<void> {
+  if (!(await createProject('video'))) return
+  project.name = 'Untitled video edit'
+  const tip =
+    'Press S to split a clip at the playhead, Delete to remove a part, Shift-Delete to also close the gap. Clips snap to each other as you drag them.'
+  if (!files.length) {
+    toast(`New video edit: drop videos in Assets, then drag them onto the timeline. ${tip}`)
+    return
+  }
+  doc.busy = true
+  const videos = (await importFiles(files, { quiet: true })).filter((a) => a.kind === 'video')
+  let at = 0
+  let placed = 0
+  for (const asset of videos) {
+    // The first video goes in the empty starting layer; the rest get layers of their own.
+    if (placed > 0 && !canUseVideo(asset)) break
+    const layer = placed === 0 ? project.layers[0] : makeLayer('blank', asset.name)
+    if (placed > 0 && !addLayer(layer)) break
+    useAssetInLayer(layer, asset)
+    if (layer.kind !== 'media') break
+    // One after another, each filling the frame.
+    layer.props.fit = 'cover'
+    layer.props.blend = 'source-over'
+    layer.start = at
+    layer.end = at + (asset.duration || 5)
+    at = layer.end
+    placed++
+  }
+  project.duration = Math.max(noSongLength(), at)
+  seek(0)
+  doc.busy = false
+  noteChange()
+  resetHistory()
+  if (placed < videos.length) {
+    toast(
+      `Added ${placed} of ${videos.length} videos (the preview plays up to four at a time). ${tip}`
+    )
+  } else toast(`${placed} video${placed === 1 ? '' : 's'} laid end to end. ${tip}`)
+}
+
+/**
+ * "Flipbook": a new square project with four empty drawing layers and the brush picked.
+ * Draw one picture per layer, then select them all and click Make flipbook.
+ */
+export async function createFlipbookProject(): Promise<void> {
+  if (!(await createProject('square', { quiet: true }))) return
+  project.name = 'Untitled flipbook'
+  project.flipbook = true
+  // The widest shape to start; pick another in the top bar before drawing.
+  project.format = '16:9'
+  // A short animation: 3 seconds, to export and string together in a video edit.
+  project.clipLength = 3
+  project.layers[0].name = 'Drawing 1'
+  for (let i = 2; i <= 4; i++) addLayer(makeLayer('blank', `Drawing ${i}`))
+  project.selectedId = project.layers[project.layers.length - 1].id
+  project.tool = 'brush'
+  markSaved()
+  resetHistory()
+  // No pop-up message: the how-to is in Properties while a drawing is selected.
 }
 
 /**
@@ -301,6 +377,10 @@ export async function createReelFromVideo(file: File): Promise<void> {
 export async function makeReel(): Promise<void> {
   if (project.type === 'reel') {
     toast('This project is already a TikTok / Reel')
+    return
+  }
+  if (project.flipbook) {
+    toast('For a tall Flipbook, pick Reel 9:16 in the shape menu at the top')
     return
   }
   // Offer to save the landscape version first, so it's kept as it is now.
@@ -373,6 +453,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     project.type = data.type && data.type in PROJECT_TYPES ? data.type : 'video'
     project.clipStart = data.clipStart ?? 0
     project.clipLength = data.clipLength ?? PROJECT_TYPES[project.type].defaultLength
+    project.flipbook = !!data.flipbook
     project.duration = noSongLength()
     project.resolution =
       data.resolution && RESOLUTIONS.includes(data.resolution) ? data.resolution : '720p'
@@ -482,6 +563,7 @@ export async function handleMenu(action: string): Promise<void> {
   else if (action === 'open') await openProject()
   else if (action === 'save') await save()
   else if (action === 'save-as') await saveAs()
+  else if (action === 'make-reel') await makeReel()
   else if (action === 'duplicate') duplicateLayers()
   else if (action === 'undo' || action === 'redo') {
     // In a text box, undo the typing like any other app; elsewhere, the project.
@@ -511,6 +593,14 @@ if (import.meta.env.VITE_TEST_HOOKS === '1') {
       },
       openPath,
       createProject,
+      flipbook: async () => {
+        markSaved()
+        return createFlipbookProject()
+      },
+      project,
+      addLayer,
+      makeLayer,
+      picker,
       // A fresh project without asking to save the last one: test projects are throwaway.
       fresh: async (type: ProjectType) => {
         markSaved()

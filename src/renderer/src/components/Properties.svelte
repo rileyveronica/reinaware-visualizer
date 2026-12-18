@@ -129,14 +129,25 @@
 </script>
 
 {#if !layer}
-  <p class="empty">Select a layer to change its settings, or click “Add layer” below.</p>
+  <p class="empty">
+    Select a layer to change its settings, or click an effect in the Effects tab to add one.
+  </p>
 {:else}
   <h4 class="section-title">
     {layer.name}
     <span class="kind">{layer.props.frames ? 'Flipbook' : KIND_LABEL[layer.kind]}</span>
   </h4>
 
-  {#if layer.kind === 'blank' || picking}
+  {#if layer.kind === 'blank' && project.flipbook && !picking}
+    <!-- In a flipbook, empty layers are drawings, not places for a picture or video. -->
+    <div class="picker">
+      <p class="hint">
+        Each layer is one drawing of the Flipbook; Drawing 1 plays first. Click + Layer for another.
+        Select all layers and click the Make Flipbook button. For a background picture, video or
+        audio, add it last, after the animation is done.
+      </p>
+    </div>
+  {:else if layer.kind === 'blank' || picking}
     <div class="picker">
       <p>
         {#if layer.kind === 'blank'}
@@ -336,6 +347,16 @@
             {/each}
           </select>
         </label>
+      {:else if c.type === 'text' && layer.kind === 'text' && c.key === 'text'}
+        <!-- Return starts a new line. -->
+        <label>
+          <span class="row">{c.label}</span>
+          <textarea
+            class="text"
+            rows="2"
+            value={String(layer.props[c.key])}
+            oninput={(e) => (layer.props[c.key] = e.currentTarget.value)}></textarea>
+        </label>
       {:else if c.type === 'text'}
         <label>
           <span class="row">{c.label}</span>
@@ -482,6 +503,11 @@
   .picker p {
     margin: 0;
     width: 100%;
+  }
+
+  .picker .hint {
+    font-size: 12px;
+    line-height: 1.4;
   }
 
   .picker b {
@@ -717,6 +743,14 @@
 
   .text {
     user-select: text;
+  }
+
+  textarea.text {
+    display: block;
+    resize: vertical;
+    font: inherit;
+    color: inherit;
+    line-height: 1.35;
   }
 
   select:focus,

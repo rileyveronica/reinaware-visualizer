@@ -4,14 +4,15 @@ import {
   clipRange,
   FORMATS,
   makesPictures,
-  PROJECT_TYPES,
+  projectKind,
   project,
   videoTime,
   type Format,
   type Resolution
 } from './project.svelte'
 import { mediaElements, pause, seek, sourcePaths, videoLeads } from './media'
-import { renderFrame } from './render'
+import { layerTiming, mediaRect, renderFrame, videoOverride } from './render'
+import { glowOnce } from './glowonce'
 
 export type Quality = Resolution
 
@@ -62,9 +63,10 @@ export function cancelExport(): void {
 }
 
 /** Show each video layer's frame for time `t` (same timing as playback), and wait for it. */
-async function seekVideos(t: number): Promise<void> {
+async function seekVideos(t: number, skip?: Map<string, unknown>): Promise<void> {
   const waits: Promise<void>[] = []
   for (const [id, { layer }] of videoLeads(t)) {
+    if (skip?.has(id)) continue
     const el = mediaElements.get(id) as HTMLVideoElement
     if (!el.paused) el.pause()
     const target = videoTime(layer, t, el.duration)
@@ -88,8 +90,76 @@ async function seekVideos(t: number): Promise<void> {
   await Promise.all(waits)
 }
 
+/** A video decoded straight through by ffmpeg for this export, and where its frame goes. */
+interface Decoded {
+  handle: number
+  canvas: HTMLCanvasElement
+}
+
+/**
+ * Start a decoder for each video in the project that has a file on disk, at the size it's
+ * drawn (never bigger than the video itself). Videos that can't be decoded this way are
+ * left out, and export seeks them frame by frame as before.
+ */
+async function openDecoders(width: number, height: number): Promise<Map<string, Decoded>> {
+  // Only used during one export, never shown: it needn't be reactive.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const out = new Map<string, Decoded>()
+  for (const asset of project.assets) {
+    if (asset.kind !== 'video' || !(mediaElements.get(asset.id) instanceof HTMLVideoElement))
+      continue
+    const path = sourcePaths.get(asset.id)
+    const users = project.layers.filter(
+      (l) => l.kind === 'media' && l.visible && String(l.props.assetId) === asset.id
+    )
+    if (!path || !users.length || !asset.width || !asset.height) continue
+    // As big as it's ever drawn (a little extra for pulsing), but no bigger than the video.
+    let drawn = 0
+    for (const l of users) {
+      const r = mediaRect(l, width, height)
+      if (r) drawn = Math.max(drawn, (r.w / asset.width) * 1.15)
+    }
+    const k = Math.min(1, drawn || 1)
+    const handle = await window.api.videoFramesOpen(path, asset.width * k, asset.height * k)
+    if (handle === null) continue
+    out.set(asset.id, { handle, canvas: document.createElement('canvas') })
+  }
+  return out
+}
+
+/** Put each decoded video's frame for time `t` in place of its player. */
+async function decodedFrames(t: number, decoded: Map<string, Decoded>): Promise<void> {
+  const waits: Promise<void>[] = []
+  for (const [id, { layer }] of videoLeads(t)) {
+    const d = decoded.get(id)
+    if (!d) continue
+    const el = mediaElements.get(id) as HTMLVideoElement
+    const target = videoTime(layer, t, el.duration)
+    waits.push(
+      window.api.videoFrame(d.handle, target).then((f) => {
+        if (!f) {
+          videoOverride.delete(id)
+          return
+        }
+        if (d.canvas.width !== f.width || d.canvas.height !== f.height) {
+          d.canvas.width = f.width
+          d.canvas.height = f.height
+        }
+        const pixels = new Uint8ClampedArray(
+          f.pixels.buffer as ArrayBuffer,
+          f.pixels.byteOffset,
+          f.pixels.length
+        )
+        d.canvas.getContext('2d')!.putImageData(new ImageData(pixels, f.width, f.height), 0, 0)
+        videoOverride.set(id, d.canvas)
+      })
+    )
+  }
+  await Promise.all(waits)
+}
+
 function fileName(quality: Quality, story: boolean): string {
-  const type = story ? 'Story' : PROJECT_TYPES[project.type].short.replace(/[/\\]/g, '-')
+  const type = story ? 'Story' : projectKind().replace(/[/\\]/g, '-')
   const safe = project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
   return `${safe} - ${type} ${QUALITY_LABEL[quality]}.mp4`
 }
@@ -127,9 +197,13 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   // A normal (graphics card) canvas: drawing is several times faster than a
   // willReadFrequently one, which more than pays for reading the pixels back.
   const ctx = canvas.getContext('2d')!
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  let decoded = new Map<string, Decoded>()
 
   try {
     await document.fonts.ready
+    // Videos play straight through, decoded by ffmpeg, instead of seeking every frame.
+    decoded = await openDecoders(width, height)
     await window.api.exportStart({
       path,
       width,
@@ -139,15 +213,29 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
       audio: withSound ? { path: songPath, start, length, fadeOut } : null
     })
     const began = performance.now()
+    // Where the time goes, per step, to find what makes an export slow.
+    const spent = { seek: 0, draw: 0, read: 0, wait: 0 }
+    let mark = began
+    layerTiming.ms.clear()
+    layerTiming.on = true
+    const lap = (step: keyof typeof spent): void => {
+      const now = performance.now()
+      spent[step] += now - mark
+      mark = now
+    }
     // Draw the next frames while ffmpeg encodes earlier ones, a few at a time.
     const inFlight: Promise<boolean>[] = []
     let stopped = false
     for (let i = 0; i < total; i++) {
       if (cancelled) break
       const t = start + i / fps
-      await seekVideos(t)
+      mark = performance.now()
+      await Promise.all([decodedFrames(t, decoded), seekVideos(t, decoded)])
+      lap('seek')
       renderFrame(ctx, width, height, t)
+      lap('draw')
       const pixels = ctx.getImageData(0, 0, width, height).data
+      lap('read')
       inFlight.push(
         window.api.exportFrame(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength))
       )
@@ -155,15 +243,31 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
         stopped = true
         break
       }
+      lap('wait')
       exporter.frame = i + 1
       const perFrame = (performance.now() - began) / (i + 1)
       exporter.eta = ((total - i - 1) * perFrame) / 1000
     }
     if (!stopped) stopped = !(await Promise.all(inFlight)).every(Boolean)
+    const secs = (performance.now() - began) / 1000
+    const per = (ms: number): string => (ms / Math.max(1, exporter.frame)).toFixed(1)
+    const layers = project.layers.filter((l) => l.visible).map((l) => l.kind)
+    const timing =
+      `${exporter.frame} frames ${width}x${height} in ${secs.toFixed(1)} s ` +
+      `(${(exporter.frame / secs).toFixed(1)} fps). Per frame, ms: seek videos ${per(spent.seek)}, ` +
+      `draw ${per(spent.draw)}, read pixels ${per(spent.read)}, wait for ffmpeg ${per(spent.wait)}. ` +
+      `Layers: ${layers.join(', ')}. Slowest layers, ms per frame: ` +
+      [...layerTiming.ms]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([name, ms]) => `${name} ${per(ms)}`)
+        .join(', ')
+    layerTiming.on = false
+    console.log(`[export] ${timing}`)
     if (cancelled) {
-      await window.api.exportCancel()
+      await window.api.exportCancel(timing)
     } else {
-      const result = await window.api.exportFinish()
+      const result = await window.api.exportFinish(timing)
       if (result.ok) exporter.savedTo = path
       else exporter.error = result.error ?? 'The export failed'
     }
@@ -171,6 +275,9 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
     exporter.error = (err as Error).message
     await window.api.exportCancel()
   } finally {
+    layerTiming.on = false
+    videoOverride.clear()
+    for (const d of decoded.values()) void window.api.videoFramesClose(d.handle)
     exporter.running = false
     // Back to where you were, with videos lined up again.
     seek(resumeAt)
@@ -184,7 +291,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
 export async function exportPicture(quality: Quality): Promise<void> {
   if (exporter.running) return
   const safe = project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
-  const type = PROJECT_TYPES[project.type].short.replace(/[/\\]/g, '-')
+  const type = projectKind().replace(/[/\\]/g, '-')
   const path = await window.api.pictureDialog(`${safe} - ${type} ${QUALITY_LABEL[quality]}.png`)
   if (!path) return
   pause()
@@ -211,5 +318,21 @@ export async function exportPicture(quality: Quality): Promise<void> {
 
 // Test builds only (VITE_TEST_HOOKS=1): export without the native save dialog.
 if (import.meta.env.VITE_TEST_HOOKS === '1') {
-  Object.assign(window, { __rwExport: { exportVideo, exporter, cancelExport } })
+  Object.assign(window, {
+    __rwExport: {
+      exportVideo,
+      exporter,
+      cancelExport,
+      layerTiming,
+      glowOnce,
+      /** One frame at time t, as a PNG data URL, for comparing looks. */
+      frame: async (t: number, quality: Quality = '720p') => {
+        await seekVideos(t)
+        const { width, height } = sizeFor(project.format, quality)
+        const c = Object.assign(document.createElement('canvas'), { width, height })
+        renderFrame(c.getContext('2d')!, width, height, t)
+        return c.toDataURL('image/png')
+      }
+    }
+  })
 }

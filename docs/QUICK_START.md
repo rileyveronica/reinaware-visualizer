@@ -3,78 +3,120 @@
 The full guide, step by step with screenshots, is on the website:
 https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 
+ReinaWare Visualizer is a suite of tools in one app: a **Visualizer** for music videos,
+Spotify Canvas loops and reels, a **Video editor**, a **Flyer and poster** maker, and
+**Flipbook animation**. Each one starts from **New**. The **Basics** work the same in all of
+them.
+
 > **⭐ Tip: copy keeps everything.** Copy and paste a layer (⌘C, ⌘V) and the copy has
 > all the same settings: font, colors, glow, size, float, pulse. Set one up the way you
 > want, then paste it as many times as you need and only change the words.
 
-## Start
+# Basics
 
-- **New** → pick Music video, Spotify Canvas, TikTok/Reel from scratch, Reel from a video,
-  Square cover or flyer, or Poster or flyer
-- Drop your song on the timeline. The visualizer listens for the beat and sets the **BPM**
-  and **Beat 1** for you, so beat effects pulse in time with the song
-  - It works best on songs with a steady beat (pop, dance, hip-hop, rock). For songs that
-    speed up or slow down, or ambient songs without a clear beat, you may have to help it:
-    press **Tap** along with the beat, or type the BPM, then play to a strong beat and press
-    **Beat 1 here**
-  - Pulses twice as fast or half as fast as the beat? Press **½×** or **2×**
-- Drop images and videos on the canvas, or into **Assets**
-- Canvas or Reel: drag the pink clip bar on the time ruler to pick which part of the song
+How the app works, in every tool: projects, layers, the tools on the left, shortcuts and export.
+
+## New project
+
+- **New** (top bar, or ⌘N) → pick what you're making: Music video, Music Canvas, Reel /
+  Video from scratch, Reel from a video, Square cover or flyer, Poster or flyer, Video
+  edit or Flipbook
+
+  ![The New project window](screenshots/how-to/new-project.jpg)
+
+- **Change the video format** any time in the shape menu at the top: YouTube 16:9, Retro TV
+  4:3, Landscape post 5:4, Square 1:1, Portrait post 4:5, Poster 3:4 or Reel 9:16. The size
+  menu next to it picks 480p, 720p, 1080p or 4K, at 24 or 30 frames a second
+- **Open** and **Save** are in the top bar too
 
 ## Layers
 
-- **Add layer** (in Layers): blank, opacity, text or lyrics
-- **Effects tab**: browse everything else with live previews (flowers, fractals, 3D wireframe skulls, gray aliens, faces, spaceships and alien shapes, Tron landscapes, neon jellyfish, fish and sharks, 8-bit pixel art (stars, hearts, flowers, sun, clouds and more), star flares, disco reflections, rainbow color cycle, scrolling credits, retro TV frame overlays, crop circles, cyberpunk circuit frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces, nodes, chips, radar), tunnels, sacred geometry and more), click to preview, double-click to add. Turn, tilt and roll 3D shapes to point them any way
-- **Tools** on the left: lines, shapes and text
+- **Effects tab**: every layer is added here. Its **Layers** group has blank, opacity, text
+  and lyrics layers; then browse everything else with live previews (flowers, fractals, 3D
+  wireframe skulls, gray aliens, faces, spaceships and alien shapes, Tron landscapes, neon
+  jellyfish, fish and sharks, 8-bit pixel art (stars, hearts, flowers, sun, clouds and
+  more), star flares, disco reflections, rainbow color cycle, scrolling credits, retro TV
+  frame overlays, crop circles, cyberpunk circuit frames and HUD dials, circuit parts to
+  build your own (copy, paste and rotate traces, nodes, chips, radar), tunnels, sacred
+  geometry and more). Click to preview, double-click to add. Turn, tilt and roll 3D shapes
+  to point them any way
+- **Assets tab**: import images, videos and songs, or drop them on the canvas
 - Top of the list = front of the picture; drag rows to reorder
-- Timeline: drag a video's edges to keep just the part you want, then drag it to where it should play
-- **Cut it up:** put the playhead where you want a cut, select the layer and press **S**. Click a
-  part and press **Delete** to remove it (**Shift-Delete** also closes the gap). Clips snap to the
-  beat as you drag them; hold ⌥ to place them freely
-- **Little terminal window:** draw a rectangle shape, then add **Effects → Terminal window**
-  and drag its box over the rectangle. Pick the code's color, style and direction in Properties
-- **Zoom the timeline** with the − / + buttons at its top left, a pinch, or ⌘-scroll. Swipe
-  sideways to move along the song
-- Layers that start or stop partway through fade in and out. In Properties, pick how they
-  come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
-  layer meet (none unless you pick one), and the **Transition length**
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
-- **Flipbook:** pick several drawings the same way and click **Make flipbook**. They play
-  one after another, bottom layer first. In Properties, choose the speed, or a new drawing
-  on every beat
+- **Pulse on beat** is on almost every layer. Turn it up, then pick its **Pulse timing**:
+  Double time, Every beat, Half time or Every bar
+- **Little terminal window:** draw a rectangle shape, then add **Effects → Terminal window**
+  and drag its box over the rectangle. Pick the code's color, style and direction in Properties
 
 ## Tools (left side)
 
 - **V** Move: drag, resize with corners, rotate with the pink handle. Shapes, crowns, wings
   and the heart with rings also have round side handles: drag them to make it wider or taller
 - **M** Select parts: click a line in a drawing to give that part its own layer
+- **B** Brush: click to stamp a dot, or drag to paint, on an empty layer (or paint back
+  what you erased)
 - **E** Eraser: rub out parts of a layer to see what's below
 - **N** Line · **U** Shape · **T** Text
 - **Z** Zoom: click to zoom in, Option-click to zoom out, drag to move around
 - Hold Shift for straight lines and even shapes
-- Shapes: **Perspective** makes any shape wide at the bottom or top, like it goes into the distance; try the **Ladder**
+- Shapes: **Perspective** makes any shape wide at the bottom or top, like it goes into the
+  distance; try the **Ladder**
+- Text: press **Return** in the text box for a new line. **Float** gives it a gentle drift,
+  up and down or side to side
 
-## Make it move
+## Shortcuts
 
-- **Pulse on beat**: on almost every layer
-- **Effects** tab: click to preview, double-click to add
-- Text: **Float** up and down, and side to side, for a gentle drift
+- Space play/pause · ⌘Z undo · ⇧⌘Z redo
+- Zoom the canvas with any tool (great for erasing right up to an edge): pinch, or ⌘ +
+  scroll, at the spot you want; scroll or middle-drag to move around; **=** and **-** zoom,
+  **0** fits
+- ⌘C copy · ⌘X cut · ⌘V paste · ⌘D duplicate · Delete removes a layer
+- ⌘N new · ⌘O open · ⌘S save · ⇧⌘S save as (a copy under a new name)
+
+## Export
+
+- **Export** (pink, top right) → **Video**: 480p, 720p, 1080p or 4K MP4, or **Picture**: a PNG
+  of the frame at the playhead
+- Exporting a Canvas video gives you the option of keeping the audio or removing it:
+  silent for a **Spotify Canvas**, with the song for a **Story**
+
+# Visualizer
+
+Music videos, Spotify Canvas loops and reels that move to your song.
+
+## Start a visualizer
+
+- **New** → **Music video** (16:9, the whole song), **Music Canvas** (9:16, a 3–8 second
+  loop) or **Reel / Video from scratch** (9:16, 30–60 seconds of the song)
+- Drop your song on the timeline. The visualizer listens for the beat and sets the **BPM**
+  and **Beat 1** for you, so beat effects pulse in time with the song
+  - It works best on songs with a steady beat (pop, dance, hip-hop, rock). For songs that
+    speed up or slow down, or ambient songs without a clear beat, type the BPM if you know it
+  - **Pulses not in time with the music?** Raise or lower the **BPM** (next to the play
+    button) until they match. It only changes the pulse timing: the song plays at the same
+    speed
+
+    ![The BPM box next to the play button, with its tip](screenshots/how-to/bpm-pulse-timing.png)
+
+- Canvas or Reel: drag the pink clip bar on the time ruler to pick which part of the song
 
 ## Spiral tunnels, fly-throughs and kaleidoscopes
 
 - Effects → **Spiral tunnels**, **Fly-throughs** or **Kaleidoscopes**. Each one fills the
-  whole frame, wide, tall or square
+  whole frame, wide, tall or square, or drag its corners to make it smaller
 - **Loop** makes it repeat exactly every 4, 5, 8 or 10 seconds, so a Spotify Canvas or a
   background clip loops with no jump
 - **Look**: Neon (glowing lines) or Solid (duotone, like black and white checkers).
   **Colors**: two colors, rainbow or one color
 - **Mirror** turns any of them into a kaleidoscope: 4-way, 6, 8 or 12 pieces
-- **Pulse on beat** makes it rush forward on every beat
+- They glide at a steady **Speed** and don't pulse on the beat. Put a pulsing layer on top
+  for that
 
 ## Make a reel from your music video
 
-- Finished a music video? Put the playhead where the reel should start, then click **Make reel**
+- Finished a music video? Put the playhead where the reel should start, then click **Make
+  reel** (next to the size menu at the top)
 - You get a 9:16 copy with the same layers, effects and song, laid out for the tall frame.
   Your original project is not changed
 - Move and resize layers to taste, drag the pink clip bar to pick the 30–60 seconds, then **Save**
@@ -88,13 +130,13 @@ https://rileyveronica.github.io/reinaware-visualizer/guide (coming soon)
 - Use a version of the video without words or credits on it: the tall frame cuts through
   them. Add text in the app instead
 - Drag the pink clip bar to pick the 30–60 seconds; drag the video sideways to choose what shows
-- Add text, lyrics and effects on top, then **Export video**
+- Add text, lyrics and effects on top, then **Export** a video
 
 ## Animate your own drawing
 
 Draw something on paper, take a photo with your phone, and make its parts move.
 
-1. **Import** the photo (iPhone HEIC photos are turned into JPG for you, saved next to the photo)
+1. **Import** the photo in the **Assets** tab (iPhone HEIC photos are turned into JPG for you, saved next to the photo)
 2. In Properties, click **Remove white background** (hover the **i** for tips). The paper
    becomes see-through and only your lines stay, so the drawing can sit on top of a video
 3. Press **M** (Select parts) and **click a line**: that part gets its own layer, in the same spot
@@ -157,25 +199,90 @@ Tips for the photo:
   drawing) in the middle. **Flap**, **Flap on beat** or **Float**
 - Put the wings layer below your drawing and the crown above it in the Layers list
 
+# Video editor
+
+Line up videos, cut and trim them, and add transitions, text and a song.
+
+## Start a video edit
+
+- **New** → **Video edit**, then pick up to four videos. They line up one after another on
+  the timeline, 16:9, up to 1 minute
+- Add more videos later from the **Assets** tab. The preview plays up to four videos (two
+  4K) at a time
+
+## Cut, trim and arrange
+
+- **Trim:** drag a video's edges on the timeline to keep just the part you want, then drag
+  it to where it should play
+- **Cut it up:** put the playhead where you want a cut, select the layer and press **S**.
+  Click a part and press **Delete** to remove it (**Shift-Delete** also closes the gap)
+- Clips snap to the beat, the playhead and other clips' edges as you drag them; hold ⌥ to
+  place them freely
+
+## Transitions
+
+- Layers that start or stop partway through fade in and out. In Properties, pick how they
+  come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
+  layer meet (none unless you pick one), and the **Transition length**
+
+## Text, effects and a song
+
+- Add text, lyrics and effects on top of the videos from the **Effects** tab
+- Add one song over the whole edit with **Add a song** in Layers, then **Export** a video
+
+## String animations together
+
+- Made several short Flipbook animations? Export each one as a video, then start a
+  **Video edit** with them to play them one after another. Add the song last, over the
+  finished edit, so it doesn't jump at every cut
+
+# Flyers and posters
+
+Song covers, show flyers and posters, saved as a picture or a short video.
+
 ## Song covers, show flyers and posters
 
 - **New** → **Square cover or flyer** (1:1, for Instagram and other posts), or **Poster or
-  flyer** (tall **4:5**, 1080×1350; switch to **3:4**, 1080×1440, at the top for a taller poster)
+  flyer** (tall **4:5**, 1080×1350; switch to **3:4**, 1080×1440, in the shape menu for a
+  taller poster)
+- Lying down instead? Pick **Landscape post 5:4** or **Retro TV 4:3** in the shape menu
 - Add photos, text and effects; move the playhead to the moment that looks best
-- **Export picture** saves that frame as a PNG (1080 wide, or 2160 wide in 4K)
-- Add a song and **Export video** for a 10–60 second video post in the same shape
-- Any project can save a picture too: Export → **Picture**
+- **Export** → Picture saves that frame as a PNG (1080 wide, or 2160 wide in 4K)
+- Add a song and **Export** → Video for a 10–60 second video post in the same shape
 
-## Shortcuts
+# Flipbook animation
 
-- Space play/pause · ⌘Z undo · ⇧⌘Z redo
-- Zoom with any tool (great for erasing right up to an edge): pinch, or ⌘ + scroll, at the
-  spot you want; scroll or middle-drag to move around; **=** and **-** zoom, **0** fits
-- ⌘C copy · ⌘X cut · ⌘V paste · ⌘D duplicate · Delete removes a layer
-- ⌘S save · ⇧⌘S save as (a copy under a new name) · ⌘O open
+Draw one picture on each layer and play them in turn, like a flipbook.
 
-## Finish
+## Start a Flipbook
 
-- **Export video** → 720p, 1080p or 4K MP4
-- Exporting a Canvas video gives you the option of keeping the audio or removing it:
-  silent for a **Spotify Canvas**, with the song for a **Story**
+- **New → Flipbook** gives you empty drawing layers with the brush ready. Draw one picture
+  on each layer. **+ Layer** (top left of the timeline) adds the next one
+- It starts wide (16:9). **Change the video format** in the shape menu in the top bar, for
+  example **Reel 9:16** for a Spotify Canvas or Reel. Pick it before you draw
+
+## Draw
+
+- Click to stamp a dot with the brush, or drag. Shapes and lines go right into the drawing
+- **8 drawings = 1 second.** Add all your drawings first
+- **Drawing on paper?** Each photo you import uses a lot of memory, so fit as many drawings
+  on one page as you can and take one photo of the whole page. Then use **Remove white
+  background** and the **Select** tool to make each drawing its own layer. Fewer photos keep
+  the app fast
+
+## Make Flipbook
+
+- ⌘-click every drawing in Layers and click **Make Flipbook**. The drawings become one
+  Flipbook layer that plays them in turn, bottom layer first (⌘Z brings the drawings back)
+- In Properties, pick the **Flipbook speed** (4, 6, 8 or 12 drawings a second), the **Next
+  drawing** (at that speed, every beat or every half beat) and how it **Plays** (loop, back
+  and forth, or once)
+
+## Background, length and export
+
+- For a background picture, video or audio, add it last, after the animation is done. A
+  picture or video goes under every drawing
+- **Clip length** (next to the play button) sets how long the video is, from 2 to 10
+  seconds. For an exact fit, pick your number of drawings ÷ 8: 24 drawings → 3 s, 40 → 5 s
+- **Export** → Video. Several short animations can be strung together in the **Video
+  editor**

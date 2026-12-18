@@ -1,7 +1,7 @@
 // Copy, cut, paste and duplicate layers. Works on the selected layer, or on every layer
 // picked in the Layers panel (Cmd/Ctrl-click or Shift-click), so a group such as two lines
 // making a V is copied, pasted and moved as one piece.
-import { MAX_LAYERS, newId, project, toast, type Layer } from './project.svelte'
+import { maxLayers, newId, project, toast, type Layer } from './project.svelte'
 import { masks, paints, touched } from './masks'
 import { multi } from './selection.svelte'
 
@@ -73,8 +73,8 @@ export function isOurCopy(text: string): boolean {
 /** Paste the copied layers above the selected one, slightly offset, and select them all. */
 export function pasteLayers(): void {
   if (!clip.items.length) return
-  if (project.layers.length + clip.items.length > MAX_LAYERS) {
-    toast(`A project can have up to ${MAX_LAYERS} layers. Remove some to paste these.`)
+  if (project.layers.length + clip.items.length > maxLayers()) {
+    toast(`A project can have up to ${maxLayers()} layers. Remove some to paste these.`)
     return
   }
   clip.pastes++

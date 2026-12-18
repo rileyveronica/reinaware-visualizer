@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { addLayer, project, toast } from '../lib/project.svelte'
+  import { addLayer, project, removeLayer, toast, type Layer } from '../lib/project.svelte'
+  import { hasMask, paints } from '../lib/masks'
   import { addBackground, mediaUrl, type Background } from '../lib/media'
   import { TEMPLATES, type Template } from '../lib/templates'
   import { drawLayer } from '../lib/render'
@@ -56,12 +57,26 @@
   let adding = $state('')
   void window.api.listBackgrounds().then((list) => (backgrounds = list))
 
+  /**
+   * The selected layer, if it's an empty starter layer: adding an effect replaces it
+   * instead of leaving it behind under the effect. Not in a flipbook, where empty layers
+   * are drawings.
+   */
+  function emptyStarter(): Layer | null {
+    const sel = project.layers.find((l) => l.id === project.selectedId)
+    if (!sel || sel.kind !== 'blank' || project.flipbook) return null
+    return paints.has(sel.id) || hasMask(sel.id) ? null : sel
+  }
+
   async function useBackground(bg: Background): Promise<void> {
     if (adding) return
     clearPreview()
     adding = bg.path
     try {
+      const replace = emptyStarter()
+      const before = project.layers.length
       await addBackground(bg)
+      if (replace && project.layers.length > before) removeLayer(replace.id)
       project.panel = 'Properties'
     } finally {
       adding = ''
@@ -78,7 +93,9 @@
     // Reuse the previewed layer so its settings carry over exactly.
     const layer = preview.template?.id === t.id && preview.layer ? preview.layer : t.make()
     clearPreview()
+    const replace = t.id === 'blank' ? null : emptyStarter()
     if (!addLayer(layer)) return
+    if (replace) removeLayer(replace.id)
     // Backgrounds go under everything else.
     if (t.group === 'Backgrounds') {
       const i = project.layers.findIndex((l) => l.id === layer.id)

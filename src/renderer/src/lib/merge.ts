@@ -16,7 +16,11 @@ import { clearMulti } from './selection.svelte'
 
 /** Whether a layer changes over time, so merging would freeze it. */
 function moves(l: Layer): boolean {
-  if (Number(l.props.pulse) > 0) return true
+  // Circuits stand still, and fly-throughs and cyberspace no longer pulse (an old project
+  // may still have a pulse saved on them).
+  if (l.kind === 'circuit') return false
+  const noPulse = l.kind === 'flythrough' || l.kind === 'cyber'
+  if (!noPulse && Number(l.props.pulse) > 0) return true
   if (Number(l.props.float) > 0 || Number(l.props.floatSide) > 0) return true
   if (Number(l.props.glowBeat) > 0) return true
   if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
@@ -29,7 +33,6 @@ function moves(l: Layer): boolean {
       l.kind === 'wire' ||
       l.kind === 'landscape' ||
       l.kind === 'crop' ||
-      l.kind === 'circuit' ||
       l.kind === 'crown' ||
       l.kind === 'wings' ||
       l.kind === 'ringheart' ||

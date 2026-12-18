@@ -1185,16 +1185,50 @@ function scratchFor(w: number, h: number): CanvasRenderingContext2D {
   return c
 }
 
+/**
+ * A circuit, drawn once: its sharp lines and its glow, each cut to the part of the frame
+ * the circuit covers. Circuits stand still, so every frame reuses these.
+ */
+interface Drawn {
+  key: string
+  x: number
+  y: number
+  sharp: HTMLCanvasElement
+  glow: HTMLCanvasElement | null
+}
+const drawnCache = new Map<string, Drawn>()
+
 export function drawCircuit(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
   w: number,
-  h: number,
-  t: number,
-  env: number
+  h: number
 ): void {
   const W = Math.max(1, Math.round(w))
   const H = Math.max(1, Math.round(h))
+  const key = `${W}x${H}|${JSON.stringify(layer.props)}`
+  let d = drawnCache.get(layer.id)
+  if (!d || d.key !== key) {
+    if (drawnCache.size > 64) drawnCache.clear()
+    d = drawOnce(layer, w, h, W, H, key)
+    drawnCache.set(layer.id, d)
+  }
+  const glow = n(layer, 'glow')
+  ctx.save()
+  ctx.globalCompositeOperation = (s(layer, 'blend') || 'screen') as GlobalCompositeOperation
+  const alpha = n(layer, 'opacity')
+  if (d.glow && glow > 0) {
+    ctx.globalAlpha = alpha * Math.min(1, glow)
+    ctx.drawImage(d.glow, d.x, d.y)
+    ctx.drawImage(d.glow, d.x, d.y)
+  }
+  ctx.globalAlpha = alpha
+  ctx.drawImage(d.sharp, d.x, d.y)
+  ctx.restore()
+}
+
+/** Draw the circuit's lines onto the scratch canvas, then keep its part, sharp and glowing. */
+function drawOnce(layer: Layer, w: number, h: number, W: number, H: number, key: string): Drawn {
   const g = scratchFor(W, H)
   g.lineCap = 'butt'
   g.lineJoin = 'miter'
@@ -1202,14 +1236,16 @@ export function drawCircuit(
   const p: Pen = {
     ctx: g,
     r: rng(n(layer, 'seed') || 1),
-    T: t * (n(layer, 'speed') || 1),
-    alive: s(layer, 'motion') !== 'static',
+    // Still: no travelling lights, blinking or spinning (they twinkled, and cost a redraw
+    // every frame).
+    T: 0,
+    alive: false,
     lw: Math.max(0.7, (n(layer, 'thickness') || 0.3) * base * 0.004),
     base,
     color: s(layer, 'color'),
     accent: s(layer, 'color2'),
     detail: Number.isFinite(n(layer, 'detail')) ? n(layer, 'detail') : 0.5,
-    env
+    env: 0
   }
   const type = s(layer, 'circuit')
   const cx = n(layer, 'x') * w
@@ -1250,20 +1286,33 @@ export function drawCircuit(
       default:
         frame(p, w, h, n(layer, 'margin'), true, s(layer, 'cornerStyle'))
     }
-  const glow = n(layer, 'glow') * (1 + (n(layer, 'pulse') || 0) * env)
-  ctx.save()
-  ctx.globalCompositeOperation = (s(layer, 'blend') || 'screen') as GlobalCompositeOperation
-  const alpha = n(layer, 'opacity')
-  if (s(layer, 'style') !== 'ink' && glow > 0) {
-    ctx.globalAlpha = alpha * Math.min(1, glow)
-    ctx.filter = `blur(${Math.max(1, base * 0.006)}px)`
-    ctx.drawImage(scratch as CanvasImageSource, 0, 0, w, h)
-    ctx.drawImage(scratch as CanvasImageSource, 0, 0, w, h)
-    ctx.filter = 'none'
+  // Keep only the part the circuit covers, with room for the glow to spread.
+  const blur = Math.max(1, base * 0.006)
+  const pad = Math.ceil(blur * 3) + 2
+  // A turned bar or dial can reach past its (unturned) box: keep the whole frame for those.
+  const t = s(layer, 'circuit')
+  const turned = (t === 'bar' || t === 'dial') && (n(layer, 'rotation') || 0) % 360 !== 0
+  const b = turned ? { x: 0, y: 0, w, h } : circuitBox(layer, w, h)
+  const x0 = Math.max(0, Math.floor(b.x - pad))
+  const y0 = Math.max(0, Math.floor(b.y - pad))
+  const x1 = Math.min(W, Math.ceil(b.x + b.w + pad))
+  const y1 = Math.min(H, Math.ceil(b.y + b.h + pad))
+  const rw = Math.max(1, x1 - x0)
+  const rh = Math.max(1, y1 - y0)
+  const cut = (filter: string): HTMLCanvasElement => {
+    const c = Object.assign(document.createElement('canvas'), { width: rw, height: rh })
+    const cc = c.getContext('2d')!
+    cc.filter = filter
+    cc.drawImage(scratch as CanvasImageSource, x0, y0, rw, rh, 0, 0, rw, rh)
+    return c
   }
-  ctx.globalAlpha = alpha
-  ctx.drawImage(scratch as CanvasImageSource, 0, 0, w, h)
-  ctx.restore()
+  return {
+    key,
+    x: x0,
+    y: y0,
+    sharp: cut('none'),
+    glow: s(layer, 'style') !== 'ink' ? cut(`blur(${blur}px)`) : null
+  }
 }
 
 export function circuitBox(

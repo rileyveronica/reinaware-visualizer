@@ -398,6 +398,7 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void
   }
   if (!canUseVideo(asset)) return
   const layer = makeLayer('blank', asset.name)
+  const drawing = project.selectedId
   if (!addLayer(layer)) return
   // Work on the reactive copy now stored in project.layers.
   useAssetInLayer(
@@ -405,6 +406,13 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void
     asset,
     at
   )
+  if (project.flipbook) {
+    // In a flipbook a picture or video is the background: under every drawing, and
+    // the drawing you were on stays selected so you can keep drawing.
+    const i = project.layers.findIndex((l) => l.id === layer.id)
+    project.layers.push(...project.layers.splice(i, 1))
+    if (drawing) project.selectedId = drawing
+  }
 }
 
 export function removeAsset(id: string): void {

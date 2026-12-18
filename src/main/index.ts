@@ -1,9 +1,10 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { guardClose, registerMediaScheme, setUpFiles } from './files'
 import { setUpExport } from './export'
+import { setUpVideoFrames } from './videoframes'
 
 registerMediaScheme()
 
@@ -73,6 +74,20 @@ app.whenReady().then(() => {
 
   setUpFiles()
   setUpExport()
+  setUpVideoFrames()
+
+  // The page says how wide its top bar needs to be, so the Export button never gets hidden.
+  ipcMain.handle('window:min-width', (event, width: number) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win || !Number.isFinite(width)) return
+    // Never wider than the screen it's on, so the window always fits.
+    const screenW = screen.getDisplayMatching(win.getBounds()).workAreaSize.width
+    const min = Math.max(1100, Math.min(screenW, Math.ceil(width)))
+    const [, minH] = win.getMinimumSize()
+    win.setMinimumSize(min, minH || 700)
+    const [w, h] = win.getSize()
+    if (w < min && !win.isFullScreen() && !win.isMaximized()) win.setSize(min, h)
+  })
 
   ipcMain.on('toggle-fullscreen', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender)

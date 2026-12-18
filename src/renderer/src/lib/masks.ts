@@ -182,6 +182,31 @@ export function paintStroke(
   project.maskVersion++
 }
 
+/**
+ * Draw something (a shape or line) into an empty layer's paint, so it becomes part of
+ * that drawing instead of a layer of its own. `draw` gets the sheet's size.
+ */
+export function stampOnPaint(
+  layerId: string,
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+): void {
+  let sheet = paints.get(layerId)
+  if (!sheet) {
+    sheet = document.createElement('canvas')
+    sheet.width = width
+    sheet.height = height
+    paints.set(layerId, sheet)
+  }
+  const ctx = sheet.getContext('2d')!
+  ctx.save()
+  draw(ctx, sheet.width, sheet.height)
+  ctx.restore()
+  touched.add(layerId)
+  project.maskVersion++
+}
+
 export function clearPaint(layerId: string): void {
   paints.delete(layerId)
   touched.add(layerId)
