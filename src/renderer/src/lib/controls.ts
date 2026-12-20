@@ -224,6 +224,133 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     blend,
     opacity
   ],
+  lasers: [
+    {
+      type: 'select',
+      key: 'mode',
+      label: 'Show',
+      options: [
+        { label: 'Together', value: 'sweep' },
+        { label: 'Cross', value: 'cross' },
+        { label: 'Wave', value: 'wave' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Colors',
+      options: [
+        { label: 'Rainbow', value: 'rainbow' },
+        { label: 'RGB', value: 'rgb' },
+        { label: 'One color', value: 'one' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Laser color' },
+    { type: 'slider', key: 'lasers', label: 'Lasers', min: 1, max: 12, step: 1 },
+    { type: 'slider', key: 'beams', label: 'Beams each', min: 1, max: 7, step: 1 },
+    {
+      type: 'slider',
+      key: 'spread',
+      label: 'Fan width',
+      min: 0.05,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'sweep',
+      label: 'Up and down',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Beam thickness',
+      min: 1,
+      max: 4,
+      step: 0.1,
+      unit: '×'
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'side',
+      label: 'Side to side',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0.25, max: 2, step: 0.05, unit: '×' },
+    {
+      type: 'slider',
+      key: 'stageY',
+      label: 'Lasers from top',
+      min: 0.05,
+      max: 0.95,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'dark',
+      label: 'Black background',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    blend,
+    opacity
+  ],
+  bars: [
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Classic', value: 'classic' },
+        { label: 'Bars only', value: 'simple' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'level',
+      label: 'Colors',
+      options: [
+        { label: 'Soft', value: 'classic' },
+        { label: 'Bright', value: 'full' }
+      ]
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0.1, max: 2, step: 0.05, unit: '×' },
+    { type: 'slider', key: 'flicker', label: 'Flicker', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'slider', key: 'wobble', label: 'Wobble', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'slider',
+      key: 'roll',
+      label: 'Rolling bar',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'scanlines',
+      label: 'Scan lines',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    ...pulse,
+    blend,
+    opacity
+  ],
   cyber: [
     {
       type: 'segment',
@@ -873,6 +1000,15 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       options: [
         { label: 'Normal', value: 0 },
         { label: 'Italic', value: 1 }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'bold',
+      label: 'Weight',
+      options: [
+        { label: 'Normal', value: 0 },
+        { label: 'Bold', value: 1 }
       ]
     },
     {

@@ -32,6 +32,8 @@ import { drawRetro, retroBox } from './retro'
 import { drawPixel, pixelBox } from './pixel'
 import { drawFx } from './fx'
 import { drawSnow } from './snow'
+import { drawColorBars } from './colorbars'
+import { drawLasers } from './lasers'
 import { drawCyberspace } from './cyberspace'
 import { codeBox, drawCodeScroll } from './codescroll'
 import { cropBox, drawCrop } from './crop'
@@ -325,10 +327,19 @@ function drawText(
     }
   }
 
+  // Bold: thicken every font the same way, tracing the letters in their own color (most
+  // bundled fonts come in one weight only).
+  const bold = num(layer, 'bold') ? px * 0.06 : 0
+
   const outline = num(layer, 'outline')
   if (outline > 0) {
     ctx.strokeStyle = str(layer, 'outlineColor')
-    ctx.lineWidth = outline * px * 0.15
+    ctx.lineWidth = outline * px * 0.15 + bold
+    each((s) => ctx.strokeText(s, 0, 0))
+  }
+  if (bold) {
+    ctx.strokeStyle = str(layer, 'color')
+    ctx.lineWidth = bold
     each((s) => ctx.strokeText(s, 0, 0))
   }
   ctx.fillStyle = str(layer, 'color')
@@ -1171,6 +1182,12 @@ export function drawLayer(
         break
       case 'snow':
         drawSnow(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'lasers':
+        drawLasers(ctx, layer, w, h, t)
+        break
+      case 'bars':
+        drawColorBars(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'cyber':
         drawInBox(ctx, layer, w, h, (bw, bh) =>

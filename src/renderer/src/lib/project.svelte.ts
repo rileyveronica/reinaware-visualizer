@@ -27,6 +27,8 @@ export type LayerKind =
   | 'pixel'
   | 'fx'
   | 'snow'
+  | 'bars'
+  | 'lasers'
   | 'cyber'
   | 'code'
 
@@ -230,6 +232,36 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0,
     every: 1
   },
+  lasers: {
+    mode: 'sweep',
+    colors: 'rainbow',
+    color: '#00ff66',
+    lasers: 12,
+    beams: 7,
+    spread: 0.6,
+    sweep: 0.7,
+    thickness: 1.5,
+    glow: 0,
+    side: 0.3,
+    speed: 1,
+    stageY: 0.1,
+    dark: 1,
+    opacity: 1,
+    blend: 'source-over'
+  },
+  bars: {
+    style: 'classic',
+    level: 'classic',
+    speed: 1,
+    flicker: 0,
+    wobble: 0.3,
+    roll: 0.3,
+    scanlines: 0.2,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0,
+    every: 1
+  },
   cyber: {
     /** Placed at x, y, w wide and h tall (parts of the frame); 1 × 1 fills it. */
     x: 0.5,
@@ -384,6 +416,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     outline: 0,
     outlineColor: '#ff2fa6',
     italic: 0,
+    bold: 0,
     direction: 'across',
     float: 0,
     floatSide: 0,
@@ -751,6 +784,8 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   pixel: '8-bit',
   fx: 'Effect',
   snow: 'TV snow',
+  bars: 'Color bars',
+  lasers: 'Laser show',
   cyber: 'Cyberspace',
   code: 'Scrolling code'
 }

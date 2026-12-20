@@ -1076,6 +1076,51 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('snow', 'Snow Crash')
   },
   {
+    id: 'laser-show',
+    group: 'Backgrounds',
+    name: 'Laser show',
+    description: 'Laser beams fanning down from above a dark stage, sweeping gently',
+    art: 'linear-gradient(60deg, transparent 49%, #ff2fa6 50%, transparent 51%), linear-gradient(120deg, transparent 49%, #3ff0ff 50%, transparent 51%), linear-gradient(90deg, transparent 49%, #3ddc97 50%, transparent 51%), #000',
+    make: () => makeLayer('lasers', 'Laser show')
+  },
+  {
+    id: 'laser-green',
+    group: 'Backgrounds',
+    name: 'Green lasers',
+    description: 'Classic green laser fans sweeping gently over the crowd',
+    art: 'linear-gradient(70deg, transparent 49%, #00ff66 50%, transparent 51%), linear-gradient(110deg, transparent 49%, #00ff66 50%, transparent 51%), #000',
+    make: () =>
+      makeLayer('lasers', 'Green lasers', {
+        colors: 'one',
+        color: '#00ff66',
+        mode: 'sweep',
+        beams: 7
+      })
+  },
+  {
+    id: 'off-air',
+    group: 'Backgrounds',
+    name: 'Off Air',
+    description: 'Rainbow color bars, like a TV station gone off the air',
+    art: 'linear-gradient(transparent 67%, #00214c 67% 75%, #fff 75% 82%, #32006a 82% 89%, #000 89%), linear-gradient(90deg, #c0c0c0 0 14.3%, #c0c000 0 28.6%, #00c0c0 0 42.9%, #00c000 0 57.1%, #c000c0 0 71.4%, #c00000 0 85.7%, #0000c0 0)',
+    make: () => makeLayer('bars', 'Off Air')
+  },
+  {
+    id: 'rainbow-bars',
+    group: 'Backgrounds',
+    name: 'Rainbow bars',
+    description: 'Seven bright color bars, top to bottom, with nothing else',
+    art: 'linear-gradient(90deg, #ffffff 0 14.3%, #ffff00 0 28.6%, #00ffff 0 42.9%, #00ff00 0 57.1%, #ff00ff 0 71.4%, #ff0000 0 85.7%, #0000ff 0)',
+    make: () =>
+      makeLayer('bars', 'Rainbow bars', {
+        style: 'simple',
+        level: 'full',
+        wobble: 0,
+        roll: 0,
+        scanlines: 0
+      })
+  },
+  {
     id: 'fly-boxes',
     group: 'Fly-throughs',
     name: 'Neon boxes',
