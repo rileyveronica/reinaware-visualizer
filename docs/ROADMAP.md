@@ -73,7 +73,7 @@ video come from you.
 - Effects: star flares that burst on the beat, disco-ball color reflections, a rainbow
   color cycle for every layer below, and scrolling credits
 - Six looping color-mist backgrounds, drawn with math in ffmpeg (Effects > Backgrounds)
-- Text: italic, and Across, Down, Up or Stacked; text can float gently up and down and side to side
+- Text: italic and bold (each works on every font), and Across, Down, Up or Stacked; text can float gently up and down and side to side
 - Copy, cut, paste and duplicate layers (⌘C, ⌘X, ⌘V, ⌘D), one at a time or a picked
   group, such as two lines making a V; a pasted group drags as one piece
 - Flipbook: pick several drawings (⌘-click) and click **Make flipbook**. They become one
@@ -94,6 +94,11 @@ video come from you.
   into slipping bands with split colors) or **TV** (on: a dot grows into a bright line that
   opens up; off: the reverse), or none; and separately where its parts meet
 - **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines
+- **Off Air** background: rainbow TV color bars (classic or bars only, soft or bright),
+  with wobble, flicker, a rolling bar and scan lines; plus a plain **Rainbow bars** look
+- **Laser show** background: a row of 12 lasers hung near the top of a dark stage, fanning
+  beams down over the crowd, sweeping gently up and down and side to side (no flashing or
+  beat pulse); beam thickness and an optional glow; Together, Cross or Wave; rainbow, RGB or one color (plus a **Green lasers** look)
 - Poster sizes: **4:5** (1080×1350) and **3:4** (1080×1440) next to 16:9, 9:16 and 1:1,
   and a **Poster or flyer** project type (exports a picture, or a short video)
 - **Scrolling code**: whole lines of real hex, binary and addresses with hearts, squares
