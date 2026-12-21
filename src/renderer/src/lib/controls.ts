@@ -259,12 +259,21 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'slider',
-      key: 'sweep',
-      label: 'Up and down',
+      key: 'tiltFrom',
+      label: 'Swing from',
       min: 0,
-      max: 1,
-      step: 0.01,
-      percent: true
+      max: 70,
+      step: 1,
+      unit: '°'
+    },
+    {
+      type: 'slider',
+      key: 'tiltTo',
+      label: 'Swing to',
+      min: 0,
+      max: 70,
+      step: 1,
+      unit: '°'
     },
     {
       type: 'slider',

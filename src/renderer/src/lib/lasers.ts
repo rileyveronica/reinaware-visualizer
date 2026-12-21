@@ -1,8 +1,9 @@
 // Laser show: looking at a stage in the dark, with fans of laser beams shooting out over
 // the audience. A small 3D scene: the lasers hang high above the stage (or stand on it),
 // the camera is in the crowd, and each beam is a straight line out of its laser, so beams
-// aimed at the crowd spread past the edges of the frame like real ones. The fans sweep
-// gently up and down and a little side to side: no flashing, no pulsing on the beat.
+// aimed at the crowd spread past the edges of the frame like real ones. The fans swing
+// gently between two angles from vertical (straight down from above, straight up from the
+// stage) and a little side to side: no flashing, no pulsing on the beat.
 import type { Layer } from './project.svelte'
 
 const n = (l: Layer, k: string): number => Number(l.props[k])
@@ -100,11 +101,15 @@ export function drawLasers(
   const count = Math.max(1, Math.round(n(layer, 'lasers') || 12))
   const beams = Math.max(1, Math.round(n(layer, 'beams') || 7))
   const spread = (n(layer, 'spread') || 0.6) * 1.2 // half the fan's width, in radians
-  const sweep = layer.props.sweep === undefined ? 0.7 : n(layer, 'sweep')
   const stageY = layer.props.stageY === undefined ? 0.1 : n(layer, 'stageY')
-  // Where the fans aim, in the middle of their swing: lasers hung near the top shoot down
-  // over the crowd; lasers down on the stage shoot up.
-  const aim = Math.min(1.1, -0.55 + ((stageY - 0.1) / 0.52) * 1.05)
+  // The swing, in degrees from straight down (or straight up for lasers down on the
+  // stage): each fan tilts from the lower angle out toward the crowd to the higher, and back.
+  const deg = (k: string, d: number): number =>
+    ((layer.props[k] === undefined ? d : n(layer, k)) * Math.PI) / 180
+  const angA = deg('tiltFrom', 0)
+  const angB = deg('tiltTo', 30)
+  // Lasers hung in the top half shoot down; lasers in the bottom half shoot up.
+  const vert = stageY < 0.5 ? -1 : 1
   const Y0 = ((h / 2 - stageY * h) * D) / f
   const colors = s(layer, 'colors') || 'rainbow'
   const one = hexRGB(s(layer, 'color') || '#00ff66')
@@ -122,7 +127,7 @@ export function drawLasers(
   for (let i = 0; i < count; i++) {
     const u = count === 1 ? 0 : i / (count - 1) - 0.5 // -0.5 … 0.5 across the stage
     const ex = u * 7 // a row of lasers, close together
-    // How the fan tilts around its aim: up toward the ceiling, then down toward the crowd.
+    // Where the fan is in its swing: -1 at the "from" angle, 1 at the "to" angle.
     let tilt = Math.sin(phase)
     let yaw = Math.sin(sidePhase) * side * 0.6
     if (mode === 'cross') {
@@ -134,7 +139,10 @@ export function drawLasers(
       tilt = Math.sin(phase - u * Math.PI * 1.5)
       yaw = Math.sin(sidePhase - u * Math.PI) * side * 0.6
     }
-    const elev = aim + tilt * sweep * 0.75
+    // tilt runs -1 … 1; map it onto the swing between the two angles.
+    const lean = angA + (angB - angA) * (tilt + 1) * 0.5
+    const cosL = Math.cos(lean)
+    const sinL = Math.sin(lean)
     const color: RGB =
       colors === 'one'
         ? one
@@ -153,10 +161,11 @@ export function drawLasers(
     ctx.beginPath()
     for (let j = 0; j < beams; j++) {
       const a = yaw + (beams === 1 ? 0 : (j / (beams - 1) - 0.5) * 2 * spread)
-      // The beam's direction: sideways by a, up by elev, and out toward the crowd.
-      const dx = Math.sin(a) * Math.cos(elev)
-      const dy = Math.sin(elev)
-      const dz = -Math.cos(a) * Math.cos(elev)
+      // The fan is a flat curtain of beams. Pointing straight down (or up) it hangs
+      // across the stage; leaning tips it out toward the crowd.
+      const dx = Math.sin(a)
+      const dy = vert * Math.cos(a) * cosL
+      const dz = -Math.cos(a) * sinL
       // Long enough to leave the frame, but never past the camera.
       let len = 40
       if (dz < 0) len = Math.min(len, (D - 0.4) / -dz)
