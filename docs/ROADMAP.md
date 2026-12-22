@@ -96,7 +96,8 @@ video come from you.
 - **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines
 - **Off Air** background: rainbow TV color bars (classic or bars only, soft or bright),
   with wobble, flicker, a rolling bar and scan lines; plus a plain **Rainbow bars** look
-- **Laser show** background: a row of 12 lasers hung near the top of a dark stage, fanning
+- **Laser show** background: a row of 12 lasers along the top edge of a dark stage (slide
+  them anywhere from top to bottom, up to 15px from the edge), fanning
   beams down over the crowd, sweeping gently up and down and side to side (no flashing or
   beat pulse); beam thickness and an optional glow; Together, Cross or Wave; rainbow, RGB or one color (plus a **Green lasers** look)
 - Poster sizes: **4:5** (1080×1350) and **3:4** (1080×1440) next to 16:9, 9:16 and 1:1,

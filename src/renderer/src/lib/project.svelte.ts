@@ -245,7 +245,7 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     glow: 0,
     side: 0.3,
     speed: 1,
-    stageY: 0.1,
+    stageY: 0,
     dark: 1,
     opacity: 1,
     blend: 'source-over'
