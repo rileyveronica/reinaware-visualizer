@@ -23,6 +23,7 @@ export interface Template {
     | 'Crop circles'
     | 'Art Deco frames'
     | 'Art Nouveau frames'
+    | 'Cityscapes'
     | 'Cyberpunk frames'
     | 'Tunnels'
     | 'Spiral tunnels'
@@ -1137,8 +1138,46 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'city-waterfront',
+    group: 'Cityscapes',
+    name: 'Neon waterfront',
+    description: 'A city across the bay, with a lit bridge and its lights in the water',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () =>
+      makeLayer('city', 'Neon waterfront', {
+        view: 'waterfront',
+        color: '#4fd8ff',
+        color2: '#ff5fa2',
+        hazeColor: '#1f4f96'
+      })
+  },
+  {
+    id: 'city-street',
+    group: 'Cityscapes',
+    name: 'Neon street',
+    description: 'Drive down a wet street of neon signs, with air cars overhead',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () => makeLayer('city', 'Neon street', { view: 'street' })
+  },
+  {
+    id: 'city-air',
+    group: 'Cityscapes',
+    name: 'Air traffic',
+    description: 'Fly between the towers with the air cars, high over the street',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () => makeLayer('city', 'Air traffic', { view: 'air' })
+  },
+  {
+    id: 'city-skyline',
+    group: 'Cityscapes',
+    name: 'Night skyline',
+    description: 'Rows of lit buildings sliding past a big moon',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () => makeLayer('city', 'Night skyline', { view: 'skyline' })
+  },
+  {
     id: 'cyberspace',
-    group: 'Fly-throughs',
+    group: 'Cityscapes',
     name: 'Cyberspace',
     description: 'A neon wireframe city of data, flying down its streets. Pulses on the beat',
     art: 'linear-gradient(transparent 55%, #ff2fa6 56%, transparent 58%), linear-gradient(90deg, transparent 20%, #3ff0ff 21% 23%, transparent 24% 70%, #3ff0ff 71% 73%, transparent 74%), #05030c',
@@ -1146,7 +1185,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'cyberspace-fly',
-    group: 'Fly-throughs',
+    group: 'Cityscapes',
     name: 'Cyberspace, flying over',
     description: 'The neon data city from above, in rainbow colors',
     art: 'linear-gradient(transparent 30%, #ff2fa6 31%, transparent 33%), repeating-linear-gradient(90deg, #3ff0ff33 0 2px, transparent 2px 18px), #05030c',

@@ -367,6 +367,65 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     blend,
     opacity
   ],
+  city: [
+    {
+      type: 'select',
+      key: 'view',
+      label: 'View',
+      options: [
+        { label: 'Waterfront', value: 'waterfront' },
+        { label: 'Down the street', value: 'street' },
+        { label: 'Between the towers', value: 'air' },
+        { label: 'Skyline', value: 'skyline' }
+      ]
+    },
+    { type: 'slider', key: 'speed', label: 'Speed', min: 0, max: 4, step: 0.05, unit: '×' },
+    {
+      type: 'slider',
+      key: 'height',
+      label: 'Building height',
+      min: 0.4,
+      max: 2,
+      step: 0.05,
+      unit: '×'
+    },
+    {
+      type: 'slider',
+      key: 'windows',
+      label: 'Lit windows',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'signs',
+      label: 'Neon signs',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true
+    },
+    { type: 'slider', key: 'cars', label: 'Air cars', min: 0, max: 1, step: 0.01, percent: true },
+    { type: 'slider', key: 'rain', label: 'Rain', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'segment',
+      key: 'colors',
+      label: 'Neon colors',
+      options: [
+        { label: 'Two neons', value: 'two' },
+        { label: 'Rainbow', value: 'rainbow' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Neon color' },
+    { type: 'color', key: 'color2', label: 'Second neon color' },
+    { type: 'color', key: 'color3', label: 'Window light' },
+    { type: 'color', key: 'hazeColor', label: 'Night haze' },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    blend,
+    opacity
+  ],
   cyber: [
     {
       type: 'segment',
