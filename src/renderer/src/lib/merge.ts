@@ -17,9 +17,9 @@ import { clearMulti } from './selection.svelte'
 
 /** Whether a layer changes over time, so merging would freeze it. */
 function moves(l: Layer): boolean {
-  // Circuits stand still, and fly-throughs and cyberspace no longer pulse (an old project
+  // Circuits and ornament frames stand still, and fly-throughs and cyberspace no longer pulse (an old project
   // may still have a pulse saved on them).
-  if (l.kind === 'circuit') return false
+  if (l.kind === 'circuit' || l.kind === 'ornament') return false
   const noPulse = l.kind === 'flythrough' || l.kind === 'cyber'
   if (!noPulse && !noBeatMotion(l) && Number(l.props.pulse) > 0) return true
   if (!noBeatMotion(l) && (Number(l.props.float) > 0 || Number(l.props.floatSide) > 0)) return true

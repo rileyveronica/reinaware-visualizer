@@ -172,7 +172,7 @@ Tips for the photo:
 
 ## Circuit frame around a picture
 
-- **Effects** → **Circuit parts** → **Frame corner** (top left, top right, bottom left,
+- **Effects** → **Cyberpunk frames** → **Frame corner** (top left, top right, bottom left,
   bottom right): add each corner as its own layer
 - A corner's position is its outer point: drag it right onto the picture's corner (zoom in
   to line it up exactly). Resizing keeps that point in place
@@ -182,6 +182,16 @@ Tips for the photo:
   Data bars have a **Bar design** too: Data lines, Signal, Segments or Heartbeat
 - Change **Which corner** in Properties. All four start with the same design; if you change
   **Design**, give the other corners the same number so they match
+
+## Art Deco and Art Nouveau frames
+
+- **Effects** → **Art Deco frames** or **Art Nouveau frames**: each design comes as a whole
+  frame, a single corner and a top middle piece
+- Whole frame: **Middle pieces** puts one on the top, top and bottom, all four sides or none.
+  **Distance from the edge** moves the frame in
+- Single corner: pick **Which corner** in Properties, then drag its point into place
+- Top middle piece: drag it anywhere. For the bottom, set **Rotation** to 180°
+- **Style** is Shiny (metal), Flat or Neon, and every color can be changed
 
 ## More hearts
 
