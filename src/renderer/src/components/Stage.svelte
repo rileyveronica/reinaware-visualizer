@@ -930,6 +930,9 @@
     }
     if ((drag?.mode === 'shape' || drag?.mode === 'line') && drag.into) {
       stampIntoDrawing(drag.layer, drag.into)
+    } else if (drag?.mode === 'shape') {
+      // Back to Move, so the new shape can be resized or dragged right away.
+      project.tool = 'move'
     }
     drag = null
   }
