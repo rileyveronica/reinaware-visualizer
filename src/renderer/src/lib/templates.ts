@@ -1177,7 +1177,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'cyberspace',
-    group: 'Fly-throughs',
+    group: 'Cityscapes',
     name: 'Cyberspace',
     description: 'A neon wireframe city of data, flying down its streets. Pulses on the beat',
     art: 'linear-gradient(transparent 55%, #ff2fa6 56%, transparent 58%), linear-gradient(90deg, transparent 20%, #3ff0ff 21% 23%, transparent 24% 70%, #3ff0ff 71% 73%, transparent 74%), #05030c',
@@ -1185,7 +1185,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'cyberspace-fly',
-    group: 'Fly-throughs',
+    group: 'Cityscapes',
     name: 'Cyberspace, flying over',
     description: 'The neon data city from above, in rainbow colors',
     art: 'linear-gradient(transparent 30%, #ff2fa6 31%, transparent 33%), repeating-linear-gradient(90deg, #3ff0ff33 0 2px, transparent 2px 18px), #05030c',

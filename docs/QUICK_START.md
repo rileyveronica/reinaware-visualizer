@@ -199,6 +199,7 @@ Tips for the photo:
 
 - **Effects** → **Cityscapes**: **Neon waterfront**, **Neon street**, **Air traffic** and
   **Night skyline**. Each one fills the frame and keeps moving
+- The wireframe **Cyberspace** cities are here too: down the streets, or flying over
 - Change how many **Lit windows**, **Neon signs** and **Air cars** there are, the **Building
   height**, and add **Rain**
 - **Night haze** sets the mood of the whole city: try blue, purple or orange
