@@ -23,7 +23,7 @@ export interface Template {
     | 'Crop circles'
     | 'Art Deco frames'
     | 'Art Nouveau frames'
-    | 'Circuits'
+    | 'Cyberpunk circuit frames'
     | 'Circuit parts'
     | 'Tunnels'
     | 'Spiral tunnels'
@@ -1637,7 +1637,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-frame',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'Neon circuit frame',
     description: 'Cyberpunk corner brackets and data bars around the edges, with data flowing',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1645,7 +1645,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-engage',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'Ink circuit frame',
     description: 'Gray ink circuits with a gold accent, like a tech blueprint',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1661,7 +1661,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corners',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'Corner brackets',
     description: 'Just the four chamfered corners, in mint',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1675,7 +1675,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-dial',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'HUD dial',
     description: 'Segmented rings turning around a gold core',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1689,7 +1689,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-dial-pink',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'Pink core dial',
     description: 'Violet rings around a pink core',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1704,7 +1704,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-traces',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'Circuit traces',
     description: 'Circuit lines branching from hubs, with light running along them',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1718,7 +1718,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-bar',
-    group: 'Circuits',
+    group: 'Cyberpunk circuit frames',
     name: 'Data bar',
     description: 'Stacked lines with jogs and blinking blocks',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
