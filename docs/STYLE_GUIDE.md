@@ -65,7 +65,8 @@ nothing stands out.
 The fonts people put in their own videos (Text → Basic, Fun, Futuristic) are a separate
 list in `src/renderer/src/lib/fonts.ts`. All are free for commercial use (OFL or Apache),
 bundled through Fontsource, so nothing loads from the internet. Pacifico comes from that
-list.
+list. The **My fonts** tab lists what's installed on the person's own computer; those fonts
+are only used in place, never copied into the app or a project.
 
 Their licenses live in `licenses/`: `fonts-OFL-1.1.txt` (73 fonts) and
 `fonts-Apache-2.0.txt` (4 fonts). Each lists every font it covers with that font's
