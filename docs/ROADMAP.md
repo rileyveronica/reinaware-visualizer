@@ -38,7 +38,8 @@ video come from you.
 - Ladder shape and a Perspective slider for every shape (wide near, narrow far)
 - Fly-throughs that fill any frame (16:9, 9:16, 1:1) and loop seamlessly every 4, 5, 8 or
   10 seconds: checkered and spiral tunnels (round, triangle, square, hexagon, star), neon
-  boxes, diamonds, light beams, a grid corridor, and kaleidoscopes (shards, petals, orbs,
+  boxes, diamonds, light beams, eight grid corridors (diamond gallery, lattice, honeycomb,
+  nested frames, block canyon, cross, twisting prism), and kaleidoscopes (shards, petals, orbs,
   lasers, stars) mirrored 4, 6, 8 or 12 ways. Neon or solid duotone, two colors or rainbow
 - Crop circles: rings, galaxy and Julia spirals, triskelion, seed of life, moon phases;
   neon or pressed into a wheat field; spin or draw in

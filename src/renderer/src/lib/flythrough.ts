@@ -4,7 +4,8 @@
 //   seen from inside, so it rushes toward you. Drawn in log-polar space: a cell at
 //   (u, v) sits at radius e^u and angle v + twist·u, which keeps the checkers square at
 //   every depth and turns them into spirals when twisted.
-// - 3D fly-throughs: neon boxes, diamonds and beams streaming past, or a grid corridor.
+// - 3D fly-throughs: neon boxes, diamonds and beams streaming past, or a grid corridor
+//   (the detailed ones are in gridcorridor.ts).
 // - Kaleidoscopes: shards, petals, orbs, lasers or stars drifting out from the middle.
 //
 // Any scene can be mirrored (4-way, or a 6, 8 or 12 piece kaleidoscope): the scene is
@@ -13,6 +14,7 @@
 //
 // Looping: with Loop set to a length (say 8 s), every moving part goes round a whole
 // number of times in that length, so the end matches the start exactly.
+import { GRID_DESIGNS, PERIOD, drawGridCorridor } from './gridcorridor'
 import { drawInBox } from './placebox'
 import type { Layer } from './project.svelte'
 import { rand } from './random'
@@ -26,6 +28,13 @@ export const FLY_SCENES = [
   { value: 'diamonds', label: 'Diamonds', group: '3d' },
   { value: 'beams', label: 'Light beams', group: '3d' },
   { value: 'corridor', label: 'Grid corridor', group: '3d' },
+  { value: 'gallery', label: 'Neon gallery', group: '3d' },
+  { value: 'lattice', label: 'Lattice hall', group: '3d' },
+  { value: 'honeycomb', label: 'Honeycomb hall', group: '3d' },
+  { value: 'nested', label: 'Nested frames', group: '3d' },
+  { value: 'canyon', label: 'Block canyon', group: '3d' },
+  { value: 'cross', label: 'Cross hall', group: '3d' },
+  { value: 'prism', label: 'Twisting prism', group: '3d' },
   { value: 'shards', label: 'Crystal shards', group: 'kaleido' },
   { value: 'petals', label: 'Petals', group: 'kaleido' },
   { value: 'orbs', label: 'Orbs', group: 'kaleido' },
@@ -619,6 +628,28 @@ function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void
   }
   ctx.globalAlpha = sc.base
 
+  if (GRID_DESIGNS[s(layer, 'scene')]) {
+    drawGridCorridor(ctx, {
+      design: s(layer, 'scene'),
+      w: sc.w,
+      h: sc.h,
+      base: sc.base,
+      travel: moved(sc.t, sc.loop, sc.speed * 0.7, PERIOD),
+      spin: moved(sc.t, sc.loop, n(layer, 'spin') * 0.05, 1) * TAU,
+      paint: sc.paint,
+      bg: s(layer, 'bg'),
+      outline: s(layer, 'colors') === 'two' ? s(layer, 'color2') : s(layer, 'bg'),
+      fill: n(layer, 'fill'),
+      count: n(layer, 'count'),
+      thickness: n(layer, 'thickness'),
+      glow: n(layer, 'glow'),
+      solid: sc.solid,
+      mirrored: n(layer, 'mirror') >= 2
+    })
+    drawHaze(ctx, layer, sc, wireframe)
+    return
+  }
+
   const batch =
     group === 'spiral'
       ? drawSpiral(layer, sc)
@@ -638,7 +669,16 @@ function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void
     outline: s(layer, 'colors') === 'two' ? s(layer, 'color2') : s(layer, 'bg')
   })
 
-  // Haze in the distance (the middle), so far things fade into it.
+  drawHaze(ctx, layer, sc, wireframe)
+}
+
+/** Haze in the distance (the middle), so far things fade into it. */
+function drawHaze(
+  ctx: CanvasRenderingContext2D,
+  layer: Layer,
+  sc: Scene,
+  wireframe: boolean
+): void {
   const fog = wireframe ? 0 : n(layer, 'fog')
   if (fog > 0) {
     const r = Math.hypot(sc.w, sc.h) / 2

@@ -1314,6 +1314,140 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'fly-gallery',
+    group: 'Fly-throughs',
+    name: 'Neon gallery',
+    description: 'Diamond hallways of lit windows, crossing in a mirror',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Neon gallery', {
+        scene: 'gallery',
+        glow: 0.8,
+        mirror: 4,
+        color: '#ff5fc4',
+        color2: '#4a5cff',
+        bg: '#0b0418',
+        fogColor: '#2a0f4a',
+        fog: 0.35,
+        fill: 0.62,
+        count: 0.4
+      })
+  },
+  {
+    id: 'fly-lattice',
+    group: 'Fly-throughs',
+    name: 'Lattice hall',
+    description: 'Neon girders and triangles, mirrored four ways',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Lattice hall', {
+        scene: 'lattice',
+        glow: 0.8,
+        mirror: 4,
+        color: '#3ff0ff',
+        color2: '#a05cff',
+        bg: '#040a18',
+        fogColor: '#0c1f4a',
+        fog: 0.4,
+        fill: 0.45,
+        count: 0.35
+      })
+  },
+  {
+    id: 'fly-honeycomb',
+    group: 'Fly-throughs',
+    name: 'Honeycomb hall',
+    description: 'A six-sided hallway of glowing tiles',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Honeycomb hall', {
+        scene: 'honeycomb',
+        glow: 0.8,
+        color: '#ff9a3f',
+        color2: '#ff2fa6',
+        bg: '#12040f',
+        fogColor: '#3a0f2a',
+        fog: 0.5,
+        fill: 0.5,
+        count: 0.45
+      })
+  },
+  {
+    id: 'fly-nested',
+    group: 'Fly-throughs',
+    name: 'Nested frames',
+    description: 'Squares and diamonds hanging inside an eight-sided hallway',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Nested frames', {
+        scene: 'nested',
+        glow: 0.8,
+        color: '#9b5cff',
+        color2: '#3ff0ff',
+        bg: '#070418',
+        fogColor: '#1a0f4a',
+        fog: 0.4,
+        fill: 0.45,
+        count: 0.3
+      })
+  },
+  {
+    id: 'fly-canyon',
+    group: 'Fly-throughs',
+    name: 'Block canyon',
+    description: 'Fly between walls of neon-edged blocks',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Block canyon', {
+        scene: 'canyon',
+        glow: 0.8,
+        color: '#ff2fa6',
+        color2: '#3f8cff',
+        bg: '#080414',
+        fogColor: '#2a0f4a',
+        fog: 0.5,
+        fill: 0.5,
+        count: 0.6
+      })
+  },
+  {
+    id: 'fly-cross',
+    group: 'Fly-throughs',
+    name: 'Cross hall',
+    description: 'A stepped, cross-shaped hallway of windows',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Cross hall', {
+        scene: 'cross',
+        glow: 0.8,
+        color: '#4fffb0',
+        color2: '#3f8cff',
+        bg: '#03100f',
+        fogColor: '#083a3a',
+        fog: 0.4,
+        fill: 0.45,
+        count: 0.45
+      })
+  },
+  {
+    id: 'fly-prism',
+    group: 'Fly-throughs',
+    name: 'Twisting prism',
+    description: 'A three-sided hallway that twists into the distance',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Twisting prism', {
+        scene: 'prism',
+        glow: 0.8,
+        colors: 'rainbow',
+        bg: '#070414',
+        fogColor: '#1a0a3a',
+        fog: 0.35,
+        fill: 0.45,
+        count: 0.3
+      })
+  },
+  {
     id: 'fly-boxes-kaleido',
     group: 'Fly-throughs',
     name: 'Box kaleidoscope',
