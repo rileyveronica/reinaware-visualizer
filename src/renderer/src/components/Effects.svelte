@@ -7,33 +7,34 @@
   import { drawLayer } from '../lib/render'
   import { clearPreview, preview, showPreview } from '../lib/preview.svelte'
 
+  // Layers and Backgrounds first, then the rest in alphabetical order.
   const groups = [
     'Layers',
     'Backgrounds',
-    'Hearts',
-    'Sea creatures',
     '8-bit',
-    'Flowers',
-    'Fractals',
-    'Antlers',
-    'Crowns & wings',
-    'Skulls',
-    'Spaceships',
     'Alien shapes',
-    'Landscapes',
-    'Crop circles',
+    'Antlers',
     'Art Deco frames',
     'Art Nouveau frames',
-    'Cyberpunk frames',
     'Circuit parts',
-    'Tunnels',
-    'Spiral tunnels',
-    'Fly-throughs',
-    'Kaleidoscopes',
-    'Sacred geometry',
-    'Math shapes',
+    'Crop circles',
+    'Crowns & wings',
+    'Cyberpunk frames',
     'Effects',
-    'Overlays'
+    'Flowers',
+    'Fly-throughs',
+    'Fractals',
+    'Hearts',
+    'Kaleidoscopes',
+    'Landscapes',
+    'Math shapes',
+    'Overlays',
+    'Sacred geometry',
+    'Sea creatures',
+    'Skulls',
+    'Spaceships',
+    'Spiral tunnels',
+    'Tunnels'
   ] as const
 
   // ---- Collapsible sections (remembered between visits) ----
