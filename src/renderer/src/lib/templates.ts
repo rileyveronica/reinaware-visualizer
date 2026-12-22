@@ -24,7 +24,6 @@ export interface Template {
     | 'Art Deco frames'
     | 'Art Nouveau frames'
     | 'Cyberpunk frames'
-    | 'Circuit parts'
     | 'Tunnels'
     | 'Spiral tunnels'
     | 'Fly-throughs'
@@ -1726,7 +1725,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-tl',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Frame corner, top left',
     description: "One corner of a circuit frame. Drag its point onto a picture's corner",
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1741,7 +1740,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-tr',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Frame corner, top right',
     description: "One corner of a circuit frame. Drag its point onto a picture's corner",
     art: 'linear-gradient(225deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1756,7 +1755,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-bl',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Frame corner, bottom left',
     description: "One corner of a circuit frame. Drag its point onto a picture's corner",
     art: 'linear-gradient(45deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1771,7 +1770,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-br',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Frame corner, bottom right',
     description: "One corner of a circuit frame. Drag its point onto a picture's corner",
     art: 'linear-gradient(315deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1786,7 +1785,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-chip',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Chip corner',
     description: 'A corner with a microchip, its pins running out as traces',
     art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
@@ -1802,7 +1801,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-bracket',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'HUD bracket corner',
     description: 'A bold angled bracket with tick marks and arrows',
     art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
@@ -1818,7 +1817,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-corner-stairs',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Data stairs corner',
     description: 'Parallel lines stepping down from the top edge, data flowing',
     art: 'linear-gradient(135deg, transparent 30%, #ff2fa6 31% 34%, transparent 35%), #120f22',
@@ -1834,7 +1833,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-bar-signal',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Signal bar',
     description: 'Level bars bouncing to the music',
     art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
@@ -1848,7 +1847,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-bar-segments',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Segment bar',
     description: 'A bracketed strip of blocks lighting up one after another',
     art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
@@ -1862,7 +1861,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'circuit-bar-pulse',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Heartbeat bar',
     description: 'A heart-monitor line that spikes on the beat',
     art: 'repeating-linear-gradient(90deg, #3ff0ff 0 3px, transparent 3px 7px), #120f22',
@@ -1877,7 +1876,7 @@ export const TEMPLATES: Template[] = [
 
   {
     id: 'part-trace',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Trace',
     description: 'One angled line ending in a node: copy, paste and rotate to build a circuit',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1885,7 +1884,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-trace-down',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Trace (bends down)',
     description: 'An angled line bending the other way, with nodes at both ends',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1899,7 +1898,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-trace-straight',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Straight trace',
     description: 'A straight line with an arrow',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1913,7 +1912,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-bus',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Bus',
     description: 'Parallel traces bending together, like a ribbon cable',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1921,7 +1920,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-node',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Node',
     description: 'A ring and dot, where traces meet',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1929,7 +1928,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-chain',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Circle chain',
     description: 'A short line into a row of circles',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1937,7 +1936,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-reticle',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Target reticle',
     description: 'A targeting sight with crosshairs and turning ticks',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1945,7 +1944,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-radar',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Radar sweep',
     description: 'Rings with a sweeping beam lighting up blips',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1959,7 +1958,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-chip',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Microchip',
     description: 'A chip with pins on every side, lighting up on the beat',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1967,7 +1966,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-hex',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Hexagon cluster',
     description: 'A honeycomb of hexagons, some blinking',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1976,7 +1975,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-barcode',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Barcode strip',
     description: 'Data bars with a scanning line',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1984,7 +1983,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-scope',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Oscilloscope',
     description: 'A screen with a wave that grows on the beat',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -1993,7 +1992,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-loading',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Loading bar',
     description: 'Segments filling up, over and over',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -2001,7 +2000,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-binary',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Binary code',
     description: 'Columns of 0s and 1s scrolling down',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -2015,7 +2014,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-ruler',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Tick ruler',
     description: 'A ruler of tick marks with a sliding marker',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',
@@ -2023,7 +2022,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'part-blocks',
-    group: 'Circuit parts',
+    group: 'Cyberpunk frames',
     name: 'Data blocks',
     description: 'A row of blinking data blocks',
     art: 'linear-gradient(135deg, transparent 30%, #3ff0ff 31% 34%, transparent 35%), #120f22',

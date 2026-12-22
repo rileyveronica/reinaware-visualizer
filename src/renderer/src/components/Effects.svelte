@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  /** Finished tile pictures, by template id. Kept while the app is open. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain cache, nothing on screen follows it
+  const thumbs = new Map<string, HTMLCanvasElement>()
+</script>
+
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { addLayer, project, removeLayer, toast, type Layer } from '../lib/project.svelte'
@@ -16,7 +22,6 @@
     'Antlers',
     'Art Deco frames',
     'Art Nouveau frames',
-    'Circuit parts',
     'Crop circles',
     'Crowns & wings',
     'Cyberpunk frames',
@@ -118,22 +123,75 @@
     else showPreview(t)
   }
 
-  /** Renders a still frame of the effect into a small canvas. */
-  function thumb(canvas: HTMLCanvasElement, t: Template): void {
-    const draw = (): void => {
-      const layer = t.make?.()
-      const ctx = canvas.getContext('2d')
-      if (!layer || !ctx) return
-      ctx.fillStyle = '#05040a'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.save()
-      // Rendered a couple of seconds in, so moving effects have something on screen.
-      drawLayer(ctx, layer, canvas.width, canvas.height, 2.2)
-      ctx.restore()
+  // ---- Tile pictures ----
+  // Drawn one at a time, with a breath between them: some (fractals) are heavy, and drawing
+  // a whole group at once froze the app for seconds. Finished ones are kept (see thumbs),
+  // so opening a group again is instant.
+  type Tile = { canvas: HTMLCanvasElement; t: Template }
+  let queue: Tile[] = []
+  let drawing = false
+  /** How many tiles each group still has to draw; its heading shows a spinner until 0. */
+  const waiting = $state<Record<string, number>>({})
+
+  function drawTile({ canvas, t }: Tile): void {
+    const layer = t.make?.()
+    const ctx = canvas.getContext('2d')
+    if (!layer || !ctx) return
+    ctx.fillStyle = '#05040a'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.save()
+    // Rendered a couple of seconds in, so moving effects have something on screen.
+    drawLayer(ctx, layer, canvas.width, canvas.height, 2.2)
+    ctx.restore()
+    const copy = document.createElement('canvas')
+    copy.width = canvas.width
+    copy.height = canvas.height
+    copy.getContext('2d')!.drawImage(canvas, 0, 0)
+    thumbs.set(t.id, copy)
+  }
+
+  /** Waits until the screen has been updated, so the spinner and new tiles show. */
+  const nextFrame = (): Promise<void> =>
+    new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+
+  async function drawQueue(): Promise<void> {
+    if (drawing) return
+    drawing = true
+    await nextFrame()
+    for (let tile = queue.shift(); tile; tile = queue.shift()) {
+      const now = tile
+      try {
+        drawTile(now)
+        // Text needs its font; if drawing it started a font loading, draw again after.
+        if (document.fonts.status === 'loading') void document.fonts.ready.then(() => drawTile(now))
+      } catch (e) {
+        console.error(`Could not draw the ${now.t.name} tile`, e)
+      }
+      waiting[now.t.group]--
+      await nextFrame()
     }
-    draw()
-    // Text needs its font; redraw once fonts are ready.
-    void document.fonts.ready.then(draw)
+    drawing = false
+  }
+
+  /** Shows a still picture of the effect in a small canvas, now or when its turn comes. */
+  function thumb(canvas: HTMLCanvasElement, t: Template): { destroy: () => void } | void {
+    const done = thumbs.get(t.id)
+    if (done) {
+      canvas.getContext('2d')?.drawImage(done, 0, 0)
+      return
+    }
+    const tile = { canvas, t }
+    queue.push(tile)
+    waiting[t.group] = (waiting[t.group] ?? 0) + 1
+    void drawQueue()
+    return {
+      // The group was closed before this tile's turn.
+      destroy: () => {
+        if (!queue.includes(tile)) return
+        queue = queue.filter((q) => q !== tile)
+        waiting[t.group]--
+      }
+    }
   }
 
   onDestroy(clearPreview)
@@ -177,6 +235,9 @@
         <path d="M9 6l6 6-6 6" />
       </svg>
       {group}
+      {#if waiting[group] > 0}
+        <span class="spin" role="status" aria-label="Loading"></span>
+      {/if}
       <span class="count">{count}</span>
     </button>
   </h4>
@@ -327,6 +388,31 @@
 
   .chev.open {
     transform: rotate(90deg);
+  }
+
+  .spin {
+    width: 12px;
+    height: 12px;
+    margin-left: 4px;
+    border: 2px solid var(--pink);
+    border-right-color: transparent;
+    border-radius: 50%;
+    /* Fades in after a moment, so quick groups don't flash it. */
+    animation:
+      spin 0.8s linear infinite,
+      spin-in 0.15s 0.12s both;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes spin-in {
+    from {
+      opacity: 0;
+    }
   }
 
   .count {

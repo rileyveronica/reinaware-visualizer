@@ -172,7 +172,7 @@ Tips for the photo:
 
 ## Circuit frame around a picture
 
-- **Effects** → **Circuit parts** → **Frame corner** (top left, top right, bottom left,
+- **Effects** → **Cyberpunk frames** → **Frame corner** (top left, top right, bottom left,
   bottom right): add each corner as its own layer
 - A corner's position is its outer point: drag it right onto the picture's corner (zoom in
   to line it up exactly). Resizing keeps that point in place
