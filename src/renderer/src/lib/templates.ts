@@ -1619,6 +1619,165 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'wire-hyperdiamond',
+    group: 'Alien shapes',
+    name: 'Hyperdiamond',
+    description: 'A 4D crystal folding through itself',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Hyperdiamond', {
+        model: 'hyperdiamond',
+        motion: 'spin',
+        speed: 0.6,
+        tilt: 15,
+        color: '#3ff0ff',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'wire-hyperdonut',
+    group: 'Alien shapes',
+    name: 'Hyperdonut',
+    description: 'A 4D donut whose inside keeps flowing to the outside',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Hyperdonut', {
+        model: 'hyperdonut',
+        motion: 'tumble',
+        speed: 0.5,
+        tilt: 20,
+        colors: 'rainbow'
+      })
+  },
+  {
+    id: 'wire-mobius',
+    group: 'Alien shapes',
+    name: 'Mobius strip',
+    description: 'A twisted band with only one side',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Mobius strip', {
+        model: 'mobius',
+        motion: 'tumble',
+        speed: 0.4,
+        tilt: 20,
+        color: '#ffd23f',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'wire-klein',
+    group: 'Alien shapes',
+    name: 'Klein bottle',
+    description: 'A twisted ring with no inside or outside',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Klein bottle', {
+        model: 'klein',
+        motion: 'tumble',
+        speed: 0.4,
+        tilt: 25,
+        color: '#9b5cff',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'wire-gyroscope',
+    group: 'Alien shapes',
+    name: 'Alien gyroscope',
+    description: 'Three rings turning around a glowing core',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Alien gyroscope', {
+        model: 'gyroscope',
+        motion: 'spin',
+        speed: 0.6,
+        tilt: 15,
+        color: '#3ff0ff',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wire-crystals',
+    group: 'Alien shapes',
+    name: 'Crystal cluster',
+    description: 'Six-sided crystals growing out in every direction',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Crystal cluster', {
+        model: 'crystals',
+        motion: 'spin',
+        speed: 0.5,
+        tilt: 10,
+        color: '#3ddc97',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'wire-pyramid',
+    group: 'Alien shapes',
+    name: 'Floating pyramid',
+    description: 'A pyramid hovering in pieces, with rings around it',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Floating pyramid', {
+        model: 'pyramid',
+        motion: 'spin',
+        speed: 0.5,
+        tilt: -12,
+        color: '#ffd23f',
+        color2: '#ff2fa6'
+      })
+  },
+  {
+    id: 'wire-spikes',
+    group: 'Alien shapes',
+    name: 'Spiked star',
+    description: 'A star with twenty long spikes',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Spiked star', {
+        model: 'spikes',
+        motion: 'tumble',
+        speed: 0.5,
+        tilt: 0,
+        color: '#ff2fa6',
+        color2: '#9b5cff'
+      })
+  },
+  {
+    id: 'wire-wormhole',
+    group: 'Alien shapes',
+    name: 'Wormhole',
+    description: 'Two twisting funnels joined by a narrow throat',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Wormhole', {
+        model: 'wormhole',
+        motion: 'spin',
+        speed: 0.6,
+        tilt: -22,
+        color: '#9b5cff',
+        color2: '#3ff0ff'
+      })
+  },
+  {
+    id: 'wire-helix',
+    group: 'Alien shapes',
+    name: 'Alien DNA',
+    description: 'DNA with three strands instead of two',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Alien DNA', {
+        model: 'helix',
+        motion: 'spin',
+        speed: 0.7,
+        tilt: 8,
+        color: '#3ddc97',
+        color2: '#9b5cff'
+      })
+  },
+  {
     id: 'wire-tesseract',
     group: 'Alien shapes',
     name: 'Tesseract',
