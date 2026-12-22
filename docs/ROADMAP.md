@@ -51,7 +51,9 @@ video come from you.
 - Circuit parts to build your own circuit: trace, bus, node, circle chain, reticle, radar,
   microchip, hexagons, barcode, oscilloscope, loading bar, binary code, ruler, data blocks
 - Heads: gray alien and a woman's face with long hair, as 3D wireframes
-- Alien shapes: geodesic orb, star tetrahedron, endless knot, tesseract (4D cube);
+- Alien shapes: geodesic orb, star tetrahedron, endless knot, tesseract (4D cube),
+  hyperdiamond and hyperdonut (4D), Mobius strip, Klein bottle, gyroscope, crystal cluster,
+  floating pyramid, spiked star, wormhole, three-strand DNA;
   more ships: mothership, ring ship. Turn, tilt and roll on all three axes
 - 3D wireframes that turn in space and fade into the distance: skull, flying saucer,
   starfighter, cruiser; antlers can be 3D wireframes too

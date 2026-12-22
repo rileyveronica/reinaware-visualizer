@@ -942,6 +942,287 @@ export function tesseract(T: number): Mesh {
   return m
 }
 
+/** A surface as a net of lines: `at(u, v)` gives its point, with u and v from 0 to 1. */
+function net(at: (u: number, v: number) => V3, us: number, vs: number): Mesh {
+  const m = mesh()
+  for (let i = 0; i <= us; i++)
+    polyline(
+      m,
+      Array.from({ length: vs + 1 }, (_, j) => at(i / us, j / vs))
+    )
+  for (let j = 0; j <= vs; j++)
+    polyline(
+      m,
+      Array.from({ length: us + 1 }, (_, i) => at(i / us, j / vs))
+    )
+  return m
+}
+
+type V4 = [number, number, number, number]
+
+/** Turn a 4D point through the fourth dimension, then flatten it to its 3D shadow. */
+function shadow([x, y, z, w]: V4, a: number, b: number, size: number): V3 {
+  const x1 = x * Math.cos(a) - w * Math.sin(a)
+  const w1 = x * Math.sin(a) + w * Math.cos(a)
+  const y1 = y * Math.cos(b) - w1 * Math.sin(b)
+  const w2 = y * Math.sin(b) + w1 * Math.cos(b)
+  const k = size / (2.2 - w2)
+  return [x1 * k, y1 * k, z * k]
+}
+
+/** The 24-cell: a perfect 4D crystal with nothing like it in 3D. */
+export function hyperdiamond(T: number): Mesh {
+  const m = mesh()
+  const pts: V4[] = []
+  // Every way to put +1 or -1 in two of the four places.
+  for (let i = 0; i < 4; i++)
+    for (let j = i + 1; j < 4; j++)
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) {
+          const p: V4 = [0, 0, 0, 0]
+          p[i] = a * Math.SQRT1_2
+          p[j] = b * Math.SQRT1_2
+          pts.push(p)
+        }
+  for (const p of pts) pt(m, shadow(p, T * 0.5, T * 0.31, 2.15))
+  for (let i = 0; i < pts.length; i++)
+    for (let j = i + 1; j < pts.length; j++)
+      if (Math.abs(Math.hypot(...pts[i].map((c, k) => c - pts[j][k])) - 1) < 0.01) edge(m, i, j)
+  return m
+}
+
+/** A donut that lives in 4D: as it turns, its inside flows through to its outside. */
+export function hyperdonut(T: number): Mesh {
+  return net(
+    (u, v) => {
+      const a = u * Math.PI * 2
+      const b = v * Math.PI * 2
+      const q = Math.SQRT1_2
+      return shadow(
+        [q * Math.cos(a), q * Math.cos(b), q * Math.sin(b), q * Math.sin(a)],
+        T * 0.5,
+        0,
+        2.15
+      )
+    },
+    24,
+    24
+  )
+}
+
+/** A Mobius strip: a band with a half twist, so it has only one side. */
+export function mobius(): Mesh {
+  return net(
+    (u, v) => {
+      const a = u * Math.PI * 2
+      const across = (v - 0.5) * 0.75
+      const r = 0.78 + across * Math.cos(a / 2)
+      return [r * Math.cos(a), across * Math.sin(a / 2), r * Math.sin(a)]
+    },
+    48,
+    5
+  )
+}
+
+/** A Klein bottle: a surface with no inside or outside, a figure 8 twisted into a ring. */
+export function klein(): Mesh {
+  return net(
+    (u, v) => {
+      const a = u * Math.PI * 2
+      const b = v * Math.PI * 2
+      const p = Math.sin(b) * 0.42
+      const q = Math.sin(2 * b) * 0.26
+      const r = 0.68 + p * Math.cos(a / 2) - q * Math.sin(a / 2)
+      return [r * Math.cos(a), p * Math.sin(a / 2) + q * Math.cos(a / 2), r * Math.sin(a)]
+    },
+    36,
+    20
+  )
+}
+
+/** An alien machine: three rings, one inside the other, each turning its own way. */
+export function gyroscope(T: number): Mesh {
+  const m = geodesic(1, ([x, y, z]) => [x * 0.24, y * 0.24, z * 0.24])
+  const rings: [number, number, number][] = [
+    // How big, how fast, which way it leans.
+    [1.08, 0.5, 0],
+    [0.82, -0.8, 1.1],
+    [0.57, 1.2, 2.2]
+  ]
+  for (const [R, speed, lean] of rings) {
+    const a = T * speed + lean
+    const place = (x: number, y: number, z: number): V3 => {
+      // Spin around a line in the ring's own flat, then lean.
+      const y1 = y * Math.cos(a) - z * Math.sin(a)
+      const z1 = y * Math.sin(a) + z * Math.cos(a)
+      return [
+        x * Math.cos(lean) - y1 * Math.sin(lean),
+        x * Math.sin(lean) + y1 * Math.cos(lean),
+        z1
+      ]
+    }
+    const steps = 40
+    const edges = [
+      [R, -0.05],
+      [R, 0.05],
+      [R - 0.1, 0.05],
+      [R - 0.1, -0.05]
+    ].map(([r, z]) =>
+      polyline(
+        m,
+        Array.from({ length: steps }, (_, i) => {
+          const b = (i / steps) * Math.PI * 2
+          return place(Math.cos(b) * r, Math.sin(b) * r, z)
+        }),
+        true
+      )
+    )
+    // Notches around the band.
+    for (let i = 0; i < steps; i += 2)
+      for (let k = 0; k < 4; k++) edge(m, edges[k][i], edges[(k + 1) % 4][i])
+  }
+  return m
+}
+
+/** A cluster of six-sided crystals growing out from the middle. */
+export function crystals(): Mesh {
+  const m = mesh()
+  const grow = (yaw: number, up: number, len: number, r: number): void => {
+    const d: V3 = [Math.cos(yaw) * Math.cos(up), Math.sin(up), Math.sin(yaw) * Math.cos(up)]
+    const a: V3 = [-Math.sin(yaw), 0, Math.cos(yaw)]
+    const b = cross(d, a)
+    const around = (dist: number, size: number): number[] =>
+      polyline(
+        m,
+        Array.from({ length: 6 }, (_, k): V3 => {
+          const t = (k / 6) * Math.PI * 2
+          const c = Math.cos(t) * size
+          const e = Math.sin(t) * size
+          return [0, 1, 2].map((i) => d[i] * dist + a[i] * c + b[i] * e) as V3
+        }),
+        true
+      )
+    const low = around(0.08, r * 0.6)
+    const mid = around(len * 0.35, r)
+    const top = around(len * 0.75, r * 0.92)
+    const tip = pt(m, [d[0] * len, d[1] * len, d[2] * len])
+    for (let k = 0; k < 6; k++) {
+      edge(m, low[k], mid[k])
+      edge(m, mid[k], top[k])
+      edge(m, top[k], tip)
+    }
+  }
+  // One tall crystal up and one down, with two crowns of smaller ones between.
+  grow(0, Math.PI / 2, 1.15, 0.2)
+  grow(0, -Math.PI / 2, 0.95, 0.17)
+  for (let i = 0; i < 5; i++) {
+    grow((i / 5) * Math.PI * 2, 0.62, i % 2 ? 0.85 : 1.02, 0.15)
+    grow(((i + 0.5) / 5) * Math.PI * 2, -0.45, i % 2 ? 0.9 : 0.72, 0.13)
+  }
+  return m
+}
+
+/** A pyramid that floats in pieces, with its top lifted off and rings around it. */
+export function pyramid(): Mesh {
+  const m = mesh()
+  const square = (y: number, r: number): number[] =>
+    polyline(
+      m,
+      [
+        [r, y, r],
+        [-r, y, r],
+        [-r, y, -r],
+        [r, y, -r]
+      ],
+      true
+    )
+  /** A slice of a pyramid between two heights, with courses of stone. */
+  const slice = (y0: number, r0: number, y1: number, r1: number, courses: number): void => {
+    let prev = square(y0, r0)
+    for (let i = 1; i <= courses; i++) {
+      const f = i / courses
+      const next = square(y0 + (y1 - y0) * f, r0 + (r1 - r0) * f)
+      for (let k = 0; k < 4; k++) edge(m, prev[k], next[k])
+      prev = next
+    }
+  }
+  slice(-0.35, 0.72, 0.22, 0.34, 5)
+  slice(0.36, 0.3, 0.8, 0.004, 3)
+  slice(-0.48, 0.62, -0.95, 0.004, 3)
+  for (const [y, r] of [
+    [0.29, 0.62],
+    [-0.415, 1.12],
+    [-0.415, 1.04]
+  ])
+    polyline(
+      m,
+      ring([0, y, 0], r, r, 40).map(([x, z]): V3 => [x, y, z - y]),
+      true
+    )
+  return m
+}
+
+/** A star with a spike on every face of a 20-sided ball. */
+export function spikes(): Mesh {
+  const m = mesh()
+  const g = (1 + Math.sqrt(5)) / 2
+  const size = 0.5 / Math.hypot(1, g)
+  const ball: V3[] = []
+  for (const a of [-1, 1]) for (const b of [-g, g]) ball.push([0, a, b], [a, b, 0], [b, 0, a])
+  const near = (p: V3, q: V3): boolean =>
+    Math.abs(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) - 2) < 0.01
+  for (const [x, y, z] of ball) pt(m, [x * size, y * size, z * size])
+  for (let i = 0; i < 12; i++)
+    for (let j = i + 1; j < 12; j++) {
+      if (!near(ball[i], ball[j])) continue
+      edge(m, i, j)
+      for (let k = j + 1; k < 12; k++) {
+        if (!near(ball[i], ball[k]) || !near(ball[j], ball[k])) continue
+        const c = [0, 1, 2].map((a) => ball[i][a] + ball[j][a] + ball[k][a]) as V3
+        const far = 1.15 / Math.hypot(...c)
+        const tip = pt(m, [c[0] * far, c[1] * far, c[2] * far])
+        for (const corner of [i, j, k]) edge(m, corner, tip)
+      }
+    }
+  return m
+}
+
+/** Two funnels joined at a narrow throat, their lines twisting on the way through. */
+export function wormhole(): Mesh {
+  return net(
+    (u, v) => {
+      const y = (v - 0.5) * 2
+      const r = 0.2 + 0.78 * Math.abs(y) ** 2.2
+      const a = u * Math.PI * 2 + y * 1.3
+      return [Math.cos(a) * r, y * 0.66, Math.sin(a) * r]
+    },
+    24,
+    18
+  )
+}
+
+/** Alien DNA: three strands instead of two, joined by triangles. */
+export function helix(): Mesh {
+  const m = mesh()
+  const strand = (k: number, f: number): V3 => {
+    const a = f * Math.PI * 3.2 + (k / 3) * Math.PI * 2
+    return [Math.cos(a) * 0.42, (f - 0.5) * 2.1, Math.sin(a) * 0.42]
+  }
+  for (let k = 0; k < 3; k++)
+    merge(
+      m,
+      tube(
+        Array.from({ length: 61 }, (_, i) => strand(k, i / 60)),
+        () => 0.05,
+        4,
+        2
+      )
+    )
+  for (let i = 0; i <= 15; i++)
+    polyline(m, [strand(0, i / 15), strand(1, i / 15), strand(2, i / 15)], true)
+  return m
+}
+
 /** A huge mothership: a wide layered disc with a ring of lights and a glowing core. */
 export function mothership(): Mesh {
   const m = lathe(
@@ -1021,7 +1302,17 @@ export const WIRE_MODELS = [
   { value: 'geodesic', label: 'Geodesic orb' },
   { value: 'merkaba', label: 'Star tetrahedron' },
   { value: 'knot', label: 'Endless knot' },
-  { value: 'tesseract', label: 'Tesseract (4D cube)' }
+  { value: 'tesseract', label: 'Tesseract (4D cube)' },
+  { value: 'hyperdiamond', label: 'Hyperdiamond (4D crystal)' },
+  { value: 'hyperdonut', label: 'Hyperdonut (4D donut)' },
+  { value: 'mobius', label: 'Mobius strip' },
+  { value: 'klein', label: 'Klein bottle' },
+  { value: 'gyroscope', label: 'Alien gyroscope' },
+  { value: 'crystals', label: 'Crystal cluster' },
+  { value: 'pyramid', label: 'Floating pyramid' },
+  { value: 'spikes', label: 'Spiked star' },
+  { value: 'wormhole', label: 'Wormhole' },
+  { value: 'helix', label: 'Alien DNA' }
 ] as const
 
 const BUILDERS: Record<string, () => Mesh> = {
@@ -1036,13 +1327,28 @@ const BUILDERS: Record<string, () => Mesh> = {
   ringship,
   geodesic: () => geodesic(),
   merkaba,
-  knot
+  knot,
+  mobius,
+  klein,
+  crystals,
+  pyramid,
+  spikes,
+  wormhole,
+  helix
+}
+
+/** These change shape as they turn (through 4D, or part by part): built every frame. */
+const MOVING: Record<string, (T: number) => Mesh> = {
+  tesseract,
+  hyperdiamond,
+  hyperdonut,
+  gyroscope
 }
 
 const models = new Map<string, Mesh>()
 function model(name: string, T: number): Mesh {
-  // The tesseract changes shape as it turns through 4D, so it is built every frame.
-  if (name === 'tesseract') return tesseract(T)
+  const moving = MOVING[name]
+  if (moving) return moving(T)
   let m = models.get(name)
   if (!m) {
     m = (BUILDERS[name] ?? skull)()
