@@ -299,8 +299,8 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       type: 'slider',
       key: 'stageY',
       label: 'Lasers from top',
-      min: 0.05,
-      max: 0.95,
+      min: 0,
+      max: 1,
       step: 0.01,
       percent: true
     },

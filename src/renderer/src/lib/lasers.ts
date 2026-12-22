@@ -110,7 +110,11 @@ export function drawLasers(
   const angB = deg('tiltTo', 30)
   // Lasers hung in the top half shoot down; lasers in the bottom half shoot up.
   const vert = stageY < 0.5 ? -1 : 1
-  const Y0 = ((h / 2 - stageY * h) * D) / f
+  // Slid all the way up or down, the lasers stop 15px from the edge (on a 1080 frame;
+  // scaled with the frame, so the preview and every export size match).
+  const edge = (15 * Math.min(w, h)) / 1080
+  const rowY = Math.max(edge, Math.min(h - edge, stageY * h))
+  const Y0 = ((h / 2 - rowY) * D) / f
   const colors = s(layer, 'colors') || 'rainbow'
   const one = hexRGB(s(layer, 'color') || '#00ff66')
   // Beam thickness: 1× is a fine line; up to 4× for bold beams.
