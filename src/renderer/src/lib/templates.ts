@@ -1,5 +1,5 @@
 // Layer types you can add from the Effects tab (the basic ones are in its Layers group).
-import { makeLayer, type Layer } from './project.svelte'
+import { makeLayer, type Layer, type Props } from './project.svelte'
 
 export interface Template {
   id: string
@@ -21,6 +21,8 @@ export interface Template {
     | 'Alien shapes'
     | 'Landscapes'
     | 'Crop circles'
+    | 'Art Deco frames'
+    | 'Art Nouveau frames'
     | 'Circuits'
     | 'Circuit parts'
     | 'Tunnels'
@@ -35,7 +37,96 @@ export interface Template {
   make?: () => Layer
 }
 
+/** Each frame design as a whole frame, a corner and a middle piece. */
+function ornaments(
+  group: Template['group'],
+  designs: { design: string; name: string; about: string; props?: Props }[]
+): Template[] {
+  const art = 'linear-gradient(135deg, #d9b45a 12%, transparent 13%), #120f22'
+  const pieces: { piece: string; name: string; about: string; props: Props }[] = [
+    {
+      piece: 'frame',
+      name: 'frame',
+      about: 'A whole frame with four corners and pieces in the middle of the top and bottom',
+      props: {}
+    },
+    {
+      piece: 'corner',
+      name: 'corner',
+      about: 'One corner. Pick which corner in Properties, and drag its point into place',
+      props: { x: 0.03, y: 0.05, size: 1.8 }
+    },
+    {
+      piece: 'middle',
+      name: 'top middle',
+      about: 'A piece for the middle of the top edge. Turn it to use it on a side or the bottom',
+      props: { x: 0.5, y: 0.05, size: 1.8 }
+    }
+  ]
+  return pieces.flatMap((p) =>
+    designs.map((d): Template => {
+      const name = `${d.name} ${p.name}`
+      return {
+        id: `ornament-${d.design}-${p.piece}`,
+        group,
+        name,
+        description: `${d.about}. ${p.about}`,
+        art,
+        make: () =>
+          makeLayer('ornament', name, {
+            design: d.design,
+            piece: p.piece,
+            ...p.props,
+            ...d.props
+          })
+      }
+    })
+  )
+}
+
 export const TEMPLATES: Template[] = [
+  ...ornaments('Art Deco frames', [
+    { design: 'sunburst', name: 'Sunburst', about: 'Gold and teal rays fanning out' },
+    {
+      design: 'skyscraper',
+      name: 'Skyscraper',
+      about: 'Stepped lines and towers, like a 1930s skyscraper',
+      props: { color2: '#8c2f3f' }
+    },
+    { design: 'scales', name: 'Scallop', about: 'Overlapping scallops, like fish scales' },
+    {
+      design: 'diamond',
+      name: 'Diamond',
+      about: 'Nested diamonds, chevrons and triangles',
+      props: { color2: '#2f3f8c' }
+    }
+  ]),
+  ...ornaments('Art Nouveau frames', [
+    {
+      design: 'vine',
+      name: 'Vine',
+      about: 'Long curling vines with leaves, berries and buds',
+      props: { color2: '#c8577a' }
+    },
+    {
+      design: 'lily',
+      name: 'Lily',
+      about: 'Open lilies with curving stems and buds',
+      props: { color2: '#f2e3c9' }
+    },
+    {
+      design: 'rose',
+      name: 'Rose',
+      about: 'Roses with leaves and curling stems',
+      props: { color2: '#c23b5a' }
+    },
+    {
+      design: 'peacock',
+      name: 'Peacock',
+      about: 'Peacock feathers fanning out',
+      props: { color2: '#2b5fae', color3: '#3f8f6f' }
+    }
+  ]),
   {
     id: 'blank',
     group: 'Layers',

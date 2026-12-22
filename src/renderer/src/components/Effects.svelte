@@ -22,6 +22,8 @@
     'Alien shapes',
     'Landscapes',
     'Crop circles',
+    'Art Deco frames',
+    'Art Nouveau frames',
     'Circuits',
     'Circuit parts',
     'Tunnels',

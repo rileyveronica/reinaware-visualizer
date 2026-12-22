@@ -183,6 +183,16 @@ Tips for the photo:
 - Change **Which corner** in Properties. All four start with the same design; if you change
   **Design**, give the other corners the same number so they match
 
+## Art Deco and Art Nouveau frames
+
+- **Effects** → **Art Deco frames** or **Art Nouveau frames**: each design comes as a whole
+  frame, a single corner and a top middle piece
+- Whole frame: **Middle pieces** puts one on the top, top and bottom, all four sides or none.
+  **Distance from the edge** moves the frame in
+- Single corner: pick **Which corner** in Properties, then drag its point into place
+- Top middle piece: drag it anywhere. For the bottom, set **Rotation** to 180°
+- **Style** is Shiny (metal), Flat or Neon, and every color can be changed
+
 ## More hearts
 
 - **3D beating heart**: a shaded red heart, lighter at the top left and darker at the
