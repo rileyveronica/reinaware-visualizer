@@ -73,6 +73,8 @@
         return 'background:linear-gradient(60deg,transparent 47%,#ff2fa6 50%,transparent 53%),linear-gradient(120deg,transparent 47%,#3ff0ff 50%,transparent 53%),#000'
       case 'bars':
         return 'background:linear-gradient(90deg,#c0c0c0 0 14.3%,#c0c000 0 28.6%,#00c0c0 0 42.9%,#00c000 0 57.1%,#c000c0 0 71.4%,#c00000 0 85.7%,#0000c0 0)'
+      case 'city':
+        return `background:repeating-linear-gradient(90deg,transparent 0 3px,#120f22 3px 6px),repeating-linear-gradient(${layer.props.color3} 0 2px,#120f22 2px 5px)`
       case 'cyber':
         return `background:linear-gradient(transparent 55%,${layer.props.color2} 56%,transparent 58%),linear-gradient(90deg,transparent 30%,${layer.props.color} 31% 33%,transparent 34% 62%,${layer.props.color} 63% 65%,transparent 66%),#05030c`
       case 'retro':

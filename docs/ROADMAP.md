@@ -46,6 +46,9 @@ video come from you.
   endless grid, with a striped sun
 - Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through and an
   endless grid, with a striped sun
+- **Cityscapes**: a cyberpunk city at night, with lit windows, air cars and neon signs in a
+  made-up alphabet; a waterfront with a bridge and reflections, a wet street, between the
+  towers, and a skyline; optional rain
 - Cyberpunk circuits (from the Engage artwork): circuit frame, corner brackets, HUD dials,
   circuit traces and data bars; neon or ink, with turning rings and flowing data
 - Circuit parts to build your own circuit: trace, bus, node, circle chain, reticle, radar,

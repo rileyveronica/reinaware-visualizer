@@ -31,6 +31,7 @@ export type LayerKind =
   | 'bars'
   | 'lasers'
   | 'cyber'
+  | 'city'
   | 'code'
 
 export type Props = Record<string, number | string>
@@ -279,6 +280,29 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     color2: '#ff2fa6',
     glow: 0.6,
     background: 1,
+    opacity: 1,
+    blend: 'source-over'
+  },
+  city: {
+    /** Placed at x, y, w wide and h tall (parts of the frame); 1 × 1 fills it. */
+    x: 0.5,
+    y: 0.5,
+    w: 1,
+    h: 1,
+    /** street, air, skyline or waterfront. */
+    view: 'waterfront',
+    speed: 1,
+    height: 1,
+    windows: 0.45,
+    signs: 0.7,
+    cars: 0.7,
+    rain: 0,
+    colors: 'two',
+    color: '#3ff0ff',
+    color2: '#ff2fa6',
+    color3: '#ffd08a',
+    hazeColor: '#5a2a9c',
+    glow: 0.7,
     opacity: 1,
     blend: 'source-over'
   },
@@ -813,6 +837,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   bars: 'Color bars',
   lasers: 'Laser show',
   cyber: 'Cyberspace',
+  city: 'Cityscape',
   code: 'Scrolling code'
 }
 
@@ -965,6 +990,7 @@ export function sizeKeys(layer: Layer): string[] {
     case 'code':
     case 'flythrough':
     case 'cyber':
+    case 'city':
       return ['w', 'h']
     default:
       return ['size']
@@ -977,8 +1003,7 @@ export function sizeKeys(layer: Layer): string[] {
  */
 export function stretchKeys(layer: Layer): { x: string; y: string } | null {
   if (layer.kind === 'shape') return { x: 'w', y: 'h' }
-  if (layer.kind === 'code' || layer.kind === 'flythrough' || layer.kind === 'cyber')
-    return { x: 'w', y: 'h' }
+  if (['code', 'flythrough', 'cyber', 'city'].includes(layer.kind)) return { x: 'w', y: 'h' }
   if (layer.props.stretchX !== undefined) return { x: 'stretchX', y: 'stretchY' }
   return null
 }

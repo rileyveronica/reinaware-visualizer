@@ -193,6 +193,15 @@ Tips for the photo:
 - Top middle piece: drag it anywhere. For the bottom, set **Rotation** to 180°
 - **Style** is Shiny (metal), Flat or Neon, and every color can be changed
 
+## Cityscapes
+
+- **Effects** → **Cityscapes**: **Neon waterfront**, **Neon street**, **Air traffic** and
+  **Night skyline**. Each one fills the frame and keeps moving
+- Change how many **Lit windows**, **Neon signs** and **Air cars** there are, the **Building
+  height**, and add **Rain**
+- **Night haze** sets the mood of the whole city: try blue, purple or orange
+- The signs use a made-up alphabet, so they never spell real words
+
 ## More hearts
 
 - **3D beating heart**: a shaded red heart, lighter at the top left and darker at the

@@ -34,6 +34,7 @@ import { drawFx } from './fx'
 import { drawSnow } from './snow'
 import { drawColorBars } from './colorbars'
 import { drawLasers } from './lasers'
+import { drawCity } from './city'
 import { drawOrnament, ornamentBox } from './ornaments'
 import { drawCyberspace } from './cyberspace'
 import { codeBox, drawCodeScroll } from './codescroll'
@@ -930,7 +931,8 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'pixel') return pixelBox(layer, w, h)
   if (layer.kind === 'code') return codeBox(layer, w, h)
   if (layer.kind === 'fx') return layer.props.fx === 'credits' ? { x: 0, y: 0, w, h } : null
-  if (layer.kind === 'flythrough' || layer.kind === 'cyber') return placedBox(layer, w, h)
+  if (layer.kind === 'flythrough' || layer.kind === 'cyber' || layer.kind === 'city')
+    return placedBox(layer, w, h)
   if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
@@ -1193,6 +1195,9 @@ export function drawLayer(
         break
       case 'bars':
         drawColorBars(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'city':
+        drawInBox(ctx, layer, w, h, (bw, bh) => drawCity(ctx, layer, bw, bh, t))
         break
       case 'cyber':
         drawInBox(ctx, layer, w, h, (bw, bh) =>

@@ -23,6 +23,7 @@ export interface Template {
     | 'Crop circles'
     | 'Art Deco frames'
     | 'Art Nouveau frames'
+    | 'Cityscapes'
     | 'Cyberpunk frames'
     | 'Tunnels'
     | 'Spiral tunnels'
@@ -1135,6 +1136,44 @@ export const TEMPLATES: Template[] = [
         fill: 0.1,
         twist: 0.3
       })
+  },
+  {
+    id: 'city-waterfront',
+    group: 'Cityscapes',
+    name: 'Neon waterfront',
+    description: 'A city across the bay, with a lit bridge and its lights in the water',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () =>
+      makeLayer('city', 'Neon waterfront', {
+        view: 'waterfront',
+        color: '#4fd8ff',
+        color2: '#ff5fa2',
+        hazeColor: '#1f4f96'
+      })
+  },
+  {
+    id: 'city-street',
+    group: 'Cityscapes',
+    name: 'Neon street',
+    description: 'Drive down a wet street of neon signs, with air cars overhead',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () => makeLayer('city', 'Neon street', { view: 'street' })
+  },
+  {
+    id: 'city-air',
+    group: 'Cityscapes',
+    name: 'Air traffic',
+    description: 'Fly between the towers with the air cars, high over the street',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () => makeLayer('city', 'Air traffic', { view: 'air' })
+  },
+  {
+    id: 'city-skyline',
+    group: 'Cityscapes',
+    name: 'Night skyline',
+    description: 'Rows of lit buildings sliding past a big moon',
+    art: 'linear-gradient(#0a0618, #5a2a9c)',
+    make: () => makeLayer('city', 'Night skyline', { view: 'skyline' })
   },
   {
     id: 'cyberspace',
