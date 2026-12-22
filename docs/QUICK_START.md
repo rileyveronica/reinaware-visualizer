@@ -38,7 +38,7 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   (stars, hearts, flowers, sun, clouds and more), star flares, disco reflections, rainbow
   color cycle, scrolling credits, retro TV frame overlays, crop circles, cyberpunk circuit
   frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces,
-  nodes, chips, radar), tunnels, sacred geometry and more). Click to preview, double-click
+  nodes, chips, radar), tunnels, neon grid corridors, sacred geometry and more). Click to preview, double-click
   to add. Turn, tilt and roll 3D shapes to point them any way
 - The groups are in alphabetical order, after **Layers** and **Backgrounds**
 - **Assets tab**: import images, videos and songs, or drop them on the canvas
@@ -121,6 +121,10 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 - **Look**: Neon (glowing lines) or Solid (duotone, like black and white checkers).
   **Colors**: two colors, rainbow or one color
 - **Mirror** turns any of them into a kaleidoscope: 4-way, 6, 8 or 12 pieces
+- Grid corridors are in **Fly-throughs**: **Neon gallery**, **Lattice hall**, **Honeycomb hall**,
+  **Nested frames**, **Block canyon**, **Cross hall** and **Twisting prism**. **Amount** adds more
+  windows, tiles or blocks, and **Fill** at 0 leaves only the lines. For a loop with no jump,
+  leave their **Spin** at 0
 - They glide at a steady **Speed** and don't pulse on the beat. Put a pulsing layer on top
   for that
 
