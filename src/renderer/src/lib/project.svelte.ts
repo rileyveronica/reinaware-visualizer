@@ -18,6 +18,7 @@ export type LayerKind =
   | 'landscape'
   | 'crop'
   | 'circuit'
+  | 'ornament'
   | 'crown'
   | 'wings'
   | 'ringheart'
@@ -732,6 +733,29 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     opacity: 1,
     blend: 'screen'
   },
+  ornament: {
+    design: 'sunburst',
+    /** frame, corners (all four), corner (one) or middle. */
+    piece: 'frame',
+    /** For a single corner: tl, tr, bl or br. */
+    corner: 'tl',
+    /** For a whole frame, which sides get a middle piece: top, both, all or none. */
+    middles: 'both',
+    style: 'shiny',
+    /** A corner's outer point, or the middle of a middle piece's top edge. */
+    x: 0.5,
+    y: 0.04,
+    rotation: 0,
+    size: 1.3,
+    margin: 0.03,
+    color: '#d9b45a',
+    color2: '#1f6f78',
+    color3: '#5f8f5a',
+    thickness: 1,
+    glow: 0.7,
+    opacity: 1,
+    blend: 'source-over'
+  },
   lyrics: {
     lyrics: '',
     style: 'across',
@@ -776,6 +800,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   landscape: 'Landscape',
   crop: 'Crop circle',
   circuit: 'Circuits',
+  ornament: 'Ornament frame',
   crown: 'Crown',
   wings: 'Wings',
   ringheart: 'Heart with rings',

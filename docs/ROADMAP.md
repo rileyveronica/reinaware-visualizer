@@ -50,6 +50,9 @@ video come from you.
   circuit traces and data bars; neon or ink, with turning rings and flowing data
 - Circuit parts to build your own circuit: trace, bus, node, circle chain, reticle, radar,
   microchip, hexagons, barcode, oscilloscope, loading bar, binary code, ruler, data blocks
+- **Art Deco frames** (sunburst, skyscraper steps, scallops, diamonds) and **Art Nouveau
+  frames** (whiplash vine, lilies, roses, peacock feathers), all drawn with math: whole
+  frames, single corners and middle pieces; shiny, flat or neon, in any colors
 - Heads: gray alien and a woman's face with long hair, as 3D wireframes
 - Alien shapes: geodesic orb, star tetrahedron, endless knot, tesseract (4D cube),
   hyperdiamond and hyperdonut (4D), Mobius strip, Klein bottle, gyroscope, crystal cluster,

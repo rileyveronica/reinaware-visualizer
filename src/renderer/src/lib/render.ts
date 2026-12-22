@@ -34,6 +34,7 @@ import { drawFx } from './fx'
 import { drawSnow } from './snow'
 import { drawColorBars } from './colorbars'
 import { drawLasers } from './lasers'
+import { drawOrnament, ornamentBox } from './ornaments'
 import { drawCyberspace } from './cyberspace'
 import { codeBox, drawCodeScroll } from './codescroll'
 import { cropBox, drawCrop } from './crop'
@@ -920,6 +921,7 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'wire') return wireBox(layer, w, h)
   if (layer.kind === 'crop') return cropBox(layer, w, h)
   if (layer.kind === 'circuit') return circuitBox(layer, w, h)
+  if (layer.kind === 'ornament') return ornamentBox(layer, w, h)
   if (layer.kind === 'crown') return crownBox(layer, w, h)
   if (layer.kind === 'wings') return wingsBox(layer, w, h)
   if (layer.kind === 'ringheart') return ringHeartBox(layer, w, h)
@@ -1152,6 +1154,9 @@ export function drawLayer(
         break
       case 'circuit':
         drawCircuit(ctx, layer, w, h)
+        break
+      case 'ornament':
+        drawOrnament(ctx, layer, w, h)
         break
       case 'crop':
         drawCrop(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

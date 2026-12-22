@@ -49,6 +49,8 @@
         return 'background:conic-gradient(#ff2fa6,#9b5cff,#3ff0ff,#ff2fa6)'
       case 'circuit':
         return `background:linear-gradient(135deg,transparent 30%,${layer.props.color} 31% 36%,transparent 37%),#120f22`
+      case 'ornament':
+        return `background:linear-gradient(${layer.props.color},${layer.props.color}) 3px 3px / 70% 2px no-repeat,linear-gradient(${layer.props.color},${layer.props.color}) 3px 3px / 2px 70% no-repeat,radial-gradient(circle at 5px 5px,${layer.props.color2} 0 9px,${layer.props.color} 10px 11px,transparent 12px),#120f22`
       case 'crop':
         return `background:radial-gradient(circle,${layer.props.color} 0 18%,transparent 19% 38%,${layer.props.color} 39% 44%,#120f22 45%)`
       case 'flythrough':

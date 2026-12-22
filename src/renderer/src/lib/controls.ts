@@ -21,6 +21,13 @@ import { RETRO_TYPES } from './retro'
 import { PIXEL_TWO_COLOR, PIXEL_TYPES } from './pixel'
 import { FX_TYPES } from './fx'
 import { CODE_STYLES } from './codescroll'
+import {
+  DECO_DESIGNS,
+  NOUVEAU_DESIGNS,
+  ORNAMENT_PIECES,
+  isNouveau,
+  ornamentTurns
+} from './ornaments'
 import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } from './circuits'
 
 /** A fly-through with Fill at 0 in the neon look: lines only, no background or haze. */
@@ -1539,6 +1546,110 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       step: 0.01,
       percent: true,
       showIf: (l) => l.props.style !== 'ink'
+    },
+    blend,
+    opacity
+  ],
+  ornament: [
+    {
+      type: 'select',
+      key: 'design',
+      label: 'Design',
+      options: [
+        ...DECO_DESIGNS.map((d) => ({ label: `Art Deco: ${d.label}`, value: d.value })),
+        ...NOUVEAU_DESIGNS.map((d) => ({ label: `Art Nouveau: ${d.label}`, value: d.value }))
+      ]
+    },
+    {
+      type: 'select',
+      key: 'piece',
+      label: 'Piece',
+      options: ORNAMENT_PIECES.map((c) => ({ label: c.label, value: c.value }))
+    },
+    {
+      type: 'select',
+      key: 'corner',
+      label: 'Which corner',
+      options: [
+        { label: 'Top left', value: 'tl' },
+        { label: 'Top right', value: 'tr' },
+        { label: 'Bottom left', value: 'bl' },
+        { label: 'Bottom right', value: 'br' }
+      ],
+      showIf: (l) => l.props.piece === 'corner'
+    },
+    {
+      type: 'select',
+      key: 'middles',
+      label: 'Middle pieces',
+      options: [
+        { label: 'Top', value: 'top' },
+        { label: 'Top and bottom', value: 'both' },
+        { label: 'All four sides', value: 'all' },
+        { label: 'None', value: 'none' }
+      ],
+      showIf: (l) => l.props.piece === 'frame'
+    },
+    {
+      type: 'segment',
+      key: 'style',
+      label: 'Style',
+      options: [
+        { label: 'Shiny', value: 'shiny' },
+        { label: 'Flat', value: 'flat' },
+        { label: 'Neon', value: 'neon' }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Line color' },
+    { type: 'color', key: 'color2', label: 'Accent color' },
+    { type: 'color', key: 'color3', label: 'Leaf color', showIf: isNouveau },
+    {
+      type: 'slider',
+      key: 'size',
+      label: 'Size',
+      min: 0.3,
+      max: 3,
+      step: 0.01,
+      percent: true
+    },
+    {
+      type: 'slider',
+      key: 'margin',
+      label: 'Distance from the edge',
+      min: 0,
+      max: 0.2,
+      step: 0.005,
+      percent: true,
+      showIf: (l) => l.props.piece === 'frame' || l.props.piece === 'corners'
+    },
+    {
+      type: 'slider',
+      key: 'rotation',
+      label: 'Rotation',
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: '°',
+      showIf: ornamentTurns
+    },
+    {
+      type: 'slider',
+      key: 'thickness',
+      label: 'Line thickness',
+      min: 0.5,
+      max: 2.5,
+      step: 0.05,
+      unit: '×'
+    },
+    {
+      type: 'slider',
+      key: 'glow',
+      label: 'Glow',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.style === 'neon'
     },
     blend,
     opacity
