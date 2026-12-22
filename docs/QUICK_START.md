@@ -59,6 +59,7 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 - **N** Line · **U** Shape · **T** Text
 - **Z** Zoom: click to zoom in, Option-click to zoom out, drag to move around
 - Hold Shift for straight lines and even shapes
+- After you draw a shape, the Move tool comes back so you can resize it right away
 - Shapes: **Perspective** makes any shape wide at the bottom or top, like it goes into the
   distance; try the **Ladder**
 - Text: press **Return** in the text box for a new line. **Float** gives it a gentle drift,
