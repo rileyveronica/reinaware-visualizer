@@ -123,7 +123,8 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 - **Mirror** turns any of them into a kaleidoscope: 4-way, 6, 8 or 12 pieces
 - Grid corridors are in **Fly-throughs**: **Neon gallery**, **Lattice hall**, **Honeycomb hall**,
   **Nested frames**, **Block canyon**, **Cross hall** and **Twisting prism**. **Amount** adds more
-  windows, tiles or blocks, and **Fill** at 0 leaves only the lines
+  windows, tiles or blocks, and **Fill** at 0 leaves only the lines. For a loop with no jump,
+  leave their **Spin** at 0
 - They glide at a steady **Speed** and don't pulse on the beat. Put a pulsing layer on top
   for that
 

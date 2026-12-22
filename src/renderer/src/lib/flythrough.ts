@@ -606,6 +606,15 @@ function mirror(
   }
 }
 
+/**
+ * Turns per second for a grid corridor's Spin (-3 to 3): barely moving at 0.1, a turn every
+ * 17 seconds at 1 and every 3 seconds at 3. It isn't rounded to fit the loop: a whole turn
+ * per loop is the slowest that could repeat exactly, and that is already fast.
+ */
+function gridSpin(spin: number): number {
+  return Math.sign(spin) * 0.3 * (Math.abs(spin) / 3) ** 1.5
+}
+
 // ---- Drawing -----------------------------------------------------------------------
 
 function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void {
@@ -635,7 +644,7 @@ function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void
       h: sc.h,
       base: sc.base,
       travel: moved(sc.t, sc.loop, sc.speed * 0.7, PERIOD),
-      spin: moved(sc.t, sc.loop, n(layer, 'spin') * 0.05, 1) * TAU,
+      spin: sc.t * gridSpin(n(layer, 'spin')) * TAU,
       paint: sc.paint,
       bg: s(layer, 'bg'),
       outline: s(layer, 'colors') === 'two' ? s(layer, 'color2') : s(layer, 'bg'),
