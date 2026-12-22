@@ -31,14 +31,16 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 ## Layers
 
 - **Effects tab**: every layer is added here. Its **Layers** group has blank, opacity, text
-  and lyrics layers; then browse everything else with live previews (flowers, fractals, 3D
-  wireframe skulls, gray aliens, faces, spaceships and alien shapes, Tron landscapes, neon
-  jellyfish, fish and sharks, 8-bit pixel art (stars, hearts, flowers, sun, clouds and
-  more), star flares, disco reflections, rainbow color cycle, scrolling credits, retro TV
-  frame overlays, crop circles, cyberpunk circuit frames and HUD dials, circuit parts to
-  build your own (copy, paste and rotate traces, nodes, chips, radar), tunnels, sacred
-  geometry and more). Click to preview, double-click to add. Turn, tilt and roll 3D shapes
-  to point them any way
+  and lyrics layers; then browse everything else with live previews (cyberpunk cityscapes
+  with air cars and neon signs, Art Deco and Art Nouveau frames, flowers, fractals, 3D
+  wireframe skulls, gray aliens, faces, spaceships, alien shapes (4D crystals, a wormhole,
+  alien DNA and more), Tron landscapes, neon jellyfish, fish and sharks, 8-bit pixel art
+  (stars, hearts, flowers, sun, clouds and more), star flares, disco reflections, rainbow
+  color cycle, scrolling credits, retro TV frame overlays, crop circles, cyberpunk circuit
+  frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces,
+  nodes, chips, radar), tunnels, sacred geometry and more). Click to preview, double-click
+  to add. Turn, tilt and roll 3D shapes to point them any way
+- The groups are in alphabetical order, after **Layers** and **Backgrounds**
 - **Assets tab**: import images, videos and songs, or drop them on the canvas
 - Top of the list = front of the picture; drag rows to reorder
 - **Click a layer to see its settings in Properties.** Each kind has its own
