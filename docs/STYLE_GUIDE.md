@@ -67,7 +67,7 @@ list in `src/renderer/src/lib/fonts.ts`. All are free for commercial use (OFL or
 bundled through Fontsource, so nothing loads from the internet. Pacifico comes from that
 list.
 
-Their licenses live in `licenses/`: `fonts-OFL-1.1.txt` (58 fonts) and
+Their licenses live in `licenses/`: `fonts-OFL-1.1.txt` (73 fonts) and
 `fonts-Apache-2.0.txt` (4 fonts). Each lists every font it covers with that font's
 copyright notice, then the full license once. `electron-builder.yml` copies the folder
 into the app (its `licenses` folder, next to the app's resources). When you add a font,

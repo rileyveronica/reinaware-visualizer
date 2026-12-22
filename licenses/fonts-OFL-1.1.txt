@@ -3,6 +3,9 @@ Fonts in ReinaWare Visualizer under the SIL Open Font License, Version 1.1
 Each font below is licensed under the SIL Open Font License, Version 1.1, with the
 copyright notice shown. The full license follows the list.
 
+Anton
+  Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+
 Arimo
   Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)
 
@@ -31,11 +34,23 @@ Bungee
 Caveat
   Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
+Chakra Petch
+  Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)
+
 Comic Neue
   Copyright 2014 The Comic Neue Project Authors (https://github.com/crozynski/comicneue)
 
+Cormorant Garamond
+  Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
 Creepster
   Copyright (c) 2011, Font Diner, Inc (diner@fontdiner.com), with Reserved Font Names "Creepster"
+
+Dancing Script
+  Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
+
+DM Sans
+  Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 
 Electrolize
   Copyright (c) 2011, Cyreal (www.cyreal.org a@cyreal.org) with Reserved Font Name "Electrolize"
@@ -43,8 +58,14 @@ Electrolize
 Exo 2
   Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)
 
+Faster One
+  Copyright 2012 The Faster Project Authors (https://github.com/etunni/faster), with Reserved Font Name 'Faster'
+
 Fredoka
   Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+
+Gloria Hallelujah
+  Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com)
 
 Gochi Hand
   Copyright (c) 2011, HT Fonts (www.htfonts.com info@htfonts.com), with Reserved Font Names "Gochi" and "Gochi Hand"
@@ -55,8 +76,17 @@ Iceland
 Inter
   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
+Josefin Sans
+  Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
+
+Knewave
+  Copyright (c) 2011 by Tyler Finck. All rights reserved.
+
 Lato
   Copyright (c) 2010-2011 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name "Lato".
+
+Libre Baskerville
+  Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
 
 Lilita One
   Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
@@ -69,6 +99,9 @@ Lora
 
 Major Mono Display
   Copyright 2018 The Major Mono Project Authors (https://github.com/googlefonts/majormono)
+
+Megrim
+  Copyright (c) 2010, 2011 by Daniel Johnson. Released under the terms of the SIL Open Font License.
 
 Merriweather
   Copyright 2024 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name "Merriweather".
@@ -139,11 +172,20 @@ Rubik Bubbles
 Rubik Glitch
   Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered)
 
+Rubik Wet Paint
+  Copyright 2020 The Rubik Filtered Project Authors (https://github.com/NaN-xyz/Rubik-Filtered)
+
+Rye
+  Copyright (c) 2012, Sorkin Type Co (eben@eyebytes.com) with Reserved Font Name 'Rye'
+
 Share Tech Mono
   Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (www.carrois.com post@carrois.com), with Reserved Font Name 'Share'
 
 Shrikhand
   Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+
+Silkscreen
+  Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
 
 Sniglet
   Copyright (c) 2008, Haley Fiege (haley@kingdomofawesome.com),
@@ -152,6 +194,9 @@ Sniglet
 
 Source Sans 3
   Google Inc.
+
+Space Grotesk
+  Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
 Syne
   Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)

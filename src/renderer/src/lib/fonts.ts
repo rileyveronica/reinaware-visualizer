@@ -62,6 +62,21 @@ import '@fontsource/wallpoet/400.css'
 import '@fontsource/turret-road/700.css'
 import '@fontsource/electrolize/400.css'
 import '@fontsource/iceland/400.css'
+import '@fontsource/dm-sans/500.css'
+import '@fontsource/libre-baskerville/400.css'
+import '@fontsource/josefin-sans/600.css'
+import '@fontsource/cormorant-garamond/600.css'
+import '@fontsource/anton/400.css'
+import '@fontsource/dancing-script/700.css'
+import '@fontsource/rye/400.css'
+import '@fontsource/rubik-wet-paint/400.css'
+import '@fontsource/knewave/400.css'
+import '@fontsource/gloria-hallelujah/400.css'
+import '@fontsource/space-grotesk/600.css'
+import '@fontsource/chakra-petch/600.css'
+import '@fontsource/faster-one/400.css'
+import '@fontsource/silkscreen/400.css'
+import '@fontsource/megrim/400.css'
 
 export type FontGroup = 'basic' | 'fun' | 'futuristic'
 
@@ -97,6 +112,11 @@ export const FONTS: FontInfo[] = [
   { family: 'Merriweather', weight: 400, style: 'Serif', group: 'basic' },
   { family: 'Lora', weight: 500, style: 'Serif', group: 'basic' },
   { family: 'Roboto Slab', weight: 500, style: 'Slab serif', group: 'basic' },
+  { family: 'DM Sans', weight: 500, style: 'Clean', group: 'basic' },
+  { family: 'Libre Baskerville', weight: 400, style: 'Serif', group: 'basic' },
+  { family: 'Josefin Sans', weight: 600, style: 'Vintage', group: 'basic' },
+  { family: 'Cormorant Garamond', weight: 600, style: 'Elegant', group: 'basic' },
+  { family: 'Anton', weight: 400, style: 'Heavy', group: 'basic' },
   // Fun
   { family: 'Pacifico', weight: 400, style: 'Script', group: 'fun' },
   { family: 'Lobster', weight: 400, style: 'Script', group: 'fun' },
@@ -119,6 +139,11 @@ export const FONTS: FontInfo[] = [
   { family: 'Rubik Bubbles', weight: 400, style: 'Bubbles', group: 'fun' },
   { family: 'Shrikhand', weight: 400, style: 'Retro', group: 'fun' },
   { family: 'Modak', weight: 400, style: 'Blobby', group: 'fun' },
+  { family: 'Dancing Script', weight: 700, style: 'Script', group: 'fun' },
+  { family: 'Rye', weight: 400, style: 'Western', group: 'fun' },
+  { family: 'Rubik Wet Paint', weight: 400, style: 'Dripping paint', group: 'fun' },
+  { family: 'Knewave', weight: 400, style: 'Brush', group: 'fun' },
+  { family: 'Gloria Hallelujah', weight: 400, style: 'Handwritten', group: 'fun' },
   // Futuristic
   { family: 'Bebas Neue', weight: 400, style: 'Bold caps', group: 'futuristic' },
   { family: 'Monoton', weight: 400, style: 'Neon', group: 'futuristic' },
@@ -143,7 +168,12 @@ export const FONTS: FontInfo[] = [
   { family: 'Wallpoet', weight: 400, style: 'Stencil', group: 'futuristic' },
   { family: 'Turret Road', weight: 700, style: 'Racing', group: 'futuristic' },
   { family: 'Electrolize', weight: 400, style: 'Tech', group: 'futuristic' },
-  { family: 'Iceland', weight: 400, style: 'Digital', group: 'futuristic' }
+  { family: 'Iceland', weight: 400, style: 'Digital', group: 'futuristic' },
+  { family: 'Space Grotesk', weight: 600, style: 'Modern tech', group: 'futuristic' },
+  { family: 'Chakra Petch', weight: 600, style: 'Sci-fi', group: 'futuristic' },
+  { family: 'Faster One', weight: 400, style: 'Speed', group: 'futuristic' },
+  { family: 'Silkscreen', weight: 400, style: 'Pixel', group: 'futuristic' },
+  { family: 'Megrim', weight: 400, style: 'Thin lines', group: 'futuristic' }
 ]
 
 export function fontInfo(family: string): FontInfo {
