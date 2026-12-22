@@ -24,7 +24,7 @@
     'Crop circles',
     'Art Deco frames',
     'Art Nouveau frames',
-    'Cyberpunk circuit frames',
+    'Cyberpunk frames',
     'Circuit parts',
     'Tunnels',
     'Spiral tunnels',
