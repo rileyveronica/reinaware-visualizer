@@ -3,7 +3,16 @@
   import LyricsEditor from './LyricsEditor.svelte'
   import { ICONS } from '../lib/icons'
   import { CONTROLS, SWATCHES } from '../lib/controls'
-  import { FONT_GROUPS, FONTS, fontInfo, type FontGroup } from '../lib/fonts'
+  import {
+    cssFamily,
+    FONT_GROUPS,
+    FONTS,
+    fontInfo,
+    knownSystemFonts,
+    loadSystemFonts,
+    type FontGroup,
+    type FontInfo
+  } from '../lib/fonts'
   import {
     BEAT_MOTION_KEYS,
     KIND_LABEL,
@@ -40,6 +49,45 @@
     void layer?.id
     fontTab = null
   })
+  /** The fonts installed on this computer; null until they have been listed. */
+  let systemFonts = $state.raw<FontInfo[] | null>(knownSystemFonts())
+  let fontError = $state(false)
+  let fontsLoading = $state(false)
+  let fontSearch = $state('')
+
+  async function listSystemFonts(): Promise<void> {
+    if (systemFonts || fontsLoading) return
+    fontError = false
+    fontsLoading = true
+    try {
+      systemFonts = await loadSystemFonts()
+    } catch (err) {
+      console.error('Could not list the fonts on this computer', err)
+      fontError = true
+    } finally {
+      fontsLoading = false
+    }
+  }
+
+  function pickFontTab(group: FontGroup): void {
+    fontTab = group
+    if (group === 'system') void listSystemFonts()
+  }
+
+  function fontsIn(group: FontGroup): FontInfo[] {
+    if (group !== 'system') return FONTS.filter((f) => f.group === group)
+    const q = fontSearch.trim().toLowerCase()
+    return (systemFonts ?? []).filter((f) => f.family.toLowerCase().includes(q))
+  }
+
+  /** A project from another computer can use a font this one doesn't have. */
+  function fontMissing(family: string): boolean {
+    return (
+      fontInfo(family).group === 'system' &&
+      !!systemFonts &&
+      !systemFonts.some((f) => f.family === family)
+    )
+  }
   const shownControls = $derived(layer?.kind === 'lyrics' && lyricsTab === 'words' ? [] : controls)
   let input = $state<HTMLInputElement>()
   /** Remove white background: how much counts as paper (0 gentle .. 1 strong). */
@@ -417,18 +465,45 @@
               role="tab"
               aria-selected={tab === g.value}
               class:on={tab === g.value}
-              onclick={() => (fontTab = g.value)}
+              onclick={() => pickFontTab(g.value)}
             >
               {g.label}
             </button>
           {/each}
         </div>
+        {#if tab === 'system'}
+          {#if systemFonts}
+            <input
+              class="text font-search"
+              type="search"
+              placeholder="Search {systemFonts.length} fonts"
+              aria-label="Search the fonts on this computer"
+              bind:value={fontSearch}
+            />
+            {#if fontMissing(String(layer.props[c.key]))}
+              <p class="font-note">
+                {layer.props[c.key]} isn’t on this computer, so {FONTS[0].family} is used instead.
+              </p>
+            {/if}
+            {#if !fontsIn(tab).length}
+              <p class="font-note">No fonts match.</p>
+            {/if}
+          {:else if fontsLoading}
+            <p class="font-note">Getting your fonts…</p>
+          {:else}
+            <button class="btn" onclick={listSystemFonts}>Show the fonts on this computer</button>
+            {#if fontError}
+              <p class="font-note">The app couldn’t get the list of fonts. Try again.</p>
+            {/if}
+          {/if}
+        {/if}
         <div class="fonts">
-          {#each FONTS.filter((f) => f.group === tab) as f (f.family)}
+          {#each fontsIn(tab) as f (f.family)}
             <button
               class="font"
               class:on={layer.props[c.key] === f.family}
-              style="font-family:'{f.family}';font-weight:{f.weight}"
+              style:font-family={cssFamily(f.family)}
+              style:font-weight={f.weight}
               title="{f.family} · {f.style}"
               onclick={() => (layer.props[c.key] = f.family)}
             >
@@ -793,6 +868,19 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    /* Hundreds of installed fonts: only the ones scrolled into view are drawn. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 34px;
+  }
+
+  .font-search {
+    margin-bottom: 6px;
+  }
+
+  .font-note {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 11px;
   }
 
   .font.on {

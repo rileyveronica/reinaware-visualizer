@@ -78,12 +78,20 @@ import '@fontsource/faster-one/400.css'
 import '@fontsource/silkscreen/400.css'
 import '@fontsource/megrim/400.css'
 
-export type FontGroup = 'basic' | 'fun' | 'futuristic'
+declare global {
+  interface Window {
+    /** Chromium's Local Font Access; not in TypeScript's own types yet. */
+    queryLocalFonts?: () => Promise<{ family: string }[]>
+  }
+}
+
+export type FontGroup = 'basic' | 'fun' | 'futuristic' | 'system'
 
 export const FONT_GROUPS: { value: FontGroup; label: string }[] = [
   { value: 'basic', label: 'Basic' },
   { value: 'fun', label: 'Fun' },
-  { value: 'futuristic', label: 'Futuristic' }
+  { value: 'futuristic', label: 'Futuristic' },
+  { value: 'system', label: 'My fonts' }
 ]
 
 export interface FontInfo {
@@ -177,15 +185,46 @@ export const FONTS: FontInfo[] = [
 ]
 
 export function fontInfo(family: string): FontInfo {
-  return FONTS.find((f) => f.family === family) ?? FONTS[0]
+  const builtIn = FONTS.find((f) => f.family === family)
+  if (builtIn) return builtIn
+  if (!family) return FONTS[0]
+  return { family, weight: 400, style: 'On this computer', group: 'system' }
+}
+
+/** The family for CSS, with a built-in font behind it in case this computer lacks it. */
+export function cssFamily(family: string): string {
+  return `"${family.replace(/["\\]/g, '\\$&')}", "${FONTS[0].family}"`
 }
 
 export function cssFont(family: string, px: number): string {
   const f = fontInfo(family)
-  return `${f.weight} ${px}px "${f.family}"`
+  return `${f.weight} ${px}px ${cssFamily(f.family)}`
 }
 
 /** Canvas text only uses a web font once it has loaded, so load them all up front. */
 export function preloadFonts(): Promise<unknown> {
   return Promise.all(FONTS.map((f) => document.fonts.load(cssFont(f.family, 40)).catch(() => null)))
+}
+
+let systemFonts: FontInfo[] | null = null
+
+/** The computer's own fonts, if they have been listed already. */
+export function knownSystemFonts(): FontInfo[] | null {
+  return systemFonts
+}
+
+/**
+ * List the fonts installed on this computer, one entry per family, leaving out the ones
+ * the app already has. Chromium only allows this right after a click.
+ */
+export async function loadSystemFonts(): Promise<FontInfo[]> {
+  if (!window.queryLocalFonts) throw new Error('This computer cannot list its fonts')
+  const builtIn = new Set(FONTS.map((f) => f.family))
+  const families = new Set((await window.queryLocalFonts()).map((f) => f.family))
+  systemFonts = [...families]
+    // Names starting with a dot are the system's private fonts.
+    .filter((family) => family && !family.startsWith('.') && !builtIn.has(family))
+    .sort((a, b) => a.localeCompare(b))
+    .map(fontInfo)
+  return systemFonts
 }

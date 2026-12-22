@@ -63,6 +63,8 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   distance; try the **Ladder**
 - Text: press **Return** in the text box for a new line. **Float** gives it a gentle drift,
   up and down or side to side
+- Text fonts: the **My fonts** tab lists the fonts installed on your computer, with a search
+  box. On a computer without that font, the text shows in Inter; exported videos keep it
 
 ## Shortcuts
 
