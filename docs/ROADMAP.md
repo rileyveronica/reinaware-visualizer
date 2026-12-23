@@ -262,14 +262,17 @@ video come from you.
 A **lite app for phones** and **nearly the full app for tablets**, from the same code as the
 desktop app, wrapped for the app stores with Capacitor.
 
-|                               | Phone (lite)       | Tablet        |
-| ----------------------------- | ------------------ | ------------- |
-| Videos                        | About 2, with trim | Full timeline |
-| Effects, text, flyers         | Yes                | Yes           |
-| Remove background, eraser     | Yes                | Yes           |
-| Flipbook, captions, narration | Later              | Yes           |
-| Export                        | 720p, 1080p        | 720p, 1080p   |
+|                           | Phone (lite)       | Tablet        |
+| ------------------------- | ------------------ | ------------- |
+| Videos                    | About 2, with trim | Full timeline |
+| Effects, text, flyers     | Yes                | Yes           |
+| Remove background, eraser | Yes                | Yes           |
+| Flipbook                  | No                 | Yes           |
+| Captions, narration       | Later              | Yes           |
+| Export                    | 720p, 1080p        | 720p, 1080p   |
 
+- **Flipbook is for tablets and computers only:** drawing frame by frame needs a big screen.
+  A phone can still use a finished Flipbook, imported as a video
 - **No ffmpeg on mobile.** Use the device's own video encoder (WebCodecs): it's fast, and it
   avoids x264's GPL license, which has clashed with Apple's App Store. Sound encoding needs
   iOS 26 or newer. Get legal advice on the app's own GPL license before the App Store
