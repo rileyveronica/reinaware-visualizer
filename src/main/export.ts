@@ -30,7 +30,7 @@ interface Job {
 
 const jobs = new Map<number, Job>()
 
-/** ffmpeg: one shipped with the app (later), then the usual install places, then PATH. */
+/** ffmpeg: the one shipped with the app, then the usual install places, then PATH. */
 export function findFfmpeg(): string | null {
   const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
   const bundled = join(app.getAppPath(), 'resources', 'ffmpeg', exe).replace(

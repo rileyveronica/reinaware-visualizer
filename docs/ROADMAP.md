@@ -33,8 +33,7 @@ video come from you.
 - New project picker: Music video (16:9, whole song), Spotify Canvas (9:16, 3–8 s loop)
   and TikTok/Reel (9:16, 30–60 s), with a clip you can move along the song
 - Export to MP4 in 480p, 720p (recommended) or 1080p, with the song clip; Canvas exports
-  have no sound. No 4K in V1, on purpose (lo-fi; see After 1.0). Uses ffmpeg installed on
-  the computer for now
+  have no sound. No 4K in V1, on purpose (lo-fi; see After 1.0)
 - Ladder shape and a Perspective slider for every shape (wide near, narrow far)
 - Fly-throughs that fill any frame (16:9, 9:16, 1:1) and loop seamlessly every 4, 5, 8 or
   10 seconds: checkered and spiral tunnels (round, triangle, square, hexagon, star), neon
@@ -129,6 +128,12 @@ video come from you.
 - **Cyberspace**: a neon wireframe data city flown through, down its streets or over it,
   in two neons or rainbow, pulsing on the beat (an homage to cyberpunk stories)
 
+- **ffmpeg inside the app**, so export and AIFF import work without installing anything (Mac,
+  Windows, Linux). The Mac one is built from the official source and runs on macOS 13 and up
+- **Windows version:** an installer (64-bit), built and tried automatically on GitHub.
+  Shortcuts read Ctrl and Alt there. Not signed yet, so Windows warns when it's opened.
+  iPhone (HEIC) photos only convert on a Mac: on Windows, save them as JPG first
+
 ## In progress
 
 - **Lyrics:** paste your lyrics, tap along to time each line to the singing, then
@@ -160,7 +165,6 @@ video come from you.
   its settings in Properties. Every kind of layer has its own, for example text has
   font, italic, direction and float. Also cover picking several layers with ⌘-click
   or Shift-click to copy, move or merge them together
-- Ship ffmpeg inside the app, so export works without installing it (Mac, Windows, Linux)
 
 ## Later
 
@@ -243,7 +247,28 @@ video come from you.
 - **Timeline zoom:** zoom in on the timeline (− / + / Fit buttons, pinch or ⌘-scroll) for
   close-up cuts on long songs. Taken out for V1, which always shows the whole song; the
   view code is still there in Timeline.svelte
-- **Phones (iOS and Android) with Capacitor:** wrap the same Svelte app as real phone
-  apps instead of rewriting it in Swift and Java, so there's still one codebase. Needs
-  phone versions of export and file picking, and a layout for small screens (the
-  collapsible Properties panel is a start)
+- **Mobile apps (iPhone, iPad, Android):** see the plan below
+
+## Mobile plan (after desktop V1)
+
+A **lite app for phones** and **nearly the full app for tablets**, from the same code as the
+desktop app, wrapped for the app stores with Capacitor.
+
+|                               | Phone (lite)       | Tablet        |
+| ----------------------------- | ------------------ | ------------- |
+| Videos                        | About 2, with trim | Full timeline |
+| Effects, text, flyers         | Yes                | Yes           |
+| Remove background, eraser     | Yes                | Yes           |
+| Flipbook, captions, narration | Later              | Yes           |
+| Export                        | 720p, 1080p        | 720p, 1080p   |
+
+- **No ffmpeg on mobile.** Use the device's own video encoder (WebCodecs): it's fast, and it
+  avoids x264's GPL license, which has clashed with Apple's App Store. Sound encoding needs
+  iOS 26 or newer. Get legal advice on the app's own GPL license before the App Store
+- **Steps:**
+  1. Finish desktop V1
+  2. A small export test on a real iPhone, iPad and Android device. It's the biggest risk,
+     so it comes first
+  3. Tablet version: the same drawing code, with touch controls
+  4. Phone layout, using as much of the screen as possible
+  5. Wrap both for the app stores

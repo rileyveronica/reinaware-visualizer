@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from '../lib/keys'
   import Icon from './Icon.svelte'
   import ExportDialog from './ExportDialog.svelte'
   import { ICONS } from '../lib/icons'
@@ -134,13 +135,17 @@
   <div class="spacer"></div>
 
   <!-- New, Open and Save As live in the File menu (⌘N, ⌘O, ⇧⌘S), to keep the bar short. -->
-  <button class="btn" title="Start a new project (⌘N)" onclick={newProject}>New</button>
-  <button class="btn" title="Open a project (⌘O)" onclick={() => void openProject()}>Open</button>
-  <button class="btn" title="Save the project (⌘S)" onclick={() => void save()}>Save</button>
+  <button class="btn" title={keys('Start a new project (⌘N)')} onclick={newProject}>New</button>
+  <button class="btn" title={keys('Open a project (⌘O)')} onclick={() => void openProject()}>
+    Open
+  </button>
+  <button class="btn" title={keys('Save the project (⌘S)')} onclick={() => void save()}>
+    Save
+  </button>
   <button
     class="btn icon"
     disabled={!history.canUndo}
-    title="Undo (⌘Z)"
+    title={keys('Undo (⌘Z)')}
     aria-label="Undo"
     onclick={undo}
   >
@@ -149,7 +154,7 @@
   <button
     class="btn icon"
     disabled={!history.canRedo}
-    title="Redo (⇧⌘Z)"
+    title={keys('Redo (⇧⌘Z)')}
     aria-label="Redo"
     onclick={redo}
   >

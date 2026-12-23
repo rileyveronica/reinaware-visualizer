@@ -1,0 +1,27 @@
+FFmpeg in ReinaWare Visualizer
+
+ReinaWare Visualizer comes with FFmpeg (https://ffmpeg.org), a separate program it runs to
+export videos and convert sound. FFmpeg is Copyright (c) 2000-2026 the FFmpeg developers.
+The copies included here are built with x264 and other parts under the GNU General Public
+License, so they are under the GNU General Public License, version 3 or later. ReinaWare
+Visualizer has the same license; its full text is in the LICENSE file with the source code
+and at https://www.gnu.org/licenses/gpl-3.0.html
+
+FFmpeg comes with ABSOLUTELY NO WARRANTY, to the extent permitted by applicable law.
+
+Where the source code is
+
+Mac: FFmpeg 8.1.4 and x264, not modified.
+  https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+  https://code.videolan.org/videolan/x264 (commit b35605ace3ddf7c1a5d67a2eb553f034aef41d55)
+  How it's built: scripts/build-ffmpeg-mac.sh in
+  https://github.com/rileyveronica/reinaware-visualizer
+
+Windows and Linux: FFmpeg 8.1.2, built by the Shaka project (release n8.1.2-2).
+  The source, the versions of every part and how it's built:
+  https://github.com/shaka-project/static-ffmpeg-binaries/tree/n8.1.2-2
+  It also includes x264 and x265 (GPL), LAME (LGPL), libvpx, SVT-AV1 and Opus (BSD), and
+  Mbed TLS (Apache 2.0).
+
+If you can't get the source from these places, open an issue at
+https://github.com/rileyveronica/reinaware-visualizer/issues and we'll provide it.

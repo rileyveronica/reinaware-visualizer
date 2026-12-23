@@ -217,8 +217,8 @@
         {#if exporter.error}<p class="error">{exporter.error}</p>{/if}
         {#if !hasFfmpeg && !picture}
           <p class="error">
-            Export needs ffmpeg, which wasn't found on this computer. On a Mac, install it with
-            Homebrew: <code>brew install ffmpeg</code>
+            Part of the app (ffmpeg) is missing, so it can't export videos. Installing the app again
+            should fix it.
           </p>
         {/if}
         <div class="foot">

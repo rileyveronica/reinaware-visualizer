@@ -1,6 +1,7 @@
 // Cut a shape out of the layer under it, once: the shape becomes a hole in that layer,
 // showing the layers further down. The shape is used up; the hole stays where it was cut.
 // Undo puts both back.
+import { keys } from './keys'
 import { FORMATS, layerAsset, project, removeLayer, toast, type Layer } from './project.svelte'
 import { mediaRect, shapePath } from './render'
 import { eraseWith } from './masks'
@@ -70,5 +71,5 @@ export function cutOutOfLayerBelow(shape: Layer): void {
   eraseWith(target.id, sheetW, sheetH, stencil)
   removeLayer(shape.id)
   project.selectedId = target.id
-  toast(`Cut out of “${target.name}”. Undo (⌘Z) puts it back`)
+  toast(`Cut out of “${target.name}”. ${keys('Undo (⌘Z)')} puts it back`)
 }
