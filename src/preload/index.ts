@@ -32,6 +32,8 @@ const api = {
     ipcRenderer.invoke('media:locate', name, oldPath),
   /** Make a JPG copy of an iPhone (HEIC) photo; returns the JPG's path. Mac only. */
   convertHeic: (path: string): Promise<string> => ipcRenderer.invoke('media:convert-heic', path),
+  /** Make a WAV copy of an AIFF sound; returns the WAV's path. */
+  convertAiff: (path: string): Promise<string> => ipcRenderer.invoke('media:convert-aiff', path),
   writeRecovery: (text: string): Promise<void> => ipcRenderer.invoke('recovery:write', text),
   readRecovery: (): Promise<string | null> => ipcRenderer.invoke('recovery:read'),
   clearRecovery: (): Promise<void> => ipcRenderer.invoke('recovery:clear'),

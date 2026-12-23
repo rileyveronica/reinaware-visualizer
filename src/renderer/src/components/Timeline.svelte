@@ -865,7 +865,7 @@
       bind:this={voiceInput}
       type="file"
       multiple
-      accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"
+      accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aif,.aiff"
       hidden
       onchange={(e) => {
         const files = e.currentTarget.files

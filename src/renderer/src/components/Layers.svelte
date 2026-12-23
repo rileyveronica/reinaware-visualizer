@@ -300,7 +300,7 @@
 <input
   bind:this={songInput}
   type="file"
-  accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"
+  accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aif,.aiff"
   hidden
   onchange={async (e) => {
     const input = e.currentTarget

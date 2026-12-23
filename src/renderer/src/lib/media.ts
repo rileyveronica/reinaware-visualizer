@@ -149,6 +149,8 @@ async function loadVideo(file: File): Promise<Asset> {
   return asset
 }
 
+const CANT_PLAY = "This kind of video can't be shown. Save it as an MP4 (H.264) first"
+
 async function loadVideoFrom(src: string, fileName: string, id?: string): Promise<Asset> {
   const video = document.createElement('video')
   allowCanvas(video, src)
@@ -159,8 +161,14 @@ async function loadVideoFrom(src: string, fileName: string, id?: string): Promis
   video.preload = 'auto'
   await new Promise<void>((resolve, reject) => {
     video.onloadeddata = (): void => resolve()
-    video.onerror = (): void => reject(new Error('Could not play this video file'))
+    video.onerror = (): void => reject(new Error(CANT_PLAY))
   })
+  // Some kinds (ProRes, for example) load with sound but no picture: say so, don't add black.
+  if (!video.videoWidth || !video.videoHeight) {
+    video.removeAttribute('src')
+    video.load()
+    throw new Error(CANT_PLAY)
+  }
   // Grab a preview frame a little way in (the first frame is often black).
   await new Promise<void>((resolve) => {
     video.onseeked = (): void => resolve()
@@ -237,9 +245,6 @@ async function loadImageFrom(src: string, fileName: string, id?: string): Promis
 }
 
 async function loadAudio(file: File): Promise<Asset> {
-  if (/\.aiff?$/i.test(file.name)) {
-    throw new Error("AIFF isn't supported yet. Bounce a WAV or MP3 from Logic instead")
-  }
   const asset = await loadAudioFrom(URL.createObjectURL(file), file.name)
   audioData.set(asset.id, () => file.arrayBuffer())
   return asset
@@ -342,10 +347,12 @@ export async function importFiles(
         const jpg = await window.api.convertHeic(pathFor(file))
         asset = await loadAssetFromPath(newId('asset'), 'image', jpg)
         toast(`Converted ${file.name} to JPG`)
-      } else if (
-        file.type.startsWith('audio/') ||
-        /\.(wav|mp3|m4a|flac|ogg|aiff?)$/i.test(file.name)
-      )
+      } else if (/\.(aiff?|aifc)$/i.test(file.name)) {
+        // Sound from Logic: convert to WAV first (the WAV goes next to the original).
+        const wav = await window.api.convertAiff(pathFor(file))
+        asset = await loadAssetFromPath(newId('asset'), 'audio', wav)
+        toast(`Converted ${file.name} to WAV`)
+      } else if (file.type.startsWith('audio/') || /\.(wav|mp3|m4a|flac|ogg)$/i.test(file.name))
         asset = await loadAudio(file)
       else if (file.type.startsWith('video/')) asset = await loadVideo(file)
       else if (file.type.startsWith('image/')) asset = await loadImage(file)
@@ -353,7 +360,7 @@ export async function importFiles(
         toast(`Can't use ${file.name} yet: try a video, image or audio file`)
         continue
       }
-      // (A converted photo already points to its JPG.)
+      // (A converted photo or sound already points to its copy.)
       if (!sourcePaths.has(asset.id)) sourcePaths.set(asset.id, pathFor(file))
       project.assets.push(asset)
       added.push(asset)
@@ -835,7 +842,7 @@ export async function importNarration(files: FileList | File[], from?: number): 
   let at = from ?? project.time
   for (const asset of added) {
     if (asset.kind !== 'audio') {
-      toast(`${asset.name} is in Assets. Narration takes sound files: WAV, MP3 or M4A`)
+      toast(`${asset.name} is in Assets. Narration takes sound files: WAV, MP3, M4A or AIFF`)
       continue
     }
     addNarration(asset, at)

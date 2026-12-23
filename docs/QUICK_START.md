@@ -42,6 +42,8 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   to add. Turn, tilt and roll 3D shapes to point them any way
 - The groups are in alphabetical order, after **Layers** and **Backgrounds**
 - **Assets tab**: import images, videos and songs, or drop them on the canvas
+  - Sound: MP3, WAV, AIFF, M4A, FLAC, OGG
+  - Video: MP4, MOV, WebM, MKV. ProRes and AVI aren't supported: save those as MP4 first
 - Top of the list = front of the picture; drag rows to reorder
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
@@ -293,7 +295,9 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 ## Narration
 
 - In **Video Editor Mode**, click the **Narration** row (or drop a file on it) to add a voice
-  recording: WAV, MP3 or M4A. It starts where you clicked. **+** adds another
+  recording: WAV, MP3, M4A or AIFF. It starts where you clicked. **+** adds another
+- An AIFF file is copied to WAV first, with no loss of quality. The WAV goes in the same
+  folder, and the original isn't changed
 - Drag it to move it, drag its edges to trim it, and press **S** to split it, like a video
 - Its **Volume** and fade are in Properties. Turn the song down with **Song volume**, under the
   song in Layers
