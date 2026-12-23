@@ -6,6 +6,10 @@ import {
   clipsOf,
   FORMATS,
   isActive,
+  LAST_FRAME,
+  lastMediaEnd,
+  layerEnd,
+  loops,
   makeLayer,
   newId,
   project,
@@ -449,31 +453,150 @@ export function warnIfTooManyVideos(): void {
     )
 }
 
-export function useAssetInLayer(layer: Layer, asset: Asset, at?: { x: number; y: number }): void {
+type Spot = { start: number; end: number | null }
+
+/** How long a picture stays on when it's added in Video Editor Mode, in seconds. */
+const PICTURE_LENGTH = 5
+
+/**
+ * When a newly added video or picture plays. Video Editor Mode: after the last one.
+ * Otherwise a video starts at the playhead (or `from`) and a picture fills the timeline.
+ * A picture dropped on the canvas goes on top at the playhead. Null (with a message) if full.
+ */
+function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
+  const video = asset.kind === 'video'
+  if (project.flipbook) return { start: 0, end: null }
+  const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+  const length = video ? asset.duration || PICTURE_LENGTH : PICTURE_LENGTH
+  let start = from ?? project.time
+  if (project.videoEdit) {
+    if (video || !dropped) start = lastMediaEnd()
+    if (start > most - 0.5) {
+      toast(
+        project.audio
+          ? 'The timeline ends with the song, and it is full. Shorten or remove a clip to add more.'
+          : `The timeline is full: ${VIDEO_EDIT_MAX / 60} minutes at most. Shorten or remove a clip to add more.`
+      )
+      return null
+    }
+  } else if (!video) return { start: from ?? 0, end: null }
+  else if (start > most - 0.5) start = 0
+  return { start, end: Math.min(most, start + length) }
+}
+
+/** Without a song, make the timeline as long as what's on it. */
+export function fitTimeline(): void {
+  if (!project.audio) project.duration = noSongLength()
+}
+
+/** After dragging a clip: more room if it needs it. Never shorter, so nothing jumps. */
+export function growTimeline(): void {
+  if (!project.audio) project.duration = Math.max(project.duration, noSongLength())
+}
+
+/** Switch between Visualizer Mode and Video Editor Mode. Nothing on the timeline moves. */
+export function setVideoEditor(on: boolean): void {
+  if (project.videoEdit === on) return
+  pause()
+  project.videoEdit = on
+  if (project.audio)
+    project.duration = on ? Math.min(audio.duration, VIDEO_EDIT_MAX) : audio.duration
+  else fitTimeline()
+  seek(Math.min(project.time, clipRange().end))
+}
+
+/** After Loop or Speed changes: keep a video that plays once the length of its footage. */
+export function fitVideo(layer: Layer, key: string, before: unknown): void {
+  const asset = assetById(layer.props.assetId)
+  if (asset?.kind !== 'video' || layer.clips?.length) return
+  const rate = Number(layer.props.speed) || 1
+  const natural = (asset.duration - (Number(layer.props.trimIn) || 0)) / rate
+  if (key === 'loop') {
+    if (!loops(layer)) layer.end = Math.min(layerEnd(layer), layer.start + natural)
+    // Looping in a visualizer is for filling the song; in an edit, stretch it by hand.
+    else if (!project.videoEdit) layer.end = null
+  } else if (key === 'speed' && !loops(layer)) {
+    // The same part of the video, played faster or slower.
+    const length = ((layerEnd(layer) - layer.start) * (Number(before) || 1)) / rate
+    const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+    layer.end = Math.min(most, layer.start + Math.min(length, natural))
+  }
+  fitTimeline()
+}
+
+export function useAssetInLayer(
+  layer: Layer,
+  asset: Asset,
+  at?: { x: number; y: number },
+  spot?: Spot
+): void {
   if (asset.kind === 'audio') {
     void useAsSong(asset)
     return
   }
-  if (!canUseVideo(asset, layer)) return
   const wasMedia = layer.kind === 'media'
-  const fillsFrame =
-    asset.kind === 'video' &&
-    !at &&
-    !project.layers.some((l) => l !== layer && l.kind === 'media' && l.props.fit === 'cover')
+  const video = asset.kind === 'video'
+  const wasVideo = wasMedia && layer.props.isVideo === 1
+  let place: Spot | null
+  if (wasMedia) place = { start: layer.start, end: layer.end }
+  else {
+    // An empty layer already moved on the timeline says when it should start.
+    const moved = !project.flipbook && (layer.start > 0 || layer.end !== null)
+    place = spot ?? spotFor(asset, !!at)
+    if (place && !spot && moved && !project.videoEdit)
+      place = video
+        ? {
+            start: layer.start,
+            end: Math.min(
+              project.audio ? project.duration : VIDEO_EDIT_MAX,
+              layer.start + (asset.duration || PICTURE_LENGTH)
+            )
+          }
+        : { start: layer.start, end: layer.end }
+  }
+  if (!place) return
+  const loop = video && (project.flipbook || (wasVideo && loops(layer))) ? 1 : 0
+  // A replaced video keeps its place, but doesn't outlast the new one.
+  if (wasMedia && video && !loop) {
+    const trim = wasVideo ? Number(layer.props.trimIn) || 0 : 0
+    if (trim >= asset.duration - 0.2) layer.props.trimIn = 0
+    const left = asset.duration - (Number(layer.props.trimIn) || 0)
+    const end = place.start + left / (Number(layer.props.speed) || 1)
+    if (!layer.clips?.length) place.end = Math.min(place.end ?? Infinity, end)
+  }
+  const { start, end } = place
+  const until = end ?? project.duration
+  if (!canUseVideo(asset, layer, wasMedia ? undefined : [{ start, end: until }])) return
+  // The first picture at its time fills the frame; one over another starts smaller.
+  const covered = project.layers.some(
+    (l) =>
+      l !== layer &&
+      l.id !== layer.id &&
+      l.kind === 'media' &&
+      l.props.fit === 'cover' &&
+      l.start < until - 0.05 &&
+      layerEnd(l) > start + 0.05
+  )
+  const fillsFrame = project.videoEdit ? video || !at : video && !at && !covered
   const keep = wasMedia ? layer.props : {}
   layer.kind = 'media'
   layer.props = {
     ...makeLayer('media', '').props,
     ...keep,
     assetId: asset.id,
-    isVideo: asset.kind === 'video' ? 1 : 0,
+    isVideo: video ? 1 : 0,
+    loop,
+    cut: 1,
     fit: fillsFrame ? 'cover' : 'free',
     // Effect loops (sparkles, light leaks) usually sit on black: Screen hides the black.
-    blend: asset.kind === 'video' && !fillsFrame ? 'screen' : 'source-over',
+    blend: video && !fillsFrame ? 'screen' : 'source-over',
     scale: defaultScale(asset),
     x: at?.x ?? 0.5,
     y: at?.y ?? 0.5
   }
+  layer.start = start
+  layer.end = end
+  fitTimeline()
   if (!wasMedia || layer.name === 'Empty layer') layer.name = asset.name
   clearMask(layer.id)
   project.selectedId = layer.id
@@ -489,13 +612,16 @@ export function useAssetInLayer(layer: Layer, asset: Asset, at?: { x: number; y:
 /** The tip about removing a drawing's paper shows once per session. */
 let drawingTipShown = false
 
-/** Add an asset as a new layer above the selected one. */
-export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void {
+/** Add an asset as a new layer above the selected one (`from`: when it starts, in Visualizer Mode). */
+export function addAssetLayer(asset: Asset, at?: { x: number; y: number }, from?: number): void {
   if (asset.kind === 'audio') {
     void useAsSong(asset)
     return
   }
-  if (!canUseVideo(asset)) return
+  const spot = spotFor(asset, !!at, from)
+  if (!spot) return
+  const range = { start: spot.start, end: spot.end ?? project.duration }
+  if (!canUseVideo(asset, undefined, [range])) return
   const layer = makeLayer('blank', asset.name)
   const drawing = project.selectedId
   if (!addLayer(layer)) return
@@ -503,7 +629,8 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }): void
   useAssetInLayer(
     project.layers.find((l) => l.id === layer.id)!,
     asset,
-    at
+    at,
+    spot
   )
   if (project.flipbook) {
     // In a flipbook a picture or video is the background: under every drawing, and
@@ -594,14 +721,19 @@ export function removeAudio(): void {
 
 let lastTick = 0
 
+/** Empty room after the last clip in Video Editor Mode, to drag clips into (seconds). */
+const EDIT_ROOM = 10
+
 /**
- * Without a song, the timeline is 30 seconds, or long enough for the clip. A Video edit's
- * timeline is 5 minutes, so clips can be added up to there; it plays and exports only as far
- * as the last clip (see clipRange).
+ * Without a song, the timeline is 30 seconds, or long enough for the clip or the videos on
+ * it, up to 5 minutes. Video Editor Mode leaves some room after the last video, but plays
+ * and exports only as far as that video (see clipRange).
  */
 export function noSongLength(): number {
-  if (project.videoEdit) return VIDEO_EDIT_MAX
-  return Math.max(30, project.type === 'video' ? 0 : project.clipLength)
+  const last = lastMediaEnd()
+  if (project.videoEdit) return Math.min(VIDEO_EDIT_MAX, Math.max(30, last ? last + EDIT_ROOM : 0))
+  const clip = project.type === 'video' ? 0 : project.clipLength
+  return Math.max(30, clip, Math.min(VIDEO_EDIT_MAX, last))
 }
 
 /**
@@ -634,8 +766,12 @@ export function syncVideos(force = false): void {
     el.playbackRate = Number(layer.props.speed) || 1
     const target = videoTime(layer, project.time, el.duration)
     if (force || Math.abs(el.currentTime - target) > 0.25) el.currentTime = target
-    // Off screen, it waits paused on the clip's first frame.
-    const run = project.playing && showing
+    // Off screen, it waits paused on the clip's first frame; one that plays once stops
+    // on its last (playing on would start it over).
+    const again = loops(layer)
+    el.loop = again
+    const over = !again && (el.ended || target >= el.duration - LAST_FRAME)
+    const run = project.playing && showing && !over
     if (run && el.paused) void el.play()
     if (!run && !el.paused) el.pause()
   }
@@ -744,10 +880,15 @@ export async function addBackground(bg: Background): Promise<void> {
   const layer = makeLayer('blank', bg.title)
   if (!addLayer(layer)) return
   const live = project.layers.find((l) => l.id === layer.id)!
-  useAssetInLayer(live, asset)
+  useAssetInLayer(live, asset, undefined, { start: 0, end: null })
   // A background always fills the frame and sits under everything else.
   live.props.fit = 'cover'
   live.props.blend = 'source-over'
+  // ...and loops for the whole song.
+  live.props.loop = 1
+  live.start = 0
+  live.end = null
+  fitTimeline()
   live.name = bg.title
   project.layers.splice(project.layers.indexOf(live), 1)
   project.layers.push(live)

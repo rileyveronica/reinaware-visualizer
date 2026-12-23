@@ -20,7 +20,8 @@ import {
   type Format,
   type Layer,
   type ProjectType,
-  type Resolution
+  type Resolution,
+  type Transition
 } from './project.svelte'
 import {
   forgetAllMedia,
@@ -69,7 +70,7 @@ interface ProjectFile {
   clipLength?: number
   /** Made from the Flipbook tile (shows "+ Layer"). Added later; older files: false. */
   flipbook?: boolean
-  /** Made from the Video edit tile (5 minutes at most). Added later; older files: false. */
+  /** Video Editor Mode (5 minutes at most). Added later; older files: false. */
   videoEdit?: boolean
   /** Added later: older files open at 720p, 30 fps. */
   resolution?: Resolution
@@ -78,6 +79,8 @@ interface ProjectFile {
   firstBeat: number
   songId: string | null
   layers: Layer[]
+  /** Added later; older files have none. */
+  transitions?: Transition[]
   assets: SavedAsset[]
   masks: Record<string, string>
   paints: Record<string, string>
@@ -129,6 +132,10 @@ function serialize(): ProjectFile {
     firstBeat: project.firstBeat,
     songId: project.audio?.assetId ?? null,
     layers: $state.snapshot(project.layers) as Layer[],
+    // Without the ones whose layers were deleted.
+    transitions: $state
+      .snapshot(project.transitions)
+      .filter((t) => [t.a, t.b].every((id) => project.layers.some((l) => l.id === id))),
     assets,
     masks: sheets.masks,
     paints: sheets.paints
@@ -149,6 +156,8 @@ export function fingerprint(): string {
     project.firstBeat,
     project.audio?.assetId ?? null,
     project.layers,
+    project.transitions,
+    project.videoEdit,
     project.assets.map((a) => a.id),
     project.maskVersion
   ])
@@ -223,6 +232,7 @@ function resetTo(layers: Layer[]): void {
   project.playing = false
   project.time = 0
   project.layers = layers
+  project.transitions = []
   project.selectedId = layers[0]?.id ?? null
 }
 
@@ -286,7 +296,9 @@ export async function createVideoEdit(files: File[]): Promise<void> {
   const tip =
     'Press S to split a clip at the playhead, Delete to remove a part, Shift-Delete to also close the gap. Clips snap to each other as you drag them.'
   if (!files.length) {
-    toast(`New video edit: drop videos in Assets, then drag them onto the timeline. ${tip}`)
+    toast(
+      `New video edit: import videos in Assets and click each one; they line up one after another. ${tip}`
+    )
     return
   }
   doc.busy = true
@@ -363,6 +375,9 @@ export async function createReelFromVideo(file: File): Promise<void> {
   }
   const layer = project.layers[0]
   useAssetInLayer(layer, asset)
+  // All of it, to the end of its own sound.
+  layer.start = 0
+  layer.end = null
   try {
     await useAsSong(asset)
   } catch {
@@ -500,7 +515,12 @@ async function load(data: ProjectFile, path: string): Promise<void> {
       ...l,
       props: { ...(DEFAULT_PROPS[l.kind] ?? {}), ...l.props }
     }))
-    reserveIds([...data.layers.map((l) => l.id), ...project.assets.map((a) => a.id)])
+    project.transitions = data.transitions ?? []
+    reserveIds([
+      ...data.layers.map((l) => l.id),
+      ...project.transitions.map((t) => t.id),
+      ...project.assets.map((a) => a.id)
+    ])
     project.selectedId = null
     await importSheets(data)
 

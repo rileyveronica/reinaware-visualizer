@@ -11,12 +11,13 @@
     deleteClip,
     project,
     removeLayer,
+    removeTransition,
     selectedLayer,
     splitLayer,
     toast,
     TOOLS
   } from './lib/project.svelte'
-  import { clipPick } from './lib/selection.svelte'
+  import { clipPick, transitionPick } from './lib/selection.svelte'
   import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
   import { preloadFonts } from './lib/fonts'
@@ -96,7 +97,12 @@
       // Shift-Delete is also the old "cut" shortcut: don't let it cut the layer too.
       e.preventDefault()
       const layer = selectedLayer()
-      if (!layer) return
+      if (!layer) {
+        // A block on the Transitions row: back to a plain cut.
+        if (transitionPick.id) removeTransition(transitionPick.id)
+        transitionPick.id = ''
+        return
+      }
       // A picked part of a split layer: delete just that part (Shift also closes the gap).
       const part = clipPick.layerId === layer.id ? clipPick.index : -1
       const split = clipsOf(layer).length > 1

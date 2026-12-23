@@ -5,9 +5,15 @@
 // Undo puts the previous snapshot back. Assets in the library aren't part of it: undo
 // never re-imports or forgets files.
 import { untrack } from 'svelte'
-import { project, type Format, type Layer, type ProjectType } from './project.svelte'
+import {
+  project,
+  type Format,
+  type Layer,
+  type ProjectType,
+  type Transition
+} from './project.svelte'
 import { masks, paints, touched } from './masks'
-import { syncVideos } from './media'
+import { fitTimeline, syncVideos } from './media'
 
 /** How many steps back you can go. */
 const LIMIT = 60
@@ -24,6 +30,7 @@ interface Snapshot {
   bpm: number
   firstBeat: number
   layers: Layer[]
+  transitions: Transition[]
   selectedId: string | null
   /** Copies of each sheet. Unchanged sheets share the copy from the step before. */
   masks: Map<string, HTMLCanvasElement>
@@ -49,6 +56,7 @@ export function historyKey(): string {
     project.bpm,
     project.firstBeat,
     project.layers,
+    project.transitions,
     project.maskVersion
   ])
 }
@@ -86,6 +94,7 @@ function take(): Snapshot {
     bpm: project.bpm,
     firstBeat: project.firstBeat,
     layers: $state.snapshot(project.layers) as Layer[],
+    transitions: $state.snapshot(project.transitions),
     selectedId: project.selectedId,
     masks: copySheets(masks, current?.masks),
     paints: copySheets(paints, current?.paints)
@@ -144,6 +153,8 @@ function apply(snap: Snapshot): void {
   project.bpm = snap.bpm
   project.firstBeat = snap.firstBeat
   project.layers = structuredClone(snap.layers)
+  project.transitions = structuredClone(snap.transitions)
+  fitTimeline()
   // Keep the selection only if that layer still exists.
   project.selectedId = project.layers.some((l) => l.id === snap.selectedId) ? snap.selectedId : null
   // The live sheets get drawn on, so they're fresh copies of the saved ones.

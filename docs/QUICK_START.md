@@ -242,8 +242,16 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 
 - **New** → **Video edit**, then pick your videos, as many as you like. They line up one
   after another on the timeline, 16:9, up to 5 minutes. Each video can be up to 1080p and 1 GB (no 4K yet)
-- Add more videos later from the **Assets** tab. The preview plays up to four videos
-  at the same time; clips one after another don't count toward that
+- Already started a project? Click **Video Editor Mode** at the right end of the bar above
+  the canvas. **Visualizer Mode** switches back. Nothing on your timeline moves (16:9 projects)
+- **Video Editor Mode:** click a video in the **Assets** tab and it goes after the last one.
+  A picture does too, for 5 seconds
+- **Visualizer Mode:** a new video starts at the playhead, so it can play on top of another.
+  Drag it on the timeline to play later
+- Every video gets its own layer and plays once, at its real length. To repeat a short one,
+  pick **Loop** under **When the video runs out** in Properties
+- The preview plays up to four videos at the same time; clips one after another don't count
+  toward that
 
 ## Cut, trim and arrange
 
@@ -256,6 +264,14 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 
 ## Transitions
 
+- With two or more videos or pictures, a **Transitions** row appears at the bottom of the
+  timeline, just above the song
+- Put one video right after another and click the **+** between them. Pick **Crossfade**,
+  **Fade through black**, **Glitch** or **TV** in Properties
+- Drag the block's edge, or use the **Length** slider, to make it longer. Press **Delete** to
+  go back to a plain cut
+- It follows its two videos when you move or trim them. Pull them apart and it hides until
+  they touch again
 - Layers that start or stop partway through fade in and out. In Properties, pick how they
   come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
   layer meet (none unless you pick one), and the **Transition length**

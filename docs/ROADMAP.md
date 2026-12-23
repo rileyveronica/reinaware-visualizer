@@ -102,6 +102,12 @@ video come from you.
 - Transitions: a layer can come and go with a **Fade**, a **Glitch** (the picture tears
   into slipping bands with split colors) or **TV** (on: a dot grows into a bright line that
   opens up; off: the reverse), or none; and separately where its parts meet
+- **Visualizer Mode** and **Video Editor Mode**, a switch above the canvas for 16:9 projects:
+  new videos start at the playhead, or go after the last one
+- **Transitions row** on the timeline: Crossfade, Fade through black, Glitch or TV between
+  two videos or pictures that follow each other
+- Videos play once at their real length, with a **Loop** choice; without a song, the
+  timeline grows to fit them (up to 5 minutes)
 - **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines
 - **Off Air** background: rainbow TV color bars (classic or bars only, soft or bright),
   with wobble, flicker, a rolling bar and scan lines; plus a plain **Rainbow bars** look
@@ -180,7 +186,7 @@ video come from you.
   - Phase 2, sound: a video's own sound with a volume, and extra audio files that play
     along with the video, mixed into the export
   - Fade in at the start of the whole video, fade out at the end
-  - Crossfades between clips that touch
+  - **Done:** crossfades between two videos (the Transitions row)
   - Phase 4, speed: faster export (play videos through instead of seeking every frame),
     and small preview copies (proxies) of long videos if scrubbing feels slow
   - Two copies of the same video on screen at the same moment get their own players

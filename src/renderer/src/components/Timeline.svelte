@@ -3,19 +3,33 @@
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
+    addTransition,
+    assetById,
     clipEdges,
     clipRange,
     clipsOf,
     FADE_DEFAULT,
     fitToClips,
+    footageEnd,
     formatTime,
+    mediaCuts,
     project,
+    transitionSpan,
     type Clip,
-    type Layer
+    type Edge,
+    type Layer,
+    type Transition
   } from '../lib/project.svelte'
-  import { seek, VIDEO_SLOTS, videoSlotsUsed, warnIfTooManyVideos } from '../lib/media'
+  import {
+    addAssetLayer,
+    growTimeline,
+    seek,
+    VIDEO_SLOTS,
+    videoSlotsUsed,
+    warnIfTooManyVideos
+  } from '../lib/media'
   import { linesOf, setLines } from '../lib/lyrics'
-  import { clipPick } from '../lib/selection.svelte'
+  import { clipPick, transitionPick } from '../lib/selection.svelte'
 
   /** Each timed lyric line, as a mark on its layer's row that can be dragged. */
   function lyricMarks(layer: Layer): { index: number; time: number; text: string }[] {
@@ -153,6 +167,7 @@
       ctx.fillRect(x, 0, 1, h)
     }
     void project.layers.length
+    void showTransitions
   })
 
   // Waveform (the part on screen)
@@ -172,6 +187,69 @@
       ctx.fillRect(x, (h - bar) / 2, 1.5, bar)
     }
   })
+
+  // ---- The Transitions row ----
+  /** Only there once something can follow something else. */
+  const showTransitions = $derived(
+    !project.flipbook && project.layers.filter((l) => l.kind === 'media').length > 1
+  )
+  const cuts = $derived(showTransitions ? mediaCuts() : [])
+  const STYLE_NAME: Record<Transition['style'], string> = {
+    crossfade: 'Crossfade',
+    black: 'Fade through black',
+    glitch: 'Glitch',
+    tv: 'TV'
+  }
+  /** Blocks never get too narrow to click, however long the timeline is. */
+  const MIN_BLOCK = 22
+
+  function blockWidth(tr: Transition): number {
+    const s = transitionSpan(tr)
+    return Math.max(MIN_BLOCK, s ? (s.to - s.from) * pxPerSec : 0)
+  }
+
+  function blockStyle(tr: Transition, at: number): string {
+    const w = blockWidth(tr)
+    return `left:${X(at) - w / 2}px;width:${w}px`
+  }
+
+  function pickTransition(tr: Transition): void {
+    project.selectedId = null
+    transitionPick.id = tr.id
+    project.panel = 'Properties'
+  }
+
+  // Selecting a layer lets go of the transition.
+  $effect(() => {
+    if (project.selectedId) transitionPick.id = ''
+  })
+
+  let lengthDrag: { tr: Transition; side: -1 | 1; x0: number; length0: number } | null = null
+
+  function startLengthDrag(e: PointerEvent, tr: Transition, side: -1 | 1): void {
+    e.stopPropagation()
+    pickTransition(tr)
+    lengthDrag = { tr, side, x0: e.clientX, length0: tr.length }
+  }
+
+  function dragLength(e: PointerEvent): void {
+    if (!lengthDrag) return
+    const { tr, side, x0, length0 } = lengthDrag
+    // Both edges move, so it stays centered on the cut.
+    const length = length0 + (2 * side * (e.clientX - x0)) / pxPerSec
+    tr.length = Math.round(Math.min(4, Math.max(0.2, length)) * 10) / 10
+  }
+
+  // ---- Dropping a video or picture from Assets onto the timeline ----
+  const isAsset = (e: DragEvent): boolean =>
+    e.dataTransfer?.types.includes('application/x-asset') ?? false
+
+  function onDrop(e: DragEvent): void {
+    if (!isAsset(e)) return
+    e.preventDefault()
+    const asset = assetById(e.dataTransfer?.getData('application/x-asset'))
+    if (asset) addAssetLayer(asset, undefined, timeAt(e.clientX))
+  }
 
   // ---- Scrubbing ----
   let scrubbing = false
@@ -296,7 +374,8 @@
       end = end0 + d
       const s = snap(end)
       if (s !== null) end = s
-      end = Math.max(Math.min(hi, end), start0 + 0.2)
+      // A video that plays once can't be longer than its footage.
+      end = Math.max(Math.min(hi, footageEnd(layer, self), end), start0 + 0.2)
       if (s !== null && end === s) snapLine = s
     }
     const trimIn =
@@ -314,7 +393,7 @@
   }
 
   /** Which transition a clip edge has: open edges and joins each have their own setting. */
-  function edgeFx(layer: Layer, e: 'open' | 'join' | 'song'): string {
+  function edgeFx(layer: Layer, e: Edge): string {
     if (e === 'open') return String(layer.props.edgeFx ?? 'fade')
     if (e === 'join') return String(layer.props.joinFx ?? 'none')
     return 'none'
@@ -346,6 +425,7 @@
     if (scrubbing) seek(timeAt(e.clientX))
     dragMark(e)
     dragClip(e)
+    dragLength(e)
   }
 
   /** Videos playing at once before a video clip was dragged (to warn only if it got worse). */
@@ -357,10 +437,12 @@
       const now = videoSlotsUsed()
       if (now > VIDEO_SLOTS && now > slotsBefore) warnIfTooManyVideos()
     }
+    if (clipDrag) growTimeline()
     scrubbing = false
     windowDrag = null
     windowDragging = false
     clipDrag = null
+    lengthDrag = null
     markDrag = null
     snapLine = null
   }
@@ -384,13 +466,23 @@
     {#each project.layers as layer (layer.id)}
       <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
     {/each}
+    {#if showTransitions}
+      <div class="name" class:sel={!!transitionPick.id}>Transitions</div>
+    {/if}
     <div class="name song-name">
       <Icon path={ICONS.song} size={14} />
       {project.audio ? 'Song' : 'No song yet'}
     </div>
   </div>
 
-  <div class="tracks" bind:this={tracksEl} bind:clientWidth={width}>
+  <div
+    class="tracks"
+    role="presentation"
+    bind:this={tracksEl}
+    bind:clientWidth={width}
+    ondragover={(e) => isAsset(e) && e.preventDefault()}
+    ondrop={onDrop}
+  >
     <canvas class="beats" bind:this={beatCanvas}></canvas>
 
     <div
@@ -474,6 +566,51 @@
         {/if}
       </div>
     {/each}
+
+    {#if showTransitions}
+      <div class="row transitions" role="presentation" onpointerdown={startScrub}>
+        {#each cuts as c (c.a.id + c.b.id)}
+          {#if c.tr}
+            {@const tr = c.tr}
+            <div
+              class="trans {tr.style}"
+              class:sel={transitionPick.id === tr.id}
+              style={blockStyle(tr, c.at)}
+              title="{STYLE_NAME[
+                tr.style
+              ]}, {tr.length} s. Click to change it, drag an edge to make it longer, Delete to remove it"
+              role="presentation"
+              onpointerdown={(e) => (e.stopPropagation(), pickTransition(tr))}
+            >
+              <i
+                class="edge l"
+                role="presentation"
+                onpointerdown={(e) => startLengthDrag(e, tr, -1)}
+              ></i>
+              {#if blockWidth(tr) > STYLE_NAME[tr.style].length * 6.5 + 20}
+                <span>{STYLE_NAME[tr.style]}</span>
+              {/if}
+              <i class="edge r" role="presentation" onpointerdown={(e) => startLengthDrag(e, tr, 1)}
+              ></i>
+            </div>
+          {:else}
+            <button
+              class="add-trans"
+              style="left:{X(c.at)}px"
+              title="Add a transition from {c.a.name} to {c.b.name}"
+              onpointerdown={(e) => e.stopPropagation()}
+              onclick={() => pickTransition(addTransition(c.a, c.b))}
+            >
+              +
+            </button>
+          {/if}
+        {:else}
+          <span class="hint">
+            Put one video right after another to add a transition between them
+          </span>
+        {/each}
+      </div>
+    {/if}
 
     <div class="row audio" role="presentation" onpointerdown={startScrub}>
       {#if project.audio}
@@ -761,6 +898,86 @@
 
   .clip.sel .edge {
     background: rgba(255, 47, 166, 0.5);
+  }
+
+  .transitions {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Transitions row: a block over each cut, or a + where there's none yet. */
+  .trans {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 47, 166, 0.7);
+    border-radius: 6px;
+    background: linear-gradient(to right, rgba(63, 240, 255, 0.45), rgba(255, 47, 166, 0.45));
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .trans.black {
+    background: linear-gradient(
+      to right,
+      rgba(63, 240, 255, 0.45),
+      #000 45% 55%,
+      rgba(255, 47, 166, 0.45)
+    );
+  }
+
+  .trans.glitch {
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(63, 240, 255, 0.55) 0 3px,
+      transparent 3px 6px,
+      rgba(255, 47, 166, 0.55) 6px 8px,
+      transparent 8px 11px
+    );
+  }
+
+  .trans.tv {
+    background: linear-gradient(to right, var(--panel), #fff 48% 52%, var(--panel));
+  }
+
+  .trans.sel {
+    border-color: #fff;
+    box-shadow: 0 0 0 1px #fff;
+  }
+
+  .trans span {
+    min-width: 0;
+    padding: 0 9px;
+    overflow: hidden;
+    pointer-events: none;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  .add-trans {
+    position: absolute;
+    top: 8px;
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    padding: 0;
+    border: 1px solid var(--pink);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--pink);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .add-trans:hover {
+    background: var(--pink);
+    color: #fff;
   }
 
   .audio {

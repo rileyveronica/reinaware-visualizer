@@ -21,7 +21,9 @@
   const target = $derived.by(() => {
     const l = selectedLayer()
     // In a flipbook, empty layers are drawings: a picture or video gets a layer of its own.
-    const fills = l?.kind === 'media' || (l?.kind === 'blank' && !project.flipbook)
+    // In Video Editor Mode a new video goes after the last one, never in place of one.
+    const fills =
+      (l?.kind === 'media' && !project.videoEdit) || (l?.kind === 'blank' && !project.flipbook)
     return fills ? l : undefined
   })
 
@@ -51,6 +53,8 @@
   <p class="tip">
     {#if target}
       Click to put it in <b>{target.name}</b>, or drag it onto the canvas.
+    {:else if project.videoEdit}
+      Click to add it after the last video. It gets a layer of its own.
     {:else}
       Click to add as a new layer, or drag it onto the canvas.
     {/if}
