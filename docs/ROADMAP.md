@@ -142,6 +142,14 @@ video come from you.
 
 ## Next
 
+- **Spoken descriptions for people with low vision:** a setting to turn on, and full support
+  for VoiceOver (Mac) and Narrator (Windows). Every button, slider and layer says its name
+  and value as you reach it, messages are read aloud, and everything on the timeline and
+  canvas can be done from the keyboard
+- **More languages:** Spanish, Catalan and Portuguese first, then as many as possible.
+  Move the app's texts (over 1,000) into one file per language, with a language choice in
+  the app. A native speaker checks each language before it's released
+
 - **More math art** (in this order):
   1. Serpent dragon: a wavy scaled body that slithers (stylized line art)
   2. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
