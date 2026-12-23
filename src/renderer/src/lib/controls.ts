@@ -1027,6 +1027,17 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     opacity,
     blend,
     {
+      type: 'segment',
+      key: 'loop',
+      label: 'When the video runs out',
+      options: [
+        { label: 'Play once', value: 0 },
+        { label: 'Loop', value: 1 }
+      ],
+      fallback: 1,
+      showIf: (l) => isVideo(l) && !project.flipbook
+    },
+    {
       type: 'slider',
       key: 'speed',
       label: 'Video speed',

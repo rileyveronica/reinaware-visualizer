@@ -19,9 +19,13 @@
     layerAsset,
     noBeatMotion,
     project,
-    selectedLayer
+    removeTransition,
+    selectedLayer,
+    transitionSpan,
+    type TransitionStyle
   } from '../lib/project.svelte'
-  import { importFiles, useAssetInLayer } from '../lib/media'
+  import { fitVideo, importFiles, useAssetInLayer } from '../lib/media'
+  import { transitionPick } from '../lib/selection.svelte'
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
   import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
   import type { Layer } from '../lib/project.svelte'
@@ -30,6 +34,24 @@
   import { canCutOut, cutOutOfLayerBelow, layerBelow } from '../lib/cutout'
 
   const layer = $derived(selectedLayer())
+
+  // ---- A block picked on the timeline's Transitions row ----
+  const STYLES: { value: TransitionStyle; label: string }[] = [
+    { value: 'crossfade', label: 'Crossfade' },
+    { value: 'black', label: 'Fade through black' },
+    { value: 'glitch', label: 'Glitch' },
+    { value: 'tv', label: 'TV' }
+  ]
+  const transition = $derived(
+    layer ? undefined : project.transitions.find((t) => t.id === transitionPick.id)
+  )
+  const span = $derived(transition ? transitionSpan(transition) : null)
+
+  function change(l: Layer, key: string, value: string | number): void {
+    const before = l.props[key]
+    l.props[key] = value
+    if (l.kind === 'media' && (key === 'loop' || key === 'speed')) fitVideo(l, key, before)
+  }
   const controls = $derived(
     layer
       ? CONTROLS[layer.kind].filter(
@@ -189,7 +211,48 @@
   }
 </script>
 
-{#if !layer}
+{#if transition}
+  <h4 class="section-title">Transition</h4>
+  {#if span}
+    <p class="between">From <b>{span.a.name}</b> to <b>{span.b.name}</b></p>
+  {/if}
+  <div class="prop">
+    <span class="row">Type</span>
+    <div class="styles">
+      {#each STYLES as s (s.value)}
+        <button
+          class="btn"
+          class:on={transition.style === s.value}
+          onclick={() => (transition.style = s.value)}
+        >
+          {s.label}
+        </button>
+      {/each}
+    </div>
+  </div>
+  <div class="prop">
+    <label>
+      <span class="row">Length <b>{show(transition.length, false, ' s')}</b></span>
+      <input
+        type="range"
+        min="0.2"
+        max="4"
+        step="0.1"
+        bind:value={transition.length}
+        style="--fill:{fillPercent(transition.length, 0.2, 4)}"
+      />
+    </label>
+  </div>
+  {#if span && transition.style === 'crossfade' && span.a.props.assetId === span.b.props.assetId}
+    <p class="between">
+      Both sides are the same video, and it can only show one moment at a time. Fade through black
+      works better here.
+    </p>
+  {/if}
+  <button class="btn" onclick={() => removeTransition(transition.id)}>
+    <Icon path={ICONS.trash} size={14} /> Remove transition
+  </button>
+{:else if !layer}
   <p class="empty">
     Select a layer to change its settings, or click an effect in the Effects tab to add one.
   </p>
@@ -361,7 +424,7 @@
             step={c.step}
             value={v}
             style="--fill:{fillPercent(v, c.min, c.max)}"
-            oninput={(e) => (layer.props[c.key] = Number(e.currentTarget.value))}
+            oninput={(e) => change(layer, c.key, Number(e.currentTarget.value))}
           />
         </label>
       {:else if c.type === 'color'}
@@ -390,7 +453,7 @@
           {#each c.options as o (o.value)}
             <button
               class:on={(layer.props[c.key] ?? c.fallback) === o.value}
-              onclick={() => (layer.props[c.key] = o.value)}
+              onclick={() => change(layer, c.key, o.value)}
             >
               {o.label}
             </button>
@@ -528,6 +591,28 @@
 {/if}
 
 <style>
+  .between {
+    margin: 0 0 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .styles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .styles .btn {
+    justify-content: center;
+  }
+
+  .styles .on {
+    border-color: var(--pink);
+    background: rgba(255, 47, 166, 0.15);
+    color: #fff;
+  }
+
   .filters {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -1050,7 +1050,17 @@ function drawLayers(
       if (!tr) drawLayer(ctx, layer, w, h, t)
       else if (tr.kind === 'fade')
         drawFaded(ctx, 1 - tr.amount, () => drawLayer(ctx, layer, w, h, t))
-      else {
+      else if (tr.kind === 'black') {
+        // Through real black, whatever is underneath; a smaller picture just fades out.
+        if (str(layer, 'fit') === 'cover') {
+          drawLayer(ctx, layer, w, h, t)
+          ctx.restore()
+          ctx.save()
+          ctx.globalAlpha = tr.amount
+          ctx.fillStyle = '#000'
+          ctx.fillRect(0, 0, w, h)
+        } else drawFaded(ctx, 1 - tr.amount, () => drawLayer(ctx, layer, w, h, t))
+      } else {
         // Glitch and TV break the picture apart, so draw it on its own canvas first.
         transScratch ??= document.createElement('canvas')
         if (transScratch.width !== w || transScratch.height !== h) {

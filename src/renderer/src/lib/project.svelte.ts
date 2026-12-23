@@ -402,6 +402,13 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     speed: 1,
     /** Seconds cut off the start of the video (dragging the clip's left edge). */
     trimIn: 0,
+    /**
+     * 1 = the video starts over when it runs out. Videos added now get 0 (they play once);
+     * the default is 1 so projects saved before this setting play as they did.
+     */
+    loop: 1,
+    /** 1 = a plain cut where it touches another video (older projects: it fades there). */
+    cut: 0,
     /** Gentle drift, like text's Float. */
     float: 0,
     floatSide: 0,
@@ -874,6 +881,18 @@ export function makeLayer(
   }
 }
 
+/** How one video or picture layer changes into the next. */
+export type TransitionStyle = 'crossfade' | 'black' | 'glitch' | 'tv'
+export interface Transition {
+  id: string
+  /** The layer that ends, and the one that starts: it follows them when they move. */
+  a: string
+  b: string
+  style: TransitionStyle
+  /** Seconds, half on each side of the cut. */
+  length: number
+}
+
 export const project = $state({
   name: 'Untitled visualizer',
   format: '16:9' as Format,
@@ -886,10 +905,12 @@ export const project = $state({
   clipLength: 0,
   /** Made from the Flipbook tile: the transport shows a "+ Layer" button for drawings. */
   flipbook: false,
-  /** Made from the Video edit tile: up to VIDEO_EDIT_MAX seconds, even with a longer song. */
+  /** Video Editor Mode: new videos go after the last one, up to VIDEO_EDIT_MAX seconds. */
   videoEdit: false,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
   layers: [] as Layer[],
+  /** The blocks on the timeline's Transitions row. */
+  transitions: [] as Transition[],
   assets: [] as Asset[],
   selectedId: null as string | null,
   tool: 'move' as Tool,
@@ -963,15 +984,17 @@ export function clipLengths(): number[] {
   return [...FLIPBOOK_LENGTHS, own].sort((a, b) => a - b)
 }
 
+/** Where the last video or picture ends, not counting any that fill the whole timeline. */
+export function lastMediaEnd(): number {
+  return Math.max(0, ...project.layers.map((l) => (l.kind === 'media' ? (l.end ?? 0) : 0)))
+}
+
 export function clipRange(): { start: number; end: number } {
   if (project.videoEdit) {
     // Up to the last video or picture clip, or the song's end if that's later.
-    const last = Math.max(
-      0,
-      ...project.layers.filter((l) => l.kind === 'media').map((l) => layerEnd(l))
-    )
+    // One that runs to the end of the timeline (a looping background) follows the rest.
     const song = project.audio ? project.duration : 0
-    return { start: 0, end: Math.min(project.duration, Math.max(song, last) || project.duration) }
+    return { start: 0, end: Math.min(project.duration, Math.max(song, lastMediaEnd()) || 30) }
   }
   if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
   const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))
@@ -1026,8 +1049,26 @@ export function videoTime(layer: Layer, t: number, duration: number): number {
   // The clip playing now, or else the next one (so the video waits at its first frame).
   const clips = clipsOf(layer)
   const c = clips.find((c) => t <= c.end) ?? clips[clips.length - 1]
-  const local = c.trimIn + Math.max(0, t - c.start) * rate
-  return duration > 0 ? local % duration : 0
+  // A crossfade starts showing it before its cut, using the footage trimmed off if any.
+  const lead = c === clips[0] ? Math.min(0, shownClips(layer)[0].start - c.start) : 0
+  const local = Math.max(0, c.trimIn + Math.max(lead, t - c.start) * rate)
+  if (!(duration > 0)) return 0
+  // A video that plays once holds its last frame.
+  return loops(layer) ? local % duration : Math.min(local, Math.max(0, duration - LAST_FRAME))
+}
+
+/** How far before a video's end its last frame is safely showing, in seconds. */
+export const LAST_FRAME = 0.05
+
+export function loops(layer: Layer): boolean {
+  return Number(layer.props.loop ?? 1) === 1
+}
+
+/** The latest a video clip can end without running out, or Infinity (looping, or no video). */
+export function footageEnd(layer: Layer, clip: Clip): number {
+  const asset = layerAsset(layer)
+  if (asset?.kind !== 'video' || !asset.duration || loops(layer)) return Infinity
+  return clip.start + (asset.duration - clip.trimIn) / (Number(layer.props.speed) || 1)
 }
 
 /**
@@ -1072,7 +1113,149 @@ export function clipsOf(layer: Layer): Clip[] {
 }
 
 export function clipAt(layer: Layer, t: number): Clip | undefined {
-  return clipsOf(layer).find((c) => t >= c.start && t <= c.end)
+  return shownClips(layer).find((c) => t >= c.start && t <= c.end)
+}
+
+// ---- Transitions between two layers ----
+
+/** Layers this close (in seconds) count as touching. */
+const TOUCH = 0.05
+/** Overlapping by up to this much still looks like one video following another. */
+const MAX_OVERLAP = 3
+
+/** Where one layer hands over to the next, or null if they're apart. */
+function cutBetween(a: Layer | undefined, b: Layer | undefined): number | null {
+  if (!a || !b || a === b || a.kind !== 'media' || b.kind !== 'media') return null
+  if (!a.visible || !b.visible) return null
+  const end = layerEnd(a)
+  if (b.start > end + TOUCH || b.start <= a.start || layerEnd(b) <= end) return null
+  return (end + b.start) / 2
+}
+
+export interface Span {
+  a: Layer
+  b: Layer
+  from: number
+  cut: number
+  to: number
+}
+
+/** When a transition plays. Null while its two layers are apart (it returns when they meet). */
+export function transitionSpan(tr: Transition): Span | null {
+  const a = project.layers.find((l) => l.id === tr.a)
+  const b = project.layers.find((l) => l.id === tr.b)
+  const cut = cutBetween(a, b)
+  if (cut === null) return null
+  // Never past the middle of either clip, so the ones around a short clip don't collide.
+  const last = clipsOf(a!).at(-1)!
+  const first = clipsOf(b!)[0]
+  const half = Math.min(tr.length, last.end - last.start, first.end - first.start) / 2
+  return { a: a!, b: b!, from: cut - half, cut, to: cut + half }
+}
+
+/** The transitions a layer ends and starts with. */
+function transitionsOf(layer: Layer): { in?: [Transition, Span]; out?: [Transition, Span] } {
+  const found: { in?: [Transition, Span]; out?: [Transition, Span] } = {}
+  for (const tr of project.transitions) {
+    if (tr.a !== layer.id && tr.b !== layer.id) continue
+    const span = transitionSpan(tr)
+    if (!span) continue
+    if (tr.b === layer.id) found.in ??= [tr, span]
+    else found.out ??= [tr, span]
+  }
+  return found
+}
+
+/** A layer's clips as they show: a transition decides when the first starts and the last ends. */
+export function shownClips(layer: Layer): Clip[] {
+  const clips = clipsOf(layer)
+  if (!project.transitions.length || layer.kind !== 'media') return clips
+  const tr = transitionsOf(layer)
+  if (!tr.in && !tr.out) return clips
+  const out = clips.map((c) => ({ ...c }))
+  if (tr.in) out[0].start = tr.in[0].style === 'crossfade' ? tr.in[1].from : tr.in[1].cut
+  if (tr.out) out.at(-1)!.end = tr.out[0].style === 'crossfade' ? tr.out[1].to : tr.out[1].cut
+  return out
+}
+
+/** Every place one video or picture follows another, with its transition if it has one. */
+export function mediaCuts(): { a: Layer; b: Layer; at: number; tr?: Transition }[] {
+  const out: { a: Layer; b: Layer; at: number; tr?: Transition }[] = []
+  const free = (a: Layer, b: Layer): boolean => !out.some((c) => c.a === a || c.b === b)
+  for (const tr of project.transitions) {
+    const s = transitionSpan(tr)
+    if (s && free(s.a, s.b)) out.push({ a: s.a, b: s.b, at: s.cut, tr })
+  }
+  for (const a of project.layers)
+    for (const b of project.layers) {
+      const at = cutBetween(a, b)
+      if (at !== null && layerEnd(a) - b.start <= MAX_OVERLAP && free(a, b)) out.push({ a, b, at })
+    }
+  return out
+}
+
+export function addTransition(a: Layer, b: Layer): Transition {
+  // One transition per end: an old one waiting for a layer that moved away is replaced.
+  project.transitions = project.transitions.filter((t) => t.a !== a.id && t.b !== b.id)
+  const tr: Transition = { id: newId('trans'), a: a.id, b: b.id, style: 'crossfade', length: 1 }
+  project.transitions.push(tr)
+  return tr
+}
+
+/** The layers joined by transitions after this one (or before it), nearest first. */
+export function joined(layer: Layer, side: 'after' | 'before'): Layer[] {
+  const out: Layer[] = []
+  for (let l: Layer | undefined = layer; l;) {
+    const tr = transitionsOf(l)
+    const next: Layer | undefined = side === 'after' ? tr.out?.[1].b : tr.in?.[1].a
+    if (!next || next.id === layer.id || out.some((o) => o.id === next.id)) break
+    out.push(next)
+    l = next
+  }
+  return out
+}
+
+/** Slide a whole layer along the timeline. */
+export function shiftLayer(layer: Layer, by: number): void {
+  layer.start += by
+  if (layer.end !== null) layer.end += by
+  for (const c of layer.clips ?? []) {
+    c.start += by
+    c.end += by
+  }
+}
+
+export function removeTransition(id: string): void {
+  project.transitions = project.transitions.filter((t) => t.id !== id)
+}
+
+/** Whether a layer hides everything under it. */
+function coversFrame(l: Layer): boolean {
+  const p = l.props
+  return (
+    p.fit === 'cover' &&
+    Number(p.opacity ?? 1) === 1 &&
+    (p.blend || 'source-over') === 'source-over'
+  )
+}
+
+/** How a layer is changed at `t` by the transitions on the Transitions row. */
+function rowTransitionAt(layer: Layer, t: number): Drawn | null {
+  const { in: before, out: after } = transitionsOf(layer)
+  const hit = [before, after].find((x) => x && t >= x[1].from && t <= x[1].to)
+  if (!hit) return null
+  const [tr, s] = hit
+  const dir = hit === before ? 'in' : 'out'
+  const half = Math.max(1e-6, s.cut - s.from)
+  if (tr.style !== 'crossfade') {
+    const amount = Math.max(0, 1 - Math.abs(t - s.cut) / half)
+    return { kind: tr.style, amount, dir }
+  }
+  // Only the upper one fades when it hides the lower: fading both would dip to black.
+  const upper = project.layers.indexOf(s.a) < project.layers.indexOf(s.b) ? s.a : s.b
+  if (layer.id !== upper.id && coversFrame(upper)) return null
+  const p = (t - s.from) / (2 * half)
+  return { kind: 'fade', amount: Math.min(1, Math.max(0, dir === 'in' ? 1 - p : p)), dir }
 }
 
 /** After the clips change: keep them in order and `start`/`end` around them. */
@@ -1120,6 +1303,9 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
   }
   const [gone] = clips.splice(index, 1)
   if (!gone) return
+  // Closing the gap brings along the layers joined after it by transitions.
+  const after = closeGap ? joined(layer, 'after') : []
+  const endBefore = layerEnd(layer)
   if (closeGap) {
     const len = gone.end - gone.start
     for (const c of clips) {
@@ -1131,6 +1317,7 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
   }
   layer.clips = clips
   fitToClips(layer)
+  for (const l of after) shiftLayer(l, layerEnd(layer) - endBefore)
 }
 
 /**
@@ -1138,20 +1325,23 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
  * stops before one (default: fade); `joinFx` where two parts of a split layer meet
  * (default: none, it plays straight on). `fade` is how long it lasts, in seconds.
  */
-export type TransitionKind = 'fade' | 'glitch' | 'tv'
+export type TransitionKind = 'fade' | 'glitch' | 'tv' | 'black'
+/** A layer partway through a transition: amount 1 = fully gone, 0 = fully there. */
+type Drawn = { kind: TransitionKind; amount: number; dir: 'in' | 'out' }
 
-export function transitionAt(
-  layer: Layer,
-  t: number
-): { kind: TransitionKind; amount: number; dir: 'in' | 'out' } | null {
+export function transitionAt(layer: Layer, t: number): Drawn | null {
+  if (project.transitions.length && layer.kind === 'media') {
+    const row = rowTransitionAt(layer, t)
+    if (row) return row
+  }
   const len = layer.props.fade === undefined ? FADE_DEFAULT : Number(layer.props.fade) || 0
   if (len <= 0) return null
-  const clips = clipsOf(layer)
+  const clips = shownClips(layer)
   const i = clips.findIndex((c) => t >= c.start && t <= c.end)
   if (i === -1) return null
   const c = clips[i]
   const edge = clipEdges(layer, i)
-  const fxFor = (e: 'open' | 'join' | 'song'): string =>
+  const fxFor = (e: Edge): string =>
     e === 'open'
       ? String(layer.props.edgeFx ?? 'fade')
       : e === 'join'
@@ -1174,28 +1364,43 @@ export const FADE_DEFAULT = 0.3
 /**
  * What each end of a clip meets: 'open' where it starts after a gap or stops before one
  * (it fades there), 'join' where it touches another part of the same layer (it plays
- * straight on), or 'song' at the very start or end of the song.
+ * straight on), 'cut' where another video follows (a transition or a plain cut), or
+ * 'song' at the very start or end of the song.
  */
-export function clipEdges(
-  layer: Layer,
-  index: number
-): { start: 'open' | 'join' | 'song'; end: 'open' | 'join' | 'song' } {
+export type Edge = 'open' | 'join' | 'cut' | 'song'
+
+export function clipEdges(layer: Layer, index: number): { start: Edge; end: Edge } {
   const clips = clipsOf(layer)
   const c = clips[index]
   const touch = (a: number, b: number): boolean => Math.abs(a - b) < 1e-3
+  const media = layer.kind === 'media'
+  const tr = media && project.transitions.length ? transitionsOf(layer) : {}
+  const plain = media && Number(layer.props.cut) === 1
+  const others = plain
+    ? project.layers.filter(
+        (l) => l !== layer && l.id !== layer.id && l.kind === 'media' && l.visible
+      )
+    : []
+  const cutIn = index === 0 && (!!tr.in || others.some((l) => touch(layerEnd(l), c.start)))
+  const cutOut =
+    index === clips.length - 1 && (!!tr.out || others.some((l) => touch(l.start, c.end)))
   return {
     start:
       c.start <= 0.01
         ? 'song'
         : clips[index - 1] && touch(clips[index - 1].end, c.start)
           ? 'join'
-          : 'open',
+          : cutIn
+            ? 'cut'
+            : 'open',
     end:
       c.end >= project.duration - 0.01
         ? 'song'
         : clips[index + 1] && touch(clips[index + 1].start, c.end)
           ? 'join'
-          : 'open'
+          : cutOut
+            ? 'cut'
+            : 'open'
   }
 }
 

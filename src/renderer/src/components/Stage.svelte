@@ -25,7 +25,7 @@
     toast,
     type Layer
   } from '../lib/project.svelte'
-  import { addAssetLayer, importFiles, seek, togglePlay } from '../lib/media'
+  import { addAssetLayer, importFiles, seek, setVideoEditor, togglePlay } from '../lib/media'
   import { drawLayer, layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
   import { preview } from '../lib/preview.svelte'
   import { exporter, SHORT_SIDE } from '../lib/exporter.svelte'
@@ -1163,6 +1163,31 @@
         them.
       </span>
     {/if}
+    {#if project.type === 'video' && !project.flipbook}
+      <div
+        class="seg modes"
+        class:crowded={['brush', 'shape', 'line'].includes(project.tool)}
+        role="group"
+        aria-label="Mode"
+      >
+        <button
+          class:on={!project.videoEdit}
+          aria-pressed={!project.videoEdit}
+          title="New videos start at the playhead, so layers can play on top of each other"
+          onclick={() => setVideoEditor(false)}
+        >
+          Visualizer Mode
+        </button>
+        <button
+          class:on={project.videoEdit}
+          aria-pressed={project.videoEdit}
+          title="New videos go after the last one, one after another"
+          onclick={() => setVideoEditor(true)}
+        >
+          Video Editor Mode
+        </button>
+      </div>
+    {/if}
   </div>
 
   <div class="view" bind:this={view}>
@@ -1454,6 +1479,22 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     overflow: hidden;
+  }
+
+  /* Which mode the project is in, always at the right end of the bar. */
+  .options {
+    container-type: inline-size;
+  }
+
+  .options > .modes {
+    margin-left: auto;
+  }
+
+  /* A small laptop, with a tool that has many settings: just the current mode's name. */
+  @container (max-width: 1000px) {
+    .modes.crowded button:not(.on) {
+      display: none;
+    }
   }
 
   .seg button {
