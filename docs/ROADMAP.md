@@ -142,6 +142,14 @@ video come from you.
 
 ## Next
 
+- **Spoken descriptions for people with low vision:** a setting to turn on, and full support
+  for VoiceOver (Mac) and Narrator (Windows). Every button, slider and layer says its name
+  and value as you reach it, messages are read aloud, and everything on the timeline and
+  canvas can be done from the keyboard
+- **More languages:** Spanish, Catalan and Portuguese first, then as many as possible.
+  Move the app's texts (over 1,000) into one file per language, with a language choice in
+  the app. A native speaker checks each language before it's released
+
 - **More math art** (in this order):
   1. Serpent dragon: a wavy scaled body that slithers (stylized line art)
   2. Hazard signs: biohazard (drawn from its geometry), and variations: in a warning
@@ -254,14 +262,17 @@ video come from you.
 A **lite app for phones** and **nearly the full app for tablets**, from the same code as the
 desktop app, wrapped for the app stores with Capacitor.
 
-|                               | Phone (lite)       | Tablet        |
-| ----------------------------- | ------------------ | ------------- |
-| Videos                        | About 2, with trim | Full timeline |
-| Effects, text, flyers         | Yes                | Yes           |
-| Remove background, eraser     | Yes                | Yes           |
-| Flipbook, captions, narration | Later              | Yes           |
-| Export                        | 720p, 1080p        | 720p, 1080p   |
+|                           | Phone (lite)       | Tablet        |
+| ------------------------- | ------------------ | ------------- |
+| Videos                    | About 2, with trim | Full timeline |
+| Effects, text, flyers     | Yes                | Yes           |
+| Remove background, eraser | Yes                | Yes           |
+| Flipbook                  | Not in V1          | Yes           |
+| Captions, narration       | Later              | Yes           |
+| Export                    | 720p, 1080p        | 720p, 1080p   |
 
+- **Flipbook is for tablets and computers only, at least in V1:** drawing frame by frame needs a big screen.
+  A phone can still use a finished Flipbook, imported as a video
 - **No ffmpeg on mobile.** Use the device's own video encoder (WebCodecs): it's fast, and it
   avoids x264's GPL license, which has clashed with Apple's App Store. Sound encoding needs
   iOS 26 or newer. Get legal advice on the app's own GPL license before the App Store

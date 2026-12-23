@@ -22,9 +22,9 @@ esac
 out="$2"
 mkdir -p "$(dirname "$out")"
 out="$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
-# Half the processors, so the computer stays usable.
-jobs=$(( $(sysctl -n hw.ncpu) / 2 ))
-[ "$jobs" -gt 0 ] || jobs=1
+# Half the processors, so the computer stays usable. All of them on GitHub (CI is set).
+jobs=$(sysctl -n hw.ncpu)
+[ -n "${CI:-}" ] || jobs=$(( (jobs + 1) / 2 ))
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
