@@ -80,6 +80,8 @@ interface ProjectFile {
   songId: string | null
   /** Added later; older files play the song at full volume. */
   songVolume?: number
+  /** Added later; older files start the song at its beginning. */
+  songStart?: number
   layers: Layer[]
   /** Added later; older files have none. */
   transitions?: Transition[]
@@ -134,6 +136,7 @@ function serialize(): ProjectFile {
     firstBeat: project.firstBeat,
     songId: project.audio?.assetId ?? null,
     songVolume: project.songVolume,
+    songStart: project.songStart,
     layers: $state.snapshot(project.layers) as Layer[],
     // Without the ones whose layers were deleted.
     transitions: $state
@@ -161,6 +164,7 @@ export function fingerprint(): string {
     project.layers,
     project.transitions,
     project.songVolume,
+    project.songStart,
     project.videoEdit,
     project.assets.map((a) => a.id),
     project.maskVersion
@@ -238,6 +242,7 @@ function resetTo(layers: Layer[]): void {
   project.layers = layers
   project.transitions = []
   project.songVolume = 1
+  project.songStart = 0
   project.selectedId = layers[0]?.id ?? null
 }
 
@@ -522,6 +527,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     }))
     project.transitions = data.transitions ?? []
     project.songVolume = data.songVolume ?? 1
+    project.songStart = data.songStart ?? 0
     reserveIds([
       ...data.layers.map((l) => l.id),
       ...project.transitions.map((t) => t.id),

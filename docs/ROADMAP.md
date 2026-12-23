@@ -107,6 +107,7 @@ video come from you.
 - **Transitions row** on the timeline: Crossfade, Fade through black, Glitch or TV between
   two videos or pictures that follow each other
 - **Narration rows** for voice recordings, and a **Song volume** slider, in the preview and export
+- Slide the song in **Video Editor Mode** to pick the part that plays under the videos
 - **Videos' own sound**, with mute and volume, mixed with the song in the preview and export
 - **Captions row** on the timeline: many short pieces of text with one shared look, that slide
   along with the videos joined under them

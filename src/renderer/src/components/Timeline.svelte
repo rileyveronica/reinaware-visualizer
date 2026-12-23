@@ -3,6 +3,9 @@
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
+    firstBeatAt,
+    songLength,
+    songOffset,
     addTransition,
     assetById,
     clipEdges,
@@ -27,6 +30,9 @@
     addNarration,
     importNarration,
     growTimeline,
+    lastSongStart,
+    pause,
+    play,
     seek,
     VIDEO_SLOTS,
     videoSlotsUsed,
@@ -153,7 +159,7 @@
   // Beat grid (only the beats on screen)
   $effect(() => {
     const bpm = project.bpm
-    const first = project.firstBeat
+    const first = firstBeatAt()
     const h = tracksEl?.scrollHeight ?? 200
     if (!beatCanvas) return
     beatCanvas.width = width
@@ -188,9 +194,10 @@
     const ctx = waveCanvas.getContext('2d')!
     ctx.clearRect(0, 0, width, h)
     ctx.fillStyle = 'rgba(63,240,255,.8)'
+    const whole = songLength() || project.duration
     for (let x = 0; x < width; x += 2) {
       const t = view + x / pxPerSec
-      const p = peaks[Math.floor((t / project.duration) * peaks.length)] ?? 0
+      const p = peaks[Math.floor(((t + songOffset()) / whole) * peaks.length)] ?? 0
       const bar = Math.max(1, p * h)
       ctx.fillRect(x, (h - bar) / 2, 1.5, bar)
     }
@@ -307,6 +314,46 @@
     e.preventDefault()
     const asset = assetById(e.dataTransfer?.getData('application/x-asset'))
     if (asset) addAssetLayer(asset, undefined, timeAt(e.clientX))
+  }
+
+  // ---- Sliding the song, to pick which part plays (Video Editor Mode) ----
+  let songDrag = $state<{ x0: number; start0: number; moved: boolean; resume: boolean } | null>(
+    null
+  )
+
+  function startSongDrag(e: PointerEvent): void {
+    if (!project.audio || !project.videoEdit) {
+      startScrub(e)
+      return
+    }
+    songDrag = { x0: e.clientX, start0: project.songStart, moved: false, resume: project.playing }
+  }
+
+  function dragSong(e: PointerEvent): void {
+    if (!songDrag) return
+    const d = e.clientX - songDrag.x0
+    // A few pixels are still a click, which moves the playhead like anywhere else.
+    if (!songDrag.moved && Math.abs(d) < 4) return
+    if (!songDrag.moved) {
+      songDrag.moved = true
+      pause()
+    }
+    // To the left: later in the song. Always with song left under the whole edit.
+    const start = Math.min(lastSongStart(), Math.max(0, songDrag.start0 - d / pxPerSec))
+    project.songStart = Math.round(start * 100) / 100
+  }
+
+  function dropSong(e: PointerEvent): void {
+    if (!songDrag) return
+    const { moved, resume } = songDrag
+    songDrag = null
+    if (!moved) {
+      seek(timeAt(e.clientX))
+      return
+    }
+    growTimeline()
+    seek(project.time)
+    if (resume) play()
   }
 
   // ---- Scrubbing ----
@@ -438,7 +485,7 @@
     consider(project.duration)
     consider(project.time)
     const beat = 60 / project.bpm
-    consider(project.firstBeat + Math.round((t - project.firstBeat) / beat) * beat)
+    consider(firstBeatAt() + Math.round((t - firstBeatAt()) / beat) * beat)
     for (const l of project.layers) {
       for (const c of clipsOf(l)) {
         if (l.kind === 'captions' && clipDrag?.captions.length) continue
@@ -568,12 +615,14 @@
     dragMark(e)
     dragClip(e)
     dragLength(e)
+    dragSong(e)
   }
 
   /** Videos playing at once before a video clip was dragged (to warn only if it got worse). */
   let slotsBefore = 0
 
-  function onUp(): void {
+  function onUp(e: PointerEvent): void {
+    dropSong(e)
     // Dropped a video clip where more videos now play at the same time than preview can.
     if (clipDrag?.layer.props.isVideo) {
       const now = videoSlotsUsed()
@@ -630,7 +679,10 @@
     {/each}
     <div class="name song-name">
       <Icon path={ICONS.song} size={14} />
-      {project.audio ? 'Song' : 'No song yet'}
+      {#if !project.audio}No song yet{:else if songOffset() > 0}Song from {formatTime(
+          songOffset(),
+          false
+        )}{:else}Song{/if}
     </div>
   </div>
 
@@ -822,7 +874,16 @@
       }}
     />
 
-    <div class="row audio" role="presentation" onpointerdown={startScrub}>
+    <div
+      class="row audio"
+      class:slides={project.videoEdit && !!project.audio}
+      class:sliding={songDrag?.moved}
+      role="presentation"
+      title={project.videoEdit && project.audio
+        ? 'Drag left or right to choose which part of the song plays'
+        : undefined}
+      onpointerdown={startSongDrag}
+    >
       {#if project.audio}
         <canvas class="wave" bind:this={waveCanvas}></canvas>
       {:else}
@@ -1218,6 +1279,15 @@
   .audio {
     display: flex;
     align-items: center;
+  }
+
+  .slides {
+    cursor: grab;
+  }
+
+  .slides.sliding {
+    cursor: grabbing;
+    background: rgba(63, 240, 255, 0.08);
   }
 
   .wave {

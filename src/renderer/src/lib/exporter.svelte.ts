@@ -1,6 +1,7 @@
 // Export to MP4: draw every frame of the clip with the same code as the preview, at full
 // size, and hand the pixels to ffmpeg (in the main process), which adds the song.
 import {
+  songOffset,
   clipRange,
   FORMATS,
   makesPictures,
@@ -202,7 +203,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
     : []
   const withSound = heard && (!!songPath || videos.length > 0)
   // Only the song, at full volume and to its end: it goes straight into the video. Otherwise all are mixed.
-  const song = { path: songPath, start: 0, ...songEnd(), from: 0, rate: 1 }
+  const song = { path: songPath, start: 0, ...songEnd(), from: songOffset(), rate: 1 }
   const sounds =
     !videos.length && project.songVolume === 1 && !song.fadeOut
       ? undefined
@@ -234,7 +235,9 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
       height,
       fps,
       title: project.name,
-      audio: withSound ? { path: songPath, start, length, fadeOut } : null,
+      audio: withSound
+        ? { path: songPath, start: sounds ? start : start + songOffset(), length, fadeOut }
+        : null,
       sounds
     })
     const began = performance.now()

@@ -1,6 +1,6 @@
 // Effects that work on the whole frame: star flares that burst on the beat, disco-ball
 // light spots, a rainbow color cycle for everything below, and scrolling credits.
-import { project, type Layer } from './project.svelte'
+import { firstBeatAt, project, type Layer } from './project.svelte'
 import { rand } from './random'
 import { cssFont } from './fonts'
 
@@ -19,7 +19,7 @@ const NEON = ['#ff2fa6', '#3ff0ff', '#9b5cff', '#ffd23f', '#3ddc97', '#ff7a1a']
 /** Which pulse this is (it counts up by one on every pulse), for picking new places. */
 function pulseIndex(t: number, every: number): number {
   const period = (60 / project.bpm) * (every || 1)
-  return Math.floor((t - project.firstBeat) / period)
+  return Math.floor((t - firstBeatAt()) / period)
 }
 
 // ---- Star flares -------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 // The Assets library (imported files), the song, the playback clock and video sync.
 import {
+  songLength,
+  songOffset,
   addLayer,
   assetById,
   clipRange,
@@ -472,7 +474,7 @@ const PICTURE_LENGTH = 5
 function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
   const video = asset.kind === 'video'
   if (project.flipbook) return { start: 0, end: null }
-  const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+  const most = mostLength()
   const length = video ? asset.duration || PICTURE_LENGTH : PICTURE_LENGTH
   let start = from ?? project.time
   if (project.videoEdit) {
@@ -480,7 +482,7 @@ function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
     if (start > most - 0.5) {
       toast(
         project.audio
-          ? 'The timeline ends with the song, and it is full. Shorten or remove a clip to add more.'
+          ? 'There is no more song left under the timeline. Shorten or remove a clip, or slide the song to the right.'
           : `The timeline is full: ${VIDEO_EDIT_MAX / 60} minutes at most. Shorten or remove a clip to add more.`
       )
       return null
@@ -490,14 +492,35 @@ function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
   return { start, end: Math.min(most, start + length) }
 }
 
-/** Without a song, make the timeline as long as what's on it. */
+/** The longest the timeline can get: 5 minutes, or to the end of the song. */
+export function mostLength(): number {
+  if (!project.audio) return VIDEO_EDIT_MAX
+  if (!project.videoEdit) return project.duration
+  return Math.min(VIDEO_EDIT_MAX, songLength() - songOffset())
+}
+
+/** An edit with a song is as long as its videos plus some room; with none yet, the song. */
+function editLength(): number {
+  const length = lastEnd() ? noSongLength() : VIDEO_EDIT_MAX
+  return Math.min(mostLength(), length)
+}
+
+/** Make the timeline as long as what's on it (a visualizer with a song: as long as the song). */
 export function fitTimeline(): void {
   if (!project.audio) project.duration = noSongLength()
+  else if (project.videoEdit) project.duration = editLength()
 }
 
 /** After dragging a clip: more room if it needs it. Never shorter, so nothing jumps. */
 export function growTimeline(): void {
-  if (!project.audio) project.duration = Math.max(project.duration, noSongLength())
+  const before = project.duration
+  fitTimeline()
+  project.duration = Math.min(mostLength(), Math.max(before, project.duration))
+}
+
+/** How far into the song an edit can start and still have song under all of it. */
+export function lastSongStart(): number {
+  return Math.max(0, songLength() - Math.max(lastEnd(), 1))
 }
 
 /** Switch between Visualizer Mode and Video Editor Mode. Nothing on the timeline moves. */
@@ -505,8 +528,7 @@ export function setVideoEditor(on: boolean): void {
   if (project.videoEdit === on) return
   pause()
   project.videoEdit = on
-  if (project.audio)
-    project.duration = on ? Math.min(audio.duration, VIDEO_EDIT_MAX) : audio.duration
+  if (project.audio && !on) project.duration = audio.duration
   else fitTimeline()
   seek(Math.min(project.time, clipRange().end))
 }
@@ -528,7 +550,7 @@ export function fitVideo(layer: Layer, key: string, before: unknown): void {
   } else if (key === 'speed' && !loops(layer)) {
     // The same part of the video, played faster or slower.
     const length = ((layerEnd(layer) - layer.start) * (Number(before) || 1)) / rate
-    const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+    const most = mostLength()
     layer.end = Math.min(most, layer.start + Math.min(length, natural))
   }
   if (layer.end !== null && after.length) {
@@ -562,10 +584,7 @@ export function useAssetInLayer(
       place = video
         ? {
             start: layer.start,
-            end: Math.min(
-              project.audio ? project.duration : VIDEO_EDIT_MAX,
-              layer.start + (asset.duration || PICTURE_LENGTH)
-            )
+            end: Math.min(mostLength(), layer.start + (asset.duration || PICTURE_LENGTH))
           }
         : { start: layer.start, end: layer.end }
   }
@@ -711,7 +730,10 @@ export async function useAsSong(asset: Asset, { keepTempo = false } = {}): Promi
   }
   project.audio = { assetId: asset.id, name: asset.name, peaks }
   // A Video edit stops at 5 minutes even with a longer song (the song is cut there).
-  project.duration = project.videoEdit ? Math.min(audio.duration, VIDEO_EDIT_MAX) : audio.duration
+  project.duration = audio.duration
+  // A different song starts from its beginning (opening a project keeps its place).
+  if (!keepTempo) project.songStart = 0
+  fitTimeline()
   project.name = stripExtension(asset.name)
   seek(clipRange().start)
   if (asset.kind === 'video' && !peaks.length) {
@@ -788,7 +810,7 @@ export function addNarration(asset: Asset, from = project.time): void {
   if (asset.kind !== 'audio') return
   // A recording imported first was taken for the song: it can't be both.
   if (project.audio?.assetId === asset.id) removeAudio()
-  const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+  const most = mostLength()
   const start = from > most - 0.5 ? 0 : from
   const layer = makeLayer(
     'narration',
@@ -885,7 +907,7 @@ function tick(now: number): void {
   // A Canvas or TikTok/Reel loops its clip, like it will play on the phone.
   const loops = project.type !== 'video'
   if (project.audio) {
-    project.time = audio.currentTime
+    project.time = Math.max(0, audio.currentTime - songOffset())
     if (loops && project.time >= end) {
       audio.currentTime = start
       project.time = start
@@ -912,7 +934,7 @@ export function play(): void {
   const { start, end } = clipRange()
   if (project.time < start || project.time >= end - 0.05) seek(start)
   if (project.audio) {
-    audio.currentTime = project.time
+    audio.currentTime = project.time + songOffset()
     void audio.play()
   }
   lastTick = performance.now()
@@ -933,12 +955,12 @@ export function togglePlay(): void {
 
 /** The song's exact position right now (more precise than the last drawn frame). */
 export function songTime(): number {
-  return project.audio && project.playing ? audio.currentTime : project.time
+  return project.audio && project.playing ? audio.currentTime - songOffset() : project.time
 }
 
 export function seek(t: number): void {
   project.time = Math.min(Math.max(0, t), project.duration)
-  if (project.audio) audio.currentTime = project.time
+  if (project.audio) audio.currentTime = project.time + songOffset()
   syncVideos(true)
 }
 

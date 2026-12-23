@@ -945,6 +945,8 @@ export const project = $state({
   videoEdit: false,
   /** How loud the song is, 0..1 (to keep it under someone talking). */
   songVolume: 1,
+  /** Video Editor Mode: seconds into the song where the edit starts (slide the song's row). */
+  songStart: 0,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
   layers: [] as Layer[],
   /** The blocks on the timeline's Transitions row. */
@@ -1030,6 +1032,21 @@ export function clipLengths(): number[] {
 /** Where the last video or picture ends, not counting any that fill the whole timeline. */
 export function lastMediaEnd(): number {
   return Math.max(0, ...project.layers.map((l) => (l.kind === 'media' ? (l.end ?? 0) : 0)))
+}
+
+/** The whole song's length in seconds, or 0 without one. */
+export function songLength(): number {
+  return assetById(project.audio?.assetId)?.duration ?? 0
+}
+
+/** Where in the song the timeline starts. A visualizer always plays it from the beginning. */
+export function songOffset(): number {
+  return project.videoEdit && project.audio ? project.songStart : 0
+}
+
+/** The song's first beat, in timeline seconds (before 0 when the song starts partway in). */
+export function firstBeatAt(): number {
+  return project.firstBeat - songOffset()
 }
 
 /** Where the last video, picture or narration ends: how far an edit plays. */
@@ -1139,7 +1156,7 @@ export function flipbookFrame(layer: Layer, t: number): string | undefined {
   else {
     // On the beat: a new drawing every beat (or half beat), counted from the song's grid.
     const per = (60 / project.bpm) * (on === 'half' ? 0.5 : 1)
-    step = Math.floor(Math.max(0, t - project.firstBeat) / per + 1e-6)
+    step = Math.floor(Math.max(0, t - firstBeatAt()) / per + 1e-6)
   }
   const mode = String(layer.props.flipMode ?? 'loop')
   if (mode === 'once') return frames[Math.min(step, n - 1)]
@@ -1463,7 +1480,7 @@ export function clipEdges(layer: Layer, index: number): { start: Edge; end: Edge
 export function beatEnvelope(t: number, every: number): number {
   const beatLength = 60 / project.bpm
   const period = beatLength * (every || 1)
-  const since = t - project.firstBeat
+  const since = t - firstBeatAt()
   if (since < 0) return 0
   const phase = (since % period) / beatLength
   return Math.exp(-phase * 5)
@@ -1476,7 +1493,7 @@ export function beatEnvelope(t: number, every: number): number {
 export function beatClock(t: number, every: number): { tick: number; age: number } | null {
   const beatLength = 60 / project.bpm
   const period = beatLength * (every || 1)
-  const since = t - project.firstBeat
+  const since = t - firstBeatAt()
   if (since < 0) return null
   return { tick: Math.floor(since / period), age: (since % period) / beatLength }
 }

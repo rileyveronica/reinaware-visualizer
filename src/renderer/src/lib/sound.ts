@@ -1,6 +1,8 @@
 // The sound of the videos on the timeline: when each one is heard, and how loud.
 // The preview (media.ts) and the export (main/soundmix.ts) both follow these pieces.
 import {
+  songLength,
+  songOffset,
   clipEdges,
   clipRange,
   clipsOf,
@@ -89,8 +91,9 @@ const SONG_FADE = 2
 /** When the song stops, and how long it fades before that (0: it plays to its own end). */
 export function songEnd(): { end: number; fadeOut: number } {
   const { end } = clipRange()
-  const cut = project.videoEdit && !!project.audio && end < project.duration - 0.05
-  return cut ? { end, fadeOut: Math.min(SONG_FADE, end) } : { end: project.duration, fadeOut: 0 }
+  const own = project.videoEdit ? songLength() - songOffset() : project.duration
+  const cut = project.videoEdit && !!project.audio && end < own - 0.05
+  return cut ? { end, fadeOut: Math.min(SONG_FADE, end) } : { end: own, fadeOut: 0 }
 }
 
 /** How loud the song is at `t`: 0 to 1. */
