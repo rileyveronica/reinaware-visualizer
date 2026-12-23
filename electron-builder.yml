@@ -12,6 +12,10 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!dist/**'
+  - '!*.tsbuildinfo'
+  # The page already has the fonts it uses: this would be a second copy (50 MB).
+  - '!node_modules/@fontsource/**'
   # Docs, screenshots and the website live on GitHub, not inside the app.
   - '!{docs,site,scripts}/**'
 asarUnpack:
