@@ -195,18 +195,20 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   const heard = project.type !== 'canvas' || story
   const videos = heard
     ? project.layers.flatMap((l) => {
+        // Videos and narration.
         const file = sourcePaths.get(String(l.props.assetId))
         return file ? soundPieces(l).map((p) => ({ path: file, ...p })) : []
       })
     : []
   const withSound = heard && (!!songPath || videos.length > 0)
-  // Only the song: it goes straight into the video, as before. With videos, all are mixed.
+  // Only the song, at full volume: it goes straight into the video. Otherwise all are mixed.
   const song = { path: songPath, start: 0, end: project.duration, from: 0, rate: 1 }
-  const sounds = !videos.length
-    ? undefined
-    : songPath
-      ? [{ ...song, volume: 1, loop: 0, fadeIn: 0, fadeOut: 0 }, ...videos]
-      : videos
+  const sounds =
+    !videos.length && project.songVolume === 1
+      ? undefined
+      : songPath
+        ? [{ ...song, volume: project.songVolume, loop: 0, fadeIn: 0, fadeOut: 0 }, ...videos]
+        : videos
   // A clip of a song ends with a short fade instead of a sudden cut (shorter for a Story).
   const fadeOut = project.type === 'reel' || makesPictures(project.type) ? 1.5 : story ? 0.75 : 0
 

@@ -286,6 +286,15 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 - The sound fades wherever the picture does. For a crossfade where both are heard at once,
   trim a little off the two videos where they meet
 
+## Narration
+
+- In **Video Editor Mode**, click the **Narration** row (or drop a file on it) to add a voice
+  recording: WAV, MP3 or M4A. It starts where you clicked. **+** adds another
+- Drag it to move it, drag its edges to trim it, and press **S** to split it, like a video
+- Its **Volume** and fade are in Properties. Turn the song down with **Song volume**, under the
+  song in Layers
+- In **Visualizer Mode**, import the recording in **Assets** and click **Narration** next to it
+
 ## Captions
 
 - In **Video Editor Mode**, the **Captions** row sits just above Transitions. Click an empty

@@ -29,8 +29,9 @@ export interface SoundPiece {
   fadeOut: number
 }
 
-/** Whether a layer is a video that can be heard (a Flipbook's background is silent). */
+/** Whether a layer can be heard: a narration, or a video (a Flipbook's background is silent). */
 export function hasSound(layer: Layer): boolean {
+  if (layer.kind === 'narration') return true
   return layer.kind === 'media' && layer.props.isVideo === 1 && !project.flipbook
 }
 

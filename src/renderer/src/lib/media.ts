@@ -8,6 +8,7 @@ import {
   isActive,
   joined,
   LAST_FRAME,
+  lastEnd,
   lastMediaEnd,
   layerEnd,
   loops,
@@ -22,7 +23,7 @@ import {
   type Layer
 } from './project.svelte'
 import { captionRows, slideCaptions } from './captions'
-import { loudness } from './sound'
+import { loudness, soundPieces } from './sound'
 import { clearMask } from './masks'
 import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
@@ -326,8 +327,9 @@ export function forgetAllMedia(): void {
 /** Import files into the Assets library. The first song imported becomes the project's song. */
 export async function importFiles(
   files: FileList | File[],
-  /** quiet: no "Added to Assets" message per file (the caller says what happened). */
-  opts: { quiet?: boolean } = {}
+  /** quiet: no "Added to Assets" message per file (the caller says what happened).
+   *  keepSong: a sound doesn't become the song, even if there's none yet. */
+  opts: { quiet?: boolean; keepSong?: boolean } = {}
 ): Promise<Asset[]> {
   const added: Asset[] = []
   for (const file of Array.from(files)) {
@@ -353,7 +355,7 @@ export async function importFiles(
       if (!sourcePaths.has(asset.id)) sourcePaths.set(asset.id, pathFor(file))
       project.assets.push(asset)
       added.push(asset)
-      if (asset.kind === 'audio' && !project.audio) await useAsSong(asset)
+      if (asset.kind === 'audio' && !project.audio && !opts.keepSong) await useAsSong(asset)
       else if (!opts.quiet) toast(`Added to Assets: ${file.name}`)
     } catch (err) {
       toast(`${file.name}: ${(err as Error).message}`)
@@ -659,6 +661,7 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }, from?
 export function removeAsset(id: string): void {
   const asset = assetById(id)
   if (!asset) return
+  project.layers = project.layers.filter((l) => !(l.kind === 'narration' && l.props.assetId === id))
   for (const layer of project.layers) {
     if (layer.kind === 'media' && layer.props.assetId === id) {
       layer.kind = 'blank'
@@ -745,7 +748,7 @@ const EDIT_ROOM = 10
  * and exports only as far as that video (see clipRange).
  */
 export function noSongLength(): number {
-  const last = lastMediaEnd()
+  const last = lastEnd()
   if (project.videoEdit) return Math.min(VIDEO_EDIT_MAX, Math.max(30, last ? last + EDIT_ROOM : 0))
   const clip = project.type === 'video' ? 0 : project.clipLength
   return Math.max(30, clip, Math.min(VIDEO_EDIT_MAX, last))
@@ -775,7 +778,83 @@ export function videoLeads(t: number): Map<string, { layer: Layer; showing: bool
   return leads
 }
 
+// ---- Narration ----
+
+/** One player per narration layer, made when it's first needed. */
+const voices = new Map<string, { url: string; el: HTMLAudioElement }>()
+
+/** Add a sound to the timeline as narration, starting at `from` (or the playhead). */
+export function addNarration(asset: Asset, from = project.time): void {
+  if (asset.kind !== 'audio') return
+  // A recording imported first was taken for the song: it can't be both.
+  if (project.audio?.assetId === asset.id) removeAudio()
+  const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+  const start = from > most - 0.5 ? 0 : from
+  const layer = makeLayer(
+    'narration',
+    stripExtension(asset.name),
+    { assetId: asset.id },
+    { start, end: Math.min(most, start + asset.duration) }
+  )
+  if (!addLayer(layer)) return
+  // At the bottom of Layers, next to the song.
+  const i = project.layers.findIndex((l) => l.id === layer.id)
+  project.layers.push(...project.layers.splice(i, 1))
+  fitTimeline()
+  if (start + asset.duration > most + 0.05)
+    toast(
+      `${asset.name} is longer than the room left on the timeline, so its end is cut off. Start it earlier to hear more`
+    )
+}
+
+/** Import sound files straight onto the Narration row. */
+export async function importNarration(files: FileList | File[], from?: number): Promise<void> {
+  const added = await importFiles(files, { quiet: true, keepSong: true })
+  let at = from ?? project.time
+  for (const asset of added) {
+    if (asset.kind !== 'audio') {
+      toast(`${asset.name} is in Assets. Narration takes sound files: WAV, MP3 or M4A`)
+      continue
+    }
+    addNarration(asset, at)
+    at += asset.duration
+  }
+}
+
+function syncNarration(force: boolean): void {
+  for (const [id, { el }] of voices) {
+    if (project.layers.some((l) => l.id === id)) continue
+    el.pause()
+    el.removeAttribute('src')
+    voices.delete(id)
+  }
+  const t = project.time
+  for (const layer of project.layers) {
+    if (layer.kind !== 'narration') continue
+    const url = assetById(layer.props.assetId)?.url
+    if (!url) continue
+    let voice = voices.get(layer.id)
+    if (voice?.url !== url) {
+      voice?.el.pause()
+      voice = { url, el: new Audio(url) }
+      voices.set(layer.id, voice)
+    }
+    const { el } = voice
+    const piece = soundPieces(layer).find((p) => t >= p.start && t < p.end)
+    if (!piece || !project.playing) {
+      if (!el.paused) el.pause()
+      continue
+    }
+    const target = piece.from + (t - piece.start)
+    if (force || el.paused || Math.abs(el.currentTime - target) > 0.2) el.currentTime = target
+    el.volume = loudness(layer, t)
+    if (el.paused) void el.play()
+  }
+}
+
 export function syncVideos(force = false): void {
+  audio.volume = project.songVolume
+  syncNarration(force)
   for (const [id, { layer, showing }] of videoLeads(project.time)) {
     const el = mediaElements.get(id) as HTMLVideoElement
     el.playbackRate = Number(layer.props.speed) || 1

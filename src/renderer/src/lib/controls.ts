@@ -1195,6 +1195,36 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity
   ],
+  narration: [
+    {
+      type: 'segment',
+      key: 'muted',
+      label: 'Sound',
+      options: [
+        { label: 'On', value: 0 },
+        { label: 'Muted', value: 1 }
+      ]
+    },
+    {
+      type: 'slider',
+      key: 'volume',
+      label: 'Volume',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => !isMuted(l)
+    },
+    {
+      type: 'slider',
+      key: 'fade',
+      label: 'Fade in and out',
+      min: 0,
+      max: 3,
+      step: 0.05,
+      unit: ' s'
+    }
+  ],
   captions: [
     { type: 'font', key: 'font', label: 'Font' },
     { type: 'slider', key: 'size', label: 'Size', min: 0.02, max: 0.2, step: 0.001, percent: true },
@@ -2983,4 +3013,5 @@ const transitionControls: Control[] = [
     }
   }
 ]
-for (const list of Object.values(CONTROLS)) list.push(...transitionControls)
+for (const [kind, list] of Object.entries(CONTROLS))
+  if (kind !== 'narration') list.push(...transitionControls)
