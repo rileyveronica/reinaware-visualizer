@@ -267,11 +267,11 @@ desktop app, wrapped for the app stores with Capacitor.
 | Videos                    | About 2, with trim | Full timeline |
 | Effects, text, flyers     | Yes                | Yes           |
 | Remove background, eraser | Yes                | Yes           |
-| Flipbook                  | No                 | Yes           |
+| Flipbook                  | Not in V1          | Yes           |
 | Captions, narration       | Later              | Yes           |
 | Export                    | 720p, 1080p        | 720p, 1080p   |
 
-- **Flipbook is for tablets and computers only:** drawing frame by frame needs a big screen.
+- **Flipbook is for tablets and computers only, at least in V1:** drawing frame by frame needs a big screen.
   A phone can still use a finished Flipbook, imported as a video
 - **No ffmpeg on mobile.** Use the device's own video encoder (WebCodecs): it's fast, and it
   avoids x264's GPL license, which has clashed with Apple's App Store. Sound encoding needs
