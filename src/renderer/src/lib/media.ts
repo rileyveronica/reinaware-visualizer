@@ -23,7 +23,7 @@ import {
   type Layer
 } from './project.svelte'
 import { captionRows, slideCaptions } from './captions'
-import { loudness, soundPieces } from './sound'
+import { loudness, songLoudness, soundPieces } from './sound'
 import { clearMask } from './masks'
 import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
@@ -853,7 +853,7 @@ function syncNarration(force: boolean): void {
 }
 
 export function syncVideos(force = false): void {
-  audio.volume = project.songVolume
+  audio.volume = songLoudness(project.time)
   syncNarration(force)
   for (const [id, { layer, showing }] of videoLeads(project.time)) {
     const el = mediaElements.get(id) as HTMLVideoElement

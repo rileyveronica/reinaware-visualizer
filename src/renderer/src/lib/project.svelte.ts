@@ -1042,10 +1042,10 @@ export function lastEnd(): number {
 
 export function clipRange(): { start: number; end: number } {
   if (project.videoEdit) {
-    // Up to the last video or picture clip, or the song's end if that's later.
-    // One that runs to the end of the timeline (a looping background) follows the rest.
-    const song = project.audio ? project.duration : 0
-    return { start: 0, end: Math.min(project.duration, Math.max(song, lastEnd()) || 30) }
+    // Up to the last video, picture or narration, even if the song goes on. One that runs
+    // to the end of the timeline (a looping background) follows the rest.
+    const last = lastEnd() || (project.audio ? project.duration : 30)
+    return { start: 0, end: Math.min(project.duration, last) }
   }
   if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
   const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))

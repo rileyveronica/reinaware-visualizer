@@ -2,6 +2,7 @@
 // The preview (media.ts) and the export (main/soundmix.ts) both follow these pieces.
 import {
   clipEdges,
+  clipRange,
   clipsOf,
   FADE_DEFAULT,
   layerAsset,
@@ -80,6 +81,23 @@ export function soundPieces(layer: Layer): SoundPiece[] {
     })
   })
   return out
+}
+
+/** Seconds the song takes to die away when an edit ends before it does. */
+const SONG_FADE = 2
+
+/** When the song stops, and how long it fades before that (0: it plays to its own end). */
+export function songEnd(): { end: number; fadeOut: number } {
+  const { end } = clipRange()
+  const cut = project.videoEdit && !!project.audio && end < project.duration - 0.05
+  return cut ? { end, fadeOut: Math.min(SONG_FADE, end) } : { end: project.duration, fadeOut: 0 }
+}
+
+/** How loud the song is at `t`: 0 to 1. */
+export function songLoudness(t: number): number {
+  const { end, fadeOut } = songEnd()
+  const fall = fadeOut > 0 ? Math.min(1, Math.max(0, (end - t) / fadeOut)) : 1
+  return project.songVolume * fall
 }
 
 /** How loud a layer is at `t`: 0 (silent) to 1. */

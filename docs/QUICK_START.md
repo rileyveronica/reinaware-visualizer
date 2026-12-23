@@ -283,6 +283,8 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 - Click the **speaker** on a video's row in Layers to mute or unmute it. **Volume** is in
   Properties
 - With a song added, both play together, and the export has everything you hear
+- A song longer than your videos is fine: the edit stops at your last video (or narration),
+  and the song fades out over the last 2 seconds
 - The sound fades wherever the picture does. For a crossfade where both are heard at once,
   trim a little off the two videos where they meet
 

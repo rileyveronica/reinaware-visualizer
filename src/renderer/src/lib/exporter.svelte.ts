@@ -11,7 +11,7 @@ import {
   type Resolution
 } from './project.svelte'
 import { mediaElements, pause, seek, sourcePaths, videoLeads } from './media'
-import { soundPieces } from './sound'
+import { songEnd, soundPieces } from './sound'
 import { layerTiming, mediaRect, renderFrame, videoOverride } from './render'
 import { glowOnce } from './glowonce'
 
@@ -201,13 +201,13 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
       })
     : []
   const withSound = heard && (!!songPath || videos.length > 0)
-  // Only the song, at full volume: it goes straight into the video. Otherwise all are mixed.
-  const song = { path: songPath, start: 0, end: project.duration, from: 0, rate: 1 }
+  // Only the song, at full volume and to its end: it goes straight into the video. Otherwise all are mixed.
+  const song = { path: songPath, start: 0, ...songEnd(), from: 0, rate: 1 }
   const sounds =
-    !videos.length && project.songVolume === 1
+    !videos.length && project.songVolume === 1 && !song.fadeOut
       ? undefined
       : songPath
-        ? [{ ...song, volume: project.songVolume, loop: 0, fadeIn: 0, fadeOut: 0 }, ...videos]
+        ? [{ ...song, volume: project.songVolume, loop: 0, fadeIn: 0 }, ...videos]
         : videos
   // A clip of a song ends with a short fade instead of a sudden cut (shorter for a Story).
   const fadeOut = project.type === 'reel' || makesPictures(project.type) ? 1.5 : story ? 0.75 : 0
