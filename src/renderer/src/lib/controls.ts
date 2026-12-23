@@ -1172,6 +1172,45 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity
   ],
+  captions: [
+    { type: 'font', key: 'font', label: 'Font' },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.02, max: 0.2, step: 0.001, percent: true },
+    {
+      type: 'segment',
+      key: 'italic',
+      label: 'Style',
+      options: [
+        { label: 'Normal', value: 0 },
+        { label: 'Italic', value: 1 }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'bold',
+      label: 'Weight',
+      options: [
+        { label: 'Normal', value: 0 },
+        { label: 'Bold', value: 1 }
+      ]
+    },
+    { type: 'color', key: 'color', label: 'Font color' },
+    { type: 'slider', key: 'outline', label: 'Outline', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'outlineColor',
+      label: 'Outline color',
+      showIf: (l) => Number(l.props.outline) > 0
+    },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    {
+      type: 'color',
+      key: 'glowColor',
+      label: 'Glow color',
+      showIf: (l) => Number(l.props.glow) > 0
+    },
+    ...pulse,
+    opacity
+  ],
   lyrics: [
     {
       type: 'segment',

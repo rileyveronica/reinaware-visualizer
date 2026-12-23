@@ -1,5 +1,6 @@
 // Layer types you can add from the Effects tab (the basic ones are in its Layers group).
-import { makeLayer, type Layer, type Props } from './project.svelte'
+import { makeCaptions } from './captions'
+import { makeLayer, project, type Layer, type Props } from './project.svelte'
 
 export interface Template {
   id: string
@@ -150,6 +151,14 @@ export const TEMPLATES: Template[] = [
     description: 'Words with any font, color, glow and outline',
     art: 'radial-gradient(ellipse at 50% 60%, #3ff0ff44, transparent 60%), #120f22',
     make: () => makeLayer('text', 'Text', { text: 'Your text here', y: 0.5, size: 0.08 })
+  },
+  {
+    id: 'captions',
+    group: 'Layers',
+    name: 'Captions',
+    description: 'Many short pieces of text on one timeline row, all with the same look',
+    art: 'linear-gradient(#ffffff, #ffffff) center 72% / 62% 6px no-repeat, linear-gradient(#ffffffaa, #ffffffaa) center 84% / 40% 6px no-repeat, #120f22',
+    make: () => makeCaptions(project.time)
   },
   {
     id: 'lyrics',

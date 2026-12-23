@@ -95,7 +95,7 @@
   // Blank and opacity layers look empty when rendered, so they keep their drawn art.
   // So does the rainbow cycle: it recolors the layers under it, and a tile has none.
   const usesArt = (t: Template): boolean =>
-    !t.make || t.id === 'blank' || t.id === 'opacity' || t.id === 'lyrics' || t.id === 'rainbow'
+    !t.make || ['blank', 'opacity', 'lyrics', 'captions', 'rainbow'].includes(t.id)
 
   function add(t: Template): void {
     if (!t.make) return

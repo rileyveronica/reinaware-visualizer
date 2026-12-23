@@ -24,7 +24,13 @@ function moves(l: Layer): boolean {
   if (!noPulse && !noBeatMotion(l) && Number(l.props.pulse) > 0) return true
   if (!noBeatMotion(l) && (Number(l.props.float) > 0 || Number(l.props.floatSide) > 0)) return true
   if (Number(l.props.glowBeat) > 0) return true
-  if (l.kind === 'pulse' || l.kind === 'hearts' || l.kind === 'overlay' || l.kind === 'lyrics')
+  if (
+    l.kind === 'pulse' ||
+    l.kind === 'hearts' ||
+    l.kind === 'overlay' ||
+    l.kind === 'lyrics' ||
+    l.kind === 'captions'
+  )
     return true
   if (
     (l.kind === 'math' ||

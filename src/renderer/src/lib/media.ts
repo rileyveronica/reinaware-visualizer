@@ -21,6 +21,7 @@ import {
   type Asset,
   type Layer
 } from './project.svelte'
+import { captionRows, slideCaptions } from './captions'
 import { clearMask } from './masks'
 import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
@@ -514,6 +515,7 @@ export function fitVideo(layer: Layer, key: string, before: unknown): void {
   // Layers joined after it by transitions slide along, so they stay joined.
   const after = joined(layer, 'after')
   const endBefore = layerEnd(layer)
+  const tail = after.length ? layerEnd(after.at(-1)!) : endBefore
   const rate = Number(layer.props.speed) || 1
   const natural = (asset.duration - (Number(layer.props.trimIn) || 0)) / rate
   if (key === 'loop') {
@@ -526,7 +528,11 @@ export function fitVideo(layer: Layer, key: string, before: unknown): void {
     const most = project.audio ? project.duration : VIDEO_EDIT_MAX
     layer.end = Math.min(most, layer.start + Math.min(length, natural))
   }
-  if (layer.end !== null) for (const l of after) shiftLayer(l, layer.end - endBefore)
+  if (layer.end !== null && after.length) {
+    const by = layer.end - endBefore
+    for (const l of after) shiftLayer(l, by)
+    slideCaptions(captionRows(), endBefore, tail, by)
+  }
   fitTimeline()
 }
 

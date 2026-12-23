@@ -15,6 +15,7 @@
   } from '../lib/fonts'
   import {
     BEAT_MOTION_KEYS,
+    formatTime,
     KIND_LABEL,
     layerAsset,
     noBeatMotion,
@@ -25,7 +26,8 @@
     type TransitionStyle
   } from '../lib/project.svelte'
   import { fitVideo, importFiles, useAssetInLayer } from '../lib/media'
-  import { transitionPick } from '../lib/selection.svelte'
+  import { captionAt } from '../lib/captions'
+  import { clipPick, transitionPick } from '../lib/selection.svelte'
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
   import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
   import type { Layer } from '../lib/project.svelte'
@@ -46,6 +48,13 @@
     layer ? undefined : project.transitions.find((t) => t.id === transitionPick.id)
   )
   const span = $derived(transition ? transitionSpan(transition) : null)
+
+  /** The caption being edited: the one picked on the timeline, or the one at the playhead. */
+  const caption = $derived.by(() => {
+    if (layer?.kind !== 'captions') return undefined
+    const picked = clipPick.layerId === layer.id ? layer.clips?.[clipPick.index] : undefined
+    return picked ?? captionAt(layer, project.time)
+  })
 
   function change(l: Layer, key: string, value: string | number): void {
     const before = l.props[key]
@@ -312,6 +321,23 @@
           e.currentTarget.value = ''
         }}
       />
+    </div>
+  {/if}
+
+  {#if caption}
+    <div class="prop">
+      <label>
+        <span class="row">
+          Words <b>{formatTime(caption.start, false)} to {formatTime(caption.end, false)}</b>
+        </span>
+        <!-- Return starts a new line. -->
+        <textarea
+          class="text caption-words"
+          rows="3"
+          value={caption.text ?? ''}
+          oninput={(e) => (caption.text = e.currentTarget.value)}></textarea>
+      </label>
+      <p class="between">Everything below changes all the captions on this row.</p>
     </div>
   {/if}
 

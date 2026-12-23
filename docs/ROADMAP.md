@@ -106,6 +106,8 @@ video come from you.
   new videos start at the playhead, or go after the last one
 - **Transitions row** on the timeline: Crossfade, Fade through black, Glitch or TV between
   two videos or pictures that follow each other
+- **Captions row** on the timeline: many short pieces of text with one shared look, that slide
+  along with the videos joined under them
 - Videos play once at their real length, with a **Loop** choice; without a song, the
   timeline grows to fit them (up to 5 minutes)
 - **Snow Crash** background: white TV snow, with grain, flicker, a rolling bar and scan lines

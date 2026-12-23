@@ -43,6 +43,7 @@ import { circuitBox, drawCircuit } from './circuits'
 import { crownBox, drawCrown, drawWings, wingsBox } from './regalia'
 import { drawRingHeart, ringHeartBox } from './ringheart'
 import { applyFilter, filterOf } from './filters'
+import { captionAt } from './captions'
 import { drawLyrics, lyricsBox } from './lyrics'
 import { seeded as rng } from './random'
 import { drawVisor } from './visor'
@@ -283,6 +284,33 @@ function floatOffset(layer: Layer, w: number, h: number, t: number): { x: number
   return {
     x: side ? side * 0.04 * w * Math.sin((2 * Math.PI * t * speed) / 8) : 0,
     y: up ? up * 0.04 * h * Math.sin((2 * Math.PI * t * speed) / 6) : 0
+  }
+}
+
+/** Words wrap onto more rows before they're wider than this much of the frame. */
+const CAPTION_WIDTH = 0.86
+
+/** The caption at `t` as a text layer, wrapped to fit the frame. */
+function captionText(layer: Layer, w: number, h: number, t: number): Layer {
+  const px = num(layer, 'size') * Math.min(w, h)
+  measureCtx.font = cssFont(str(layer, 'font'), px)
+  measureCtx.letterSpacing = `${num(layer, 'spacing') * px}px`
+  const rows: string[] = []
+  for (const line of (captionAt(layer, t)?.text ?? '').split('\n')) {
+    let row = ''
+    for (const word of line.split(' ')) {
+      const longer = row ? `${row} ${word}` : word
+      if (row && measureCtx.measureText(longer).width > w * CAPTION_WIDTH) {
+        rows.push(row)
+        row = word
+      } else row = longer
+    }
+    rows.push(row)
+  }
+  return {
+    ...layer,
+    kind: 'text',
+    props: { ...layer.props, text: rows.join('\n'), direction: 'across', float: 0, floatSide: 0 }
   }
 }
 
@@ -905,6 +933,7 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
       h: (r + pad) * 2
     }
   }
+  if (layer.kind === 'captions') return unstretchedBox(captionText(layer, w, h, project.time), w, h)
   if (layer.kind === 'text') {
     const { px, boxW, boxH } = textMetrics(layer, w, h)
     const bw = Math.max(px, boxW) + px * 0.4
@@ -1235,6 +1264,9 @@ export function drawLayer(
         break
       case 'flower':
         drawFlowers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'captions':
+        drawText(ctx, captionText(layer, w, h, t), w, h, t)
         break
       case 'lyrics':
         drawLyrics(ctx, layer, w, h, t)

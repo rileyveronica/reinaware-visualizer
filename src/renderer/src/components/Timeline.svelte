@@ -29,6 +29,8 @@
     videoSlotsUsed,
     warnIfTooManyVideos
   } from '../lib/media'
+  import { addCaption, captionRows, slideCaptions, type CaptionRow } from '../lib/captions'
+  import { tick } from 'svelte'
   import { linesOf, setLines } from '../lib/lyrics'
   import { clipPick, transitionPick } from '../lib/selection.svelte'
 
@@ -114,6 +116,7 @@
     pulse: 'rgba(255,47,166,.32)',
     dark: 'rgba(155,92,255,.22)',
     text: 'rgba(255,255,255,.14)',
+    captions: 'rgba(255,210,63,.3)',
     shape: 'rgba(255,210,63,.22)',
     overlay: 'rgba(61,255,139,.16)',
     math: 'rgba(63,240,255,.26)',
@@ -188,6 +191,32 @@
       ctx.fillRect(x, (h - bar) / 2, 1.5, bar)
     }
   })
+
+  // ---- Captions rows, just above Transitions ----
+  const mainLayers = $derived(project.layers.filter((l) => l.kind !== 'captions'))
+  const captionLayers = $derived(project.layers.filter((l) => l.kind === 'captions'))
+
+  /** Click an empty spot: a caption starts there, with its words ready to type. */
+  async function newCaption(e: PointerEvent, layer: Layer | null): Promise<void> {
+    e.stopPropagation()
+    // Keep the click from taking the cursor back out of the words.
+    e.preventDefault()
+    const added = addCaption(layer, timeAt(e.clientX))
+    if (!added) return
+    project.selectedId = added.layer.id
+    clipPick.layerId = added.layer.id
+    clipPick.index = added.index
+    project.panel = 'Properties'
+    showCaption(clipsOf(added.layer)[added.index])
+    await tick()
+    document.querySelector<HTMLTextAreaElement>('.caption-words')?.select()
+  }
+
+  /** Bring the playhead to a caption, past its fade, unless it's already showing. */
+  function showCaption(c: Clip): void {
+    if (project.playing || (project.time >= c.start && project.time <= c.end)) return
+    seek(Math.min(c.start + FADE_DEFAULT, (c.start + c.end) / 2))
+  }
 
   // ---- The Transitions row ----
   /** Only there once something can follow something else. */
@@ -311,6 +340,10 @@
     after: Stuck[]
     /** The later parts of the same split layer. */
     rest: Clip[]
+    /** Captions over them, which slide along too, and the ends of the whole group. */
+    captions: CaptionRow[]
+    head: number
+    tail: number
   } | null = null
 
   function startClipDrag(
@@ -345,7 +378,17 @@
       hi: clips[index + 1]?.start ?? project.duration - (tail - c.end),
       before,
       after,
-      rest: clips.slice(index + 1).map((r) => ({ ...r }))
+      rest: clips.slice(index + 1).map((r) => ({ ...r })),
+      captions:
+        layer.kind === 'media' && (before.length || after.length || project.videoEdit)
+          ? captionRows()
+          : [],
+      head,
+      tail
+    }
+    if (layer.kind === 'captions') {
+      project.panel = 'Properties'
+      showCaption(c)
     }
   }
 
@@ -370,6 +413,7 @@
     consider(project.firstBeat + Math.round((t - project.firstBeat) / beat) * beat)
     for (const l of project.layers) {
       for (const c of clipsOf(l)) {
+        if (l.kind === 'captions' && clipDrag?.captions.length) continue
         if ([...(clipDrag?.before ?? []), ...(clipDrag?.after ?? [])].some((s) => s.layer === l))
           continue
         if (l === clipDrag?.layer && c.start === skip.start && c.end === skip.end) continue
@@ -428,7 +472,7 @@
         ? Math.max(0, trim0 + (start - start0) * rate)
         : trim0
     if (layer.clips?.length) {
-      layer.clips[index] = { start, end, trimIn }
+      layer.clips[index] = { ...layer.clips[index], start, end, trimIn }
       fitToClips(layer)
     } else {
       layer.start = start
@@ -437,6 +481,10 @@
     }
     if (mode === 'move') slide(before, start - start0)
     slide(after, end - end0)
+    // Captions stay over the picture they were on.
+    const { captions, head, tail } = clipDrag
+    if (mode === 'move') slideCaptions(captions, head, tail, start - start0)
+    else if (mode === 'end' && after.length) slideCaptions(captions, end0, tail, end - end0)
   }
 
   /** Trim the left edge of a layer that a transition joins to the one before it. */
@@ -457,6 +505,7 @@
       layer.props.trimIn = first.trimIn
     }
     slide(after, -cut)
+    slideCaptions(clipDrag.captions, start0 + Math.max(0, cut), clipDrag.tail, -cut)
   }
 
   /** Which transition a clip edge has: open edges and joins each have their own setting. */
@@ -530,8 +579,13 @@
         </button>
       {/if}
     </div>
-    {#each project.layers as layer (layer.id)}
+    {#each mainLayers as layer (layer.id)}
       <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
+    {/each}
+    {#each captionLayers as layer (layer.id)}
+      <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
+    {:else}
+      {#if project.videoEdit}<div class="name">Captions</div>{/if}
     {/each}
     {#if showTransitions}
       <div class="name" class:sel={!!transitionPick.id}>Transitions</div>
@@ -572,10 +626,16 @@
       {/if}
     </div>
 
-    {#each project.layers as layer (layer.id)}
+    {#snippet layerRow(layer: Layer)}
       {@const clips = clipsOf(layer)}
       {@const fade = fadeLen(layer)}
-      <div class="row" role="presentation" onpointerdown={startScrub}>
+      <div
+        class="row"
+        class:captions={layer.kind === 'captions'}
+        role="presentation"
+        title={layer.kind === 'captions' ? 'Click an empty spot to add a caption' : undefined}
+        onpointerdown={(e) => (layer.kind === 'captions' ? newCaption(e, layer) : startScrub(e))}
+      >
         {#each clips as c, i (i)}
           {@const edge = clipEdges(layer, i)}
           {@const fxIn = edgeFx(layer, edge.start)}
@@ -590,9 +650,11 @@
             style="left:{X(c.start)}px;width:{(c.end - c.start) * pxPerSec}px;background:{COLORS[
               layer.kind
             ]}"
-            title={clips.length > 1
-              ? `${layer.name}, part ${i + 1} of ${clips.length}. Delete removes this part; Shift-Delete also closes the gap`
-              : `${layer.name}. Press S to split it at the playhead`}
+            title={layer.kind === 'captions'
+              ? `${c.text}. Click to change the words, drag to move it, Delete to remove it`
+              : clips.length > 1
+                ? `${layer.name}, part ${i + 1} of ${clips.length}. Delete removes this part; Shift-Delete also closes the gap`
+                : `${layer.name}. Press S to split it at the playhead`}
             role="presentation"
             onpointerdown={(e) => startClipDrag(e, layer, i, 'move')}
           >
@@ -611,7 +673,7 @@
               role="presentation"
               onpointerdown={(e) => startClipDrag(e, layer, i, 'start')}
             ></i>
-            <span>{layer.name}</span>
+            <span>{c.text ?? layer.name}</span>
             <i
               class="edge r"
               role="presentation"
@@ -632,6 +694,21 @@
           {/each}
         {/if}
       </div>
+    {/snippet}
+
+    {#each mainLayers as layer (layer.id)}{@render layerRow(layer)}{/each}
+    {#each captionLayers as layer (layer.id)}
+      {@render layerRow(layer)}
+    {:else}
+      {#if project.videoEdit}
+        <div
+          class="row transitions captions"
+          role="presentation"
+          onpointerdown={(e) => newCaption(e, null)}
+        >
+          <span class="hint">Click here to add a caption</span>
+        </div>
+      {/if}
     {/each}
 
     {#if showTransitions}
@@ -965,6 +1042,10 @@
 
   .clip.sel .edge {
     background: rgba(255, 47, 166, 0.5);
+  }
+
+  .captions {
+    cursor: text;
   }
 
   .transitions {
