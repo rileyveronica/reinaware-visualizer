@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   // Export window: pick a quality, then watch the progress (or cancel).
   import { clipRange, formatTime, PROJECT_TYPES, project } from '../lib/project.svelte'
+  import { soundPieces } from '../lib/sound'
   import {
     cancelExport,
     exporter,
@@ -28,17 +29,23 @@
 
   const length = $derived(clipRange().end - clipRange().start)
   const info = $derived(PROJECT_TYPES[project.type])
-  const sound = $derived(
-    project.type === 'canvas' && !withSong
-      ? 'No sound (Spotify Canvas plays without it)'
-      : project.type === 'canvas' && !project.audio
-        ? 'No song added, so no sound'
-        : project.type === 'canvas'
-          ? 'With the song, fading out at the end'
-          : project.audio
-            ? `With the song${project.type === 'reel' ? ', fading out at the end' : ''}`
-            : 'No song added, so no sound'
+  /** Whether any video on the timeline is heard. */
+  const videoSound = $derived(open && project.layers.some((l) => soundPieces(l).length > 0))
+  const sounds = $derived(
+    project.audio && videoSound
+      ? "With the song and the videos' sound"
+      : project.audio
+        ? 'With the song'
+        : videoSound
+          ? "With the videos' sound"
+          : ''
   )
+  const sound = $derived.by(() => {
+    if (project.type === 'canvas' && !withSong) return 'No sound (Spotify Canvas plays without it)'
+    if (!sounds) return 'No song added, so no sound'
+    const fades = project.type === 'canvas' || project.type === 'reel'
+    return `${sounds}${fades ? ', fading out at the end' : ''}`
+  })
 
   $effect(() => {
     if (!open) return
