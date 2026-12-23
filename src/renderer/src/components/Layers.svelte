@@ -12,6 +12,7 @@
   import { importFiles, removeAudio, useAsSong } from '../lib/media'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { mergeLayers } from '../lib/merge'
+  import { hasSound, isMuted } from '../lib/sound'
   import { makeFlipbook } from '../lib/flipbook'
 
   let songInput: HTMLInputElement
@@ -236,6 +237,15 @@
         <Icon path={ICONS.trash} size={14} />
       </button>
     </div>
+    {#if hasSound(layer)}
+      <button
+        class="eye"
+        title={isMuted(layer) ? "Muted. Click to hear this video's sound" : 'Mute this video'}
+        onclick={(e) => (e.stopPropagation(), (layer.props.muted = isMuted(layer) ? 0 : 1))}
+      >
+        <Icon path={isMuted(layer) ? ICONS.soundOff : ICONS.sound} size={15} />
+      </button>
+    {/if}
     <button
       class="eye"
       title={layer.visible ? 'Hide layer' : 'Show layer'}

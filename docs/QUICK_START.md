@@ -276,6 +276,16 @@ Line up videos, cut and trim them, and add transitions, text and a song.
   come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
   layer meet (none unless you pick one), and the **Transition length**
 
+## Sound
+
+- Videos you add in **Video Editor Mode** play their own sound. In **Visualizer Mode** they
+  start muted, so they don't talk over your song
+- Click the **speaker** on a video's row in Layers to mute or unmute it. **Volume** is in
+  Properties
+- With a song added, both play together, and the export has everything you hear
+- The sound fades wherever the picture does. For a crossfade where both are heard at once,
+  trim a little off the two videos where they meet
+
 ## Captions
 
 - In **Video Editor Mode**, the **Captions** row sits just above Transitions. Click an empty

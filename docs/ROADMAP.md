@@ -106,6 +106,7 @@ video come from you.
   new videos start at the playhead, or go after the last one
 - **Transitions row** on the timeline: Crossfade, Fade through black, Glitch or TV between
   two videos or pictures that follow each other
+- **Videos' own sound**, with mute and volume, mixed with the song in the preview and export
 - **Captions row** on the timeline: many short pieces of text with one shared look, that slide
   along with the videos joined under them
 - Videos play once at their real length, with a **Loop** choice; without a song, the
@@ -185,8 +186,8 @@ video come from you.
   - **Done:** a Video edit is up to **5 minutes**. The limit counts only videos playing at
     the same moment (four), so clips one after another don't add up, and export decodes
     only the videos on screen. Each video up to 1080p and 1 GB (no 4K in V1)
-  - Phase 2, sound: a video's own sound with a volume, and extra audio files that play
-    along with the video, mixed into the export
+  - Phase 2, sound. **Done:** a video's own sound with a volume, mixed into the export.
+    Still to come: extra audio files, such as a narration recording
   - Fade in at the start of the whole video, fade out at the end
   - **Done:** crossfades between two videos (the Transitions row)
   - Phase 4, speed: faster export (play videos through instead of seeking every frame),

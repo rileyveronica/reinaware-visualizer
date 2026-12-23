@@ -410,6 +410,9 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
      * the default is 1 so projects saved before this setting play as they did.
      */
     loop: 1,
+    /** Its own sound: 1 = muted (videos added in Video Editor Mode get 0), and how loud. */
+    muted: 1,
+    volume: 1,
     /** 1 = a plain cut where it touches another video (older projects: it fades there). */
     cut: 0,
     /** Gentle drift, like text's Float. */
@@ -1175,7 +1178,7 @@ export function transitionSpan(tr: Transition): Span | null {
 }
 
 /** The transitions a layer ends and starts with. */
-function transitionsOf(layer: Layer): { in?: [Transition, Span]; out?: [Transition, Span] } {
+export function transitionsOf(layer: Layer): { in?: [Transition, Span]; out?: [Transition, Span] } {
   const found: { in?: [Transition, Span]; out?: [Transition, Span] } = {}
   for (const tr of project.transitions) {
     if (tr.a !== layer.id && tr.b !== layer.id) continue

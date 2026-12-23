@@ -22,6 +22,7 @@ import {
   type Layer
 } from './project.svelte'
 import { captionRows, slideCaptions } from './captions'
+import { loudness } from './sound'
 import { clearMask } from './masks'
 import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
@@ -599,6 +600,8 @@ export function useAssetInLayer(
     isVideo: video ? 1 : 0,
     loop,
     cut: 1,
+    // Heard in an edit; silent in a visualizer, so it doesn't talk over the song.
+    muted: wasVideo ? layer.props.muted : video && project.videoEdit ? 0 : 1,
     fit: fillsFrame ? 'cover' : 'free',
     // Effect loops (sparkles, light leaks) usually sit on black: Screen hides the black.
     blend: video && !fillsFrame ? 'screen' : 'source-over',
@@ -783,7 +786,15 @@ export function syncVideos(force = false): void {
     const again = loops(layer)
     el.loop = again
     const over = !again && (el.ended || target >= el.duration - LAST_FRAME)
-    const run = project.playing && showing && !over
+    // A crossfade can show the first frame before the video starts: wait on it.
+    const first = clipsOf(layer)[0]
+    const early =
+      project.time < first.start &&
+      first.trimIn + (project.time - first.start) * el.playbackRate < 0
+    const run = project.playing && showing && !over && !early
+    const volume = run ? loudness(layer, project.time) : 0
+    el.muted = volume === 0
+    el.volume = volume
     if (run && el.paused) void el.play()
     if (!run && !el.paused) el.pause()
   }

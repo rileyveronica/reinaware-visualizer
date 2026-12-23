@@ -1,4 +1,5 @@
 // Which controls the Properties panel shows for each kind of layer.
+import { hasSound, isMuted } from './sound'
 import {
   clipEdges,
   clipsOf,
@@ -1026,6 +1027,28 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     ...pulse,
     opacity,
     blend,
+    {
+      type: 'segment',
+      key: 'muted',
+      label: "The video's sound",
+      options: [
+        { label: 'On', value: 0 },
+        { label: 'Muted', value: 1 }
+      ],
+      fallback: 1,
+      showIf: hasSound
+    },
+    {
+      type: 'slider',
+      key: 'volume',
+      label: 'Volume',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      percent: true,
+      fallback: 1,
+      showIf: (l) => hasSound(l) && !isMuted(l)
+    },
     {
       type: 'segment',
       key: 'loop',

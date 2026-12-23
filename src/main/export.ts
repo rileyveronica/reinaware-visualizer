@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process'
 import { existsSync, promises as fs } from 'fs'
 import { delimiter, dirname, join } from 'path'
+import { MIX_RATE, mixSound, type MixPiece } from './soundmix'
 
 export interface ExportOptions {
   path: string
@@ -13,6 +14,8 @@ export interface ExportOptions {
   title: string
   /** The song clip to add, or null for no sound (Spotify Canvas). */
   audio: { path: string; start: number; length: number; fadeOut: number } | null
+  /** The videos' own sound (and the song's, with them): mixed together instead of `audio.path`. */
+  sounds?: MixPiece[]
 }
 
 interface Job {
@@ -21,6 +24,8 @@ interface Job {
   log: string
   done: Promise<number | null>
   cancelled: boolean
+  /** The mixed sound's temporary file, removed when the export ends. */
+  mix: string | null
 }
 
 const jobs = new Map<number, Job>()
@@ -66,6 +71,11 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
       ? ['-c:v', 'h264_videotoolbox', '-q:v', '70']
       : ['-c:v', 'mpeg4', '-q:v', '2']
 
+  const mix =
+    o.audio && o.sounds?.length
+      ? await mixSound(ffmpeg, o.sounds, o.audio.start, o.audio.length)
+      : null
+
   const args = [
     '-hide_banner',
     '-y',
@@ -73,7 +83,9 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
     ...['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.width}x${o.height}`],
     ...['-r', String(o.fps), '-i', 'pipe:0']
   ]
-  if (o.audio) {
+  if (mix) {
+    args.push('-f', 'f32le', '-ar', String(MIX_RATE), '-ac', '2', '-i', mix)
+  } else if (o.audio) {
     args.push('-ss', o.audio.start.toFixed(3), '-t', o.audio.length.toFixed(3), '-i', o.audio.path)
   }
   args.push(
@@ -105,7 +117,7 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
   )
 
   const ff = spawn(ffmpeg, args)
-  const job: Job = { ff, path: o.path, log: '', cancelled: false, done: Promise.resolve(null) }
+  const job: Job = { ff, path: o.path, log: '', cancelled: false, done: Promise.resolve(null), mix }
   ff.stderr.on('data', (d) => {
     // Keep the end of ffmpeg's messages, to explain a failure.
     job.log = (job.log + d).slice(-4000)
@@ -113,7 +125,10 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
   // A closed pipe (ffmpeg stopped) is reported by finish(), not thrown here.
   ff.stdin.on('error', () => {})
   job.done = new Promise((resolve) => {
-    ff.on('close', (code) => resolve(code))
+    ff.on('close', (code) => {
+      if (mix) void fs.rm(mix, { force: true })
+      resolve(code)
+    })
     ff.on('error', (err) => {
       job.log += `\n${err.message}`
       resolve(-1)

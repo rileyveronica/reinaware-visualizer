@@ -62,6 +62,18 @@ const api = {
     fps: number
     title: string
     audio: { path: string; start: number; length: number; fadeOut: number } | null
+    /** Videos' own sound, and the song's with them, to mix together. */
+    sounds?: {
+      path: string
+      start: number
+      end: number
+      from: number
+      rate: number
+      volume: number
+      loop: number
+      fadeIn: number
+      fadeOut: number
+    }[]
   }): Promise<void> => ipcRenderer.invoke('export:start', options),
   /** One frame of raw RGBA pixels. False if ffmpeg has stopped. */
   exportFrame: (pixels: Uint8Array): Promise<boolean> => ipcRenderer.invoke('export:frame', pixels),
