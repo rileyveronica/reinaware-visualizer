@@ -31,6 +31,8 @@ interface Snapshot {
   firstBeat: number
   layers: Layer[]
   transitions: Transition[]
+  songVolume: number
+  songStart: number
   selectedId: string | null
   /** Copies of each sheet. Unchanged sheets share the copy from the step before. */
   masks: Map<string, HTMLCanvasElement>
@@ -57,6 +59,8 @@ export function historyKey(): string {
     project.firstBeat,
     project.layers,
     project.transitions,
+    project.songVolume,
+    project.songStart,
     project.maskVersion
   ])
 }
@@ -95,6 +99,8 @@ function take(): Snapshot {
     firstBeat: project.firstBeat,
     layers: $state.snapshot(project.layers) as Layer[],
     transitions: $state.snapshot(project.transitions),
+    songVolume: project.songVolume,
+    songStart: project.songStart,
     selectedId: project.selectedId,
     masks: copySheets(masks, current?.masks),
     paints: copySheets(paints, current?.paints)
@@ -154,6 +160,8 @@ function apply(snap: Snapshot): void {
   project.firstBeat = snap.firstBeat
   project.layers = structuredClone(snap.layers)
   project.transitions = structuredClone(snap.transitions)
+  project.songVolume = snap.songVolume
+  project.songStart = snap.songStart
   fitTimeline()
   // Keep the selection only if that layer still exists.
   project.selectedId = project.layers.some((l) => l.id === snap.selectedId) ? snap.selectedId : null

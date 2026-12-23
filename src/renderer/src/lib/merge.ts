@@ -67,7 +67,9 @@ function moves(l: Layer): boolean {
 
 export async function mergeLayers(ids: string[]): Promise<void> {
   // Keep panel order (top first) and skip hidden layers, as Photoshop does.
-  const layers = project.layers.filter((l) => ids.includes(l.id) && l.visible)
+  const layers = project.layers.filter(
+    (l) => ids.includes(l.id) && l.visible && l.kind !== 'narration'
+  )
   if (layers.length < 2) {
     toast('Select at least two visible layers to merge')
     return

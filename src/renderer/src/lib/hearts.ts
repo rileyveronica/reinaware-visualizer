@@ -1,7 +1,7 @@
 // Heart particles: floating, raining, bursting on the beat, or orbiting.
 // Every heart's position is computed from the time alone (no stored state),
 // so scrubbing and video export give exactly the same picture as playback.
-import { project, type Layer } from './project.svelte'
+import { firstBeatAt, project, type Layer } from './project.svelte'
 import { rand } from './random'
 
 const n = (l: Layer, k: string): number => Number(l.props[k])
@@ -67,7 +67,7 @@ function layout(layer: Layer, w: number, h: number, t: number): Heart[] {
   } else if (mode === 'burst') {
     // Each beat throws out a fresh ring of hearts from the center.
     const beat = 60 / project.bpm
-    const since = t - project.firstBeat
+    const since = t - firstBeatAt()
     if (since >= 0) {
       const current = Math.floor(since / beat)
       for (let b = Math.max(0, current - 3); b <= current; b++) {

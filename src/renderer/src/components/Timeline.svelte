@@ -3,6 +3,9 @@
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
+    firstBeatAt,
+    songLength,
+    songOffset,
     addTransition,
     assetById,
     clipEdges,
@@ -14,6 +17,7 @@
     formatTime,
     joined,
     mediaCuts,
+    plays,
     project,
     transitionSpan,
     type Clip,
@@ -23,7 +27,12 @@
   } from '../lib/project.svelte'
   import {
     addAssetLayer,
+    addNarration,
+    importNarration,
     growTimeline,
+    lastSongStart,
+    pause,
+    play,
     seek,
     VIDEO_SLOTS,
     videoSlotsUsed,
@@ -117,6 +126,7 @@
     dark: 'rgba(155,92,255,.22)',
     text: 'rgba(255,255,255,.14)',
     captions: 'rgba(255,210,63,.3)',
+    narration: 'rgba(61,255,139,.24)',
     shape: 'rgba(255,210,63,.22)',
     overlay: 'rgba(61,255,139,.16)',
     math: 'rgba(63,240,255,.26)',
@@ -149,7 +159,7 @@
   // Beat grid (only the beats on screen)
   $effect(() => {
     const bpm = project.bpm
-    const first = project.firstBeat
+    const first = firstBeatAt()
     const h = tracksEl?.scrollHeight ?? 200
     if (!beatCanvas) return
     beatCanvas.width = width
@@ -184,16 +194,20 @@
     const ctx = waveCanvas.getContext('2d')!
     ctx.clearRect(0, 0, width, h)
     ctx.fillStyle = 'rgba(63,240,255,.8)'
+    const whole = songLength() || project.duration
     for (let x = 0; x < width; x += 2) {
       const t = view + x / pxPerSec
-      const p = peaks[Math.floor((t / project.duration) * peaks.length)] ?? 0
+      const p = peaks[Math.floor(((t + songOffset()) / whole) * peaks.length)] ?? 0
       const bar = Math.max(1, p * h)
       ctx.fillRect(x, (h - bar) / 2, 1.5, bar)
     }
   })
 
   // ---- Captions rows, just above Transitions ----
-  const mainLayers = $derived(project.layers.filter((l) => l.kind !== 'captions'))
+  const mainLayers = $derived(
+    project.layers.filter((l) => l.kind !== 'captions' && l.kind !== 'narration')
+  )
+  const voiceLayers = $derived(project.layers.filter((l) => l.kind === 'narration'))
   const captionLayers = $derived(project.layers.filter((l) => l.kind === 'captions'))
 
   /** Click an empty spot: a caption starts there, with its words ready to type. */
@@ -216,6 +230,27 @@
   function showCaption(c: Clip): void {
     if (project.playing || (project.time >= c.start && project.time <= c.end)) return
     seek(Math.min(c.start + FADE_DEFAULT, (c.start + c.end) / 2))
+  }
+
+  // ---- Narration rows, just above the song ----
+  let voiceInput: HTMLInputElement = $state()!
+  /** Where a recording picked from the file window will start. */
+  let voiceAt = 0
+
+  function pickVoice(at: number): void {
+    voiceAt = at
+    voiceInput.click()
+  }
+
+  function dropVoice(e: DragEvent): void {
+    const at = timeAt(e.clientX)
+    const files = e.dataTransfer?.files
+    const asset = isAsset(e) ? assetById(e.dataTransfer?.getData('application/x-asset')) : undefined
+    if (asset ? asset.kind !== 'audio' : !files?.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (asset) addNarration(asset, at)
+    else void importNarration(files!, at)
   }
 
   // ---- The Transitions row ----
@@ -279,6 +314,46 @@
     e.preventDefault()
     const asset = assetById(e.dataTransfer?.getData('application/x-asset'))
     if (asset) addAssetLayer(asset, undefined, timeAt(e.clientX))
+  }
+
+  // ---- Sliding the song, to pick which part plays (Video Editor Mode) ----
+  let songDrag = $state<{ x0: number; start0: number; moved: boolean; resume: boolean } | null>(
+    null
+  )
+
+  function startSongDrag(e: PointerEvent): void {
+    if (!project.audio || !project.videoEdit) {
+      startScrub(e)
+      return
+    }
+    songDrag = { x0: e.clientX, start0: project.songStart, moved: false, resume: project.playing }
+  }
+
+  function dragSong(e: PointerEvent): void {
+    if (!songDrag) return
+    const d = e.clientX - songDrag.x0
+    // A few pixels are still a click, which moves the playhead like anywhere else.
+    if (!songDrag.moved && Math.abs(d) < 4) return
+    if (!songDrag.moved) {
+      songDrag.moved = true
+      pause()
+    }
+    // To the left: later in the song. Always with song left under the whole edit.
+    const start = Math.min(lastSongStart(), Math.max(0, songDrag.start0 - d / pxPerSec))
+    project.songStart = Math.round(start * 100) / 100
+  }
+
+  function dropSong(e: PointerEvent): void {
+    if (!songDrag) return
+    const { moved, resume } = songDrag
+    songDrag = null
+    if (!moved) {
+      seek(timeAt(e.clientX))
+      return
+    }
+    growTimeline()
+    seek(project.time)
+    if (resume) play()
   }
 
   // ---- Scrubbing ----
@@ -410,7 +485,7 @@
     consider(project.duration)
     consider(project.time)
     const beat = 60 / project.bpm
-    consider(project.firstBeat + Math.round((t - project.firstBeat) / beat) * beat)
+    consider(firstBeatAt() + Math.round((t - firstBeatAt()) / beat) * beat)
     for (const l of project.layers) {
       for (const c of clipsOf(l)) {
         if (l.kind === 'captions' && clipDrag?.captions.length) continue
@@ -453,7 +528,7 @@
       return
     } else if (mode === 'start') {
       // A video's left edge can't go before its first frame.
-      const earliest = layer.kind === 'media' ? Math.max(lo, start0 - trim0 / rate) : lo
+      const earliest = plays(layer) ? Math.max(lo, start0 - trim0 / rate) : lo
       start = start0 + d
       const s = snap(start)
       if (s !== null) start = s
@@ -468,16 +543,14 @@
       if (s !== null && end === s) snapLine = s
     }
     const trimIn =
-      mode === 'start' && layer.kind === 'media'
-        ? Math.max(0, trim0 + (start - start0) * rate)
-        : trim0
+      mode === 'start' && plays(layer) ? Math.max(0, trim0 + (start - start0) * rate) : trim0
     if (layer.clips?.length) {
       layer.clips[index] = { ...layer.clips[index], start, end, trimIn }
       fitToClips(layer)
     } else {
       layer.start = start
       layer.end = end
-      if (layer.kind === 'media') layer.props.trimIn = trimIn
+      if (plays(layer)) layer.props.trimIn = trimIn
     }
     if (mode === 'move') slide(before, start - start0)
     slide(after, end - end0)
@@ -542,12 +615,14 @@
     dragMark(e)
     dragClip(e)
     dragLength(e)
+    dragSong(e)
   }
 
   /** Videos playing at once before a video clip was dragged (to warn only if it got worse). */
   let slotsBefore = 0
 
-  function onUp(): void {
+  function onUp(e: PointerEvent): void {
+    dropSong(e)
     // Dropped a video clip where more videos now play at the same time than preview can.
     if (clipDrag?.layer.props.isVideo) {
       const now = videoSlotsUsed()
@@ -590,9 +665,24 @@
     {#if showTransitions}
       <div class="name" class:sel={!!transitionPick.id}>Transitions</div>
     {/if}
+    {#each voiceLayers as layer, i (layer.id)}
+      <div class="name voice-name" class:sel={project.selectedId === layer.id}>
+        <Icon path={ICONS.mic} size={14} /> Narration
+        {#if i === 0}
+          <button title="Add another recording" onclick={() => pickVoice(project.time)}>+</button>
+        {/if}
+      </div>
+    {:else}
+      {#if project.videoEdit}
+        <div class="name voice-name"><Icon path={ICONS.mic} size={14} /> Narration</div>
+      {/if}
+    {/each}
     <div class="name song-name">
       <Icon path={ICONS.song} size={14} />
-      {project.audio ? 'Song' : 'No song yet'}
+      {#if !project.audio}No song yet{:else if songOffset() > 0}Song from {formatTime(
+          songOffset(),
+          false
+        )}{:else}Song{/if}
     </div>
   </div>
 
@@ -635,6 +725,7 @@
         role="presentation"
         title={layer.kind === 'captions' ? 'Click an empty spot to add a caption' : undefined}
         onpointerdown={(e) => (layer.kind === 'captions' ? newCaption(e, layer) : startScrub(e))}
+        ondrop={layer.kind === 'narration' ? dropVoice : undefined}
       >
         {#each clips as c, i (i)}
           {@const edge = clipEdges(layer, i)}
@@ -756,7 +847,43 @@
       </div>
     {/if}
 
-    <div class="row audio" role="presentation" onpointerdown={startScrub}>
+    {#each voiceLayers as layer (layer.id)}
+      {@render layerRow(layer)}
+    {:else}
+      {#if project.videoEdit}
+        <div
+          class="row transitions voices"
+          role="presentation"
+          onclick={(e) => pickVoice(timeAt(e.clientX))}
+          ondrop={dropVoice}
+        >
+          <span class="hint">Click or drop a voice recording here</span>
+        </div>
+      {/if}
+    {/each}
+    <input
+      bind:this={voiceInput}
+      type="file"
+      multiple
+      accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aif,.aiff"
+      hidden
+      onchange={(e) => {
+        const files = e.currentTarget.files
+        if (files?.length) void importNarration(Array.from(files), voiceAt)
+        e.currentTarget.value = ''
+      }}
+    />
+
+    <div
+      class="row audio"
+      class:slides={project.videoEdit && !!project.audio}
+      class:sliding={songDrag?.moved}
+      role="presentation"
+      title={project.videoEdit && project.audio
+        ? 'Drag left or right to choose which part of the song plays'
+        : undefined}
+      onpointerdown={startSongDrag}
+    >
       {#if project.audio}
         <canvas class="wave" bind:this={waveCanvas}></canvas>
       {:else}
@@ -1048,6 +1175,27 @@
     cursor: text;
   }
 
+  .voices {
+    cursor: pointer;
+  }
+
+  .voice-name {
+    gap: 6px;
+  }
+
+  .voice-name button {
+    margin-left: auto;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--pink);
+    border-radius: 5px;
+    background: rgba(255, 47, 166, 0.12);
+    color: var(--pink);
+    line-height: 1;
+    cursor: pointer;
+  }
+
   .transitions {
     display: flex;
     align-items: center;
@@ -1131,6 +1279,15 @@
   .audio {
     display: flex;
     align-items: center;
+  }
+
+  .slides {
+    cursor: grab;
+  }
+
+  .slides.sliding {
+    cursor: grabbing;
+    background: rgba(63, 240, 255, 0.08);
   }
 
   .wave {

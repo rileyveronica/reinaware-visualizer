@@ -1,7 +1,7 @@
 // Image and video filters: Neon, Black & white, Duotone, Glitch, VHS, Rainbow shift.
 // All are plain canvas operations (blend modes, CSS filters, edge detection).
 // Nothing here is generated: each filter only transforms the user's own pixels.
-import { project, type Layer } from './project.svelte'
+import { firstBeatAt, project, type Layer } from './project.svelte'
 import { rand } from './random'
 
 export const FILTERS = [
@@ -201,7 +201,7 @@ export function applyFilter(
       fx.drawImage(split.canvas, 0, 0)
       // On the beat, a few horizontal slices jump sideways.
       if (env > 0.35) {
-        const beat = Math.floor((t - project.firstBeat) / (60 / project.bpm))
+        const beat = Math.floor((t - firstBeatAt()) / (60 / project.bpm))
         for (let i = 0; i < 5; i++) {
           const y = rand(beat * 7 + i) * h
           const bh = (0.02 + rand(beat * 7 + i + 0.5) * 0.08) * h

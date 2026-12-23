@@ -7,6 +7,7 @@ export type LayerKind =
   | 'dark'
   | 'text'
   | 'captions'
+  | 'narration'
   | 'overlay'
   | 'shape'
   | 'math'
@@ -463,6 +464,16 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     opacity: 1,
     ...PULSE
   },
+  /** A voice recording (or any sound) on the timeline: heard, never drawn. */
+  narration: {
+    assetId: '',
+    trimIn: 0,
+    loop: 0,
+    muted: 0,
+    volume: 1,
+    /** Just enough to avoid a click, without eating the first word. */
+    fade: 0.05
+  },
   captions: {
     font: 'Inter',
     x: 0.5,
@@ -843,6 +854,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   dark: 'Opacity layer',
   text: 'Text',
   captions: 'Captions',
+  narration: 'Narration',
   overlay: 'Overlay',
   shape: 'Shape',
   math: 'Math shape',
@@ -931,6 +943,10 @@ export const project = $state({
   flipbook: false,
   /** Video Editor Mode: new videos go after the last one, up to VIDEO_EDIT_MAX seconds. */
   videoEdit: false,
+  /** How loud the song is, 0..1 (to keep it under someone talking). */
+  songVolume: 1,
+  /** Video Editor Mode: seconds into the song where the edit starts (slide the song's row). */
+  songStart: 0,
   /** Index 0 is the top layer, like Photoshop's Layers panel. */
   layers: [] as Layer[],
   /** The blocks on the timeline's Transitions row. */
@@ -970,8 +986,13 @@ export function assetById(id: unknown): Asset | undefined {
   return project.assets.find((a) => a.id === id)
 }
 
+/** Whether a layer plays a file through time, so trimming it cuts into the file. */
+export function plays(layer: Layer): boolean {
+  return layer.kind === 'media' || layer.kind === 'narration'
+}
+
 export function layerAsset(layer: Layer): Asset | undefined {
-  return layer.kind === 'media' ? assetById(layer.props.assetId) : undefined
+  return plays(layer) ? assetById(layer.props.assetId) : undefined
 }
 
 export function layerEnd(layer: Layer): number {
@@ -1013,12 +1034,35 @@ export function lastMediaEnd(): number {
   return Math.max(0, ...project.layers.map((l) => (l.kind === 'media' ? (l.end ?? 0) : 0)))
 }
 
+/** The whole song's length in seconds, or 0 without one. */
+export function songLength(): number {
+  return assetById(project.audio?.assetId)?.duration ?? 0
+}
+
+/** Where in the song the timeline starts. A visualizer always plays it from the beginning. */
+export function songOffset(): number {
+  return project.videoEdit && project.audio ? project.songStart : 0
+}
+
+/** The song's first beat, in timeline seconds (before 0 when the song starts partway in). */
+export function firstBeatAt(): number {
+  return project.firstBeat - songOffset()
+}
+
+/** Where the last video, picture or narration ends: how far an edit plays. */
+export function lastEnd(): number {
+  return Math.max(
+    lastMediaEnd(),
+    ...project.layers.map((l) => (l.kind === 'narration' ? (l.end ?? 0) : 0))
+  )
+}
+
 export function clipRange(): { start: number; end: number } {
   if (project.videoEdit) {
-    // Up to the last video or picture clip, or the song's end if that's later.
-    // One that runs to the end of the timeline (a looping background) follows the rest.
-    const song = project.audio ? project.duration : 0
-    return { start: 0, end: Math.min(project.duration, Math.max(song, lastMediaEnd()) || 30) }
+    // Up to the last video, picture or narration, even if the song goes on. One that runs
+    // to the end of the timeline (a looping background) follows the rest.
+    const last = lastEnd() || (project.audio ? project.duration : 30)
+    return { start: 0, end: Math.min(project.duration, last) }
   }
   if (project.type === 'video' || !project.clipLength) return { start: 0, end: project.duration }
   const start = Math.min(Math.max(0, project.clipStart), Math.max(0, project.duration - 1))
@@ -1091,7 +1135,7 @@ export function loops(layer: Layer): boolean {
 /** The latest a video clip can end without running out, or Infinity (looping, or no video). */
 export function footageEnd(layer: Layer, clip: Clip): number {
   const asset = layerAsset(layer)
-  if (asset?.kind !== 'video' || !asset.duration || loops(layer)) return Infinity
+  if (!asset || asset.kind === 'image' || !asset.duration || loops(layer)) return Infinity
   return clip.start + (asset.duration - clip.trimIn) / (Number(layer.props.speed) || 1)
 }
 
@@ -1112,7 +1156,7 @@ export function flipbookFrame(layer: Layer, t: number): string | undefined {
   else {
     // On the beat: a new drawing every beat (or half beat), counted from the song's grid.
     const per = (60 / project.bpm) * (on === 'half' ? 0.5 : 1)
-    step = Math.floor(Math.max(0, t - project.firstBeat) / per + 1e-6)
+    step = Math.floor(Math.max(0, t - firstBeatAt()) / per + 1e-6)
   }
   const mode = String(layer.props.flipMode ?? 'loop')
   if (mode === 'once') return frames[Math.min(step, n - 1)]
@@ -1292,7 +1336,7 @@ export function fitToClips(layer: Layer): void {
   // (Captions keep theirs: the words are in them.)
   if (clips.length === 1 && layer.kind !== 'captions') {
     // Back to a plain layer.
-    if (layer.kind === 'media') layer.props.trimIn = clips[0].trimIn
+    if (plays(layer)) layer.props.trimIn = clips[0].trimIn
     delete layer.clips
   }
 }
@@ -1436,7 +1480,7 @@ export function clipEdges(layer: Layer, index: number): { start: Edge; end: Edge
 export function beatEnvelope(t: number, every: number): number {
   const beatLength = 60 / project.bpm
   const period = beatLength * (every || 1)
-  const since = t - project.firstBeat
+  const since = t - firstBeatAt()
   if (since < 0) return 0
   const phase = (since % period) / beatLength
   return Math.exp(-phase * 5)
@@ -1449,7 +1493,7 @@ export function beatEnvelope(t: number, every: number): number {
 export function beatClock(t: number, every: number): { tick: number; age: number } | null {
   const beatLength = 60 / project.bpm
   const period = beatLength * (every || 1)
-  const since = t - project.firstBeat
+  const since = t - firstBeatAt()
   if (since < 0) return null
   return { tick: Math.floor(since / period), age: (since % period) / beatLength }
 }

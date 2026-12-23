@@ -4,6 +4,7 @@ import { execFile } from 'child_process'
 import { createReadStream, promises as fs } from 'fs'
 import { basename, dirname, extname, join } from 'path'
 import { Readable } from 'stream'
+import { findFfmpeg } from './export'
 
 export const PROJECT_EXT = 'reinaware'
 
@@ -13,6 +14,7 @@ const MEDIA_TYPES: Record<string, string> = {
   '.m4v': 'video/mp4',
   '.mov': 'video/quicktime',
   '.webm': 'video/webm',
+  '.mkv': 'video/x-matroska',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -200,6 +202,39 @@ function handleIpc(): void {
       }
     }
     throw new Error("Couldn't convert this HEIC photo. Save it as JPG first")
+  })
+
+  /**
+   * AIFF sound (from Logic, for example) can't be played by the app: make a WAV copy with
+   * ffmpeg, losing nothing. It goes next to the original, or into the app's own Converted
+   * folder if that can't be written to.
+   */
+  ipcMain.handle('media:convert-aiff', async (_e, path: string) => {
+    const ffmpeg = findFfmpeg()
+    if (!ffmpeg) throw new Error('AIFF files need ffmpeg to convert them. Save it as WAV first')
+    const name = basename(path, extname(path))
+    const folders = [dirname(path), join(app.getPath('userData'), 'Converted')]
+    for (const folder of folders) {
+      let out = ''
+      try {
+        await fs.mkdir(folder, { recursive: true })
+        out = join(folder, `${name}.wav`)
+        for (let n = 2; await exists(out); n++) out = join(folder, `${name} ${n}.wav`)
+        await new Promise<void>((resolve, reject) =>
+          execFile(
+            ffmpeg,
+            // -n: never write over a file. 24-bit holds everything a 16- or 24-bit AIFF has.
+            ['-v', 'error', '-n', '-i', path, '-map', '0:a:0', '-c:a', 'pcm_s24le', out],
+            (err) => (err ? reject(err) : resolve())
+          )
+        )
+        return out
+      } catch {
+        // Don't leave half a file behind, then try the next folder.
+        if (out) await fs.rm(out, { force: true })
+      }
+    }
+    throw new Error("Couldn't convert this AIFF file. Save it as WAV first")
   })
 
   /** A moved file is often sitting next to the project file: look there first. */

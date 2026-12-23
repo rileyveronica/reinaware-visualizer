@@ -4,6 +4,7 @@
   import { formatTime, project, selectedLayer, type Asset } from '../lib/project.svelte'
   import {
     addAssetLayer,
+    addNarration,
     importFiles,
     isLarge,
     removeAsset,
@@ -115,6 +116,13 @@
         {:else}
           <button class="use" onclick={() => useAsSong(song)}>Use</button>
         {/if}
+        <button
+          class="use"
+          title="Put it on the Narration row, starting at the playhead"
+          onclick={() => addNarration(song)}
+        >
+          Narration
+        </button>
         <button class="x" title="Remove from Assets" onclick={() => removeAsset(song.id)}>
           <Icon path={ICONS.trash} size={12} />
         </button>
@@ -127,7 +135,7 @@
   bind:this={input}
   type="file"
   multiple
-  accept="video/*,audio/*,image/*,.heic,.heif"
+  accept="video/*,audio/*,image/*,.heic,.heif,.aif,.aiff"
   hidden
   onchange={(e) => {
     const files = e.currentTarget.files

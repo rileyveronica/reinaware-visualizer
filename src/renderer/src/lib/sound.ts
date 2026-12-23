@@ -1,7 +1,10 @@
 // The sound of the videos on the timeline: when each one is heard, and how loud.
 // The preview (media.ts) and the export (main/soundmix.ts) both follow these pieces.
 import {
+  songLength,
+  songOffset,
   clipEdges,
+  clipRange,
   clipsOf,
   FADE_DEFAULT,
   layerAsset,
@@ -29,8 +32,9 @@ export interface SoundPiece {
   fadeOut: number
 }
 
-/** Whether a layer is a video that can be heard (a Flipbook's background is silent). */
+/** Whether a layer can be heard: a narration, or a video (a Flipbook's background is silent). */
 export function hasSound(layer: Layer): boolean {
+  if (layer.kind === 'narration') return true
   return layer.kind === 'media' && layer.props.isVideo === 1 && !project.flipbook
 }
 
@@ -79,6 +83,24 @@ export function soundPieces(layer: Layer): SoundPiece[] {
     })
   })
   return out
+}
+
+/** Seconds the song takes to die away when an edit ends before it does. */
+const SONG_FADE = 2
+
+/** When the song stops, and how long it fades before that (0: it plays to its own end). */
+export function songEnd(): { end: number; fadeOut: number } {
+  const { end } = clipRange()
+  const own = project.videoEdit ? songLength() - songOffset() : project.duration
+  const cut = project.videoEdit && !!project.audio && end < own - 0.05
+  return cut ? { end, fadeOut: Math.min(SONG_FADE, end) } : { end: own, fadeOut: 0 }
+}
+
+/** How loud the song is at `t`: 0 to 1. */
+export function songLoudness(t: number): number {
+  const { end, fadeOut } = songEnd()
+  const fall = fadeOut > 0 ? Math.min(1, Math.max(0, (end - t) / fadeOut)) : 1
+  return project.songVolume * fall
 }
 
 /** How loud a layer is at `t`: 0 (silent) to 1. */

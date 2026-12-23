@@ -1,5 +1,7 @@
 // The Assets library (imported files), the song, the playback clock and video sync.
 import {
+  songLength,
+  songOffset,
   addLayer,
   assetById,
   clipRange,
@@ -8,6 +10,7 @@ import {
   isActive,
   joined,
   LAST_FRAME,
+  lastEnd,
   lastMediaEnd,
   layerEnd,
   loops,
@@ -22,7 +25,7 @@ import {
   type Layer
 } from './project.svelte'
 import { captionRows, slideCaptions } from './captions'
-import { loudness } from './sound'
+import { loudness, songLoudness, soundPieces } from './sound'
 import { clearMask } from './masks'
 import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
@@ -146,6 +149,8 @@ async function loadVideo(file: File): Promise<Asset> {
   return asset
 }
 
+const CANT_PLAY = "This kind of video can't be shown. Save it as an MP4 (H.264) first"
+
 async function loadVideoFrom(src: string, fileName: string, id?: string): Promise<Asset> {
   const video = document.createElement('video')
   allowCanvas(video, src)
@@ -156,8 +161,14 @@ async function loadVideoFrom(src: string, fileName: string, id?: string): Promis
   video.preload = 'auto'
   await new Promise<void>((resolve, reject) => {
     video.onloadeddata = (): void => resolve()
-    video.onerror = (): void => reject(new Error('Could not play this video file'))
+    video.onerror = (): void => reject(new Error(CANT_PLAY))
   })
+  // Some kinds (ProRes, for example) load with sound but no picture: say so, don't add black.
+  if (!video.videoWidth || !video.videoHeight) {
+    video.removeAttribute('src')
+    video.load()
+    throw new Error(CANT_PLAY)
+  }
   // Grab a preview frame a little way in (the first frame is often black).
   await new Promise<void>((resolve) => {
     video.onseeked = (): void => resolve()
@@ -234,9 +245,6 @@ async function loadImageFrom(src: string, fileName: string, id?: string): Promis
 }
 
 async function loadAudio(file: File): Promise<Asset> {
-  if (/\.aiff?$/i.test(file.name)) {
-    throw new Error("AIFF isn't supported yet. Bounce a WAV or MP3 from Logic instead")
-  }
   const asset = await loadAudioFrom(URL.createObjectURL(file), file.name)
   audioData.set(asset.id, () => file.arrayBuffer())
   return asset
@@ -326,8 +334,9 @@ export function forgetAllMedia(): void {
 /** Import files into the Assets library. The first song imported becomes the project's song. */
 export async function importFiles(
   files: FileList | File[],
-  /** quiet: no "Added to Assets" message per file (the caller says what happened). */
-  opts: { quiet?: boolean } = {}
+  /** quiet: no "Added to Assets" message per file (the caller says what happened).
+   *  keepSong: a sound doesn't become the song, even if there's none yet. */
+  opts: { quiet?: boolean; keepSong?: boolean } = {}
 ): Promise<Asset[]> {
   const added: Asset[] = []
   for (const file of Array.from(files)) {
@@ -338,10 +347,12 @@ export async function importFiles(
         const jpg = await window.api.convertHeic(pathFor(file))
         asset = await loadAssetFromPath(newId('asset'), 'image', jpg)
         toast(`Converted ${file.name} to JPG`)
-      } else if (
-        file.type.startsWith('audio/') ||
-        /\.(wav|mp3|m4a|flac|ogg|aiff?)$/i.test(file.name)
-      )
+      } else if (/\.(aiff?|aifc)$/i.test(file.name)) {
+        // Sound from Logic: convert to WAV first (the WAV goes next to the original).
+        const wav = await window.api.convertAiff(pathFor(file))
+        asset = await loadAssetFromPath(newId('asset'), 'audio', wav)
+        toast(`Converted ${file.name} to WAV`)
+      } else if (file.type.startsWith('audio/') || /\.(wav|mp3|m4a|flac|ogg)$/i.test(file.name))
         asset = await loadAudio(file)
       else if (file.type.startsWith('video/')) asset = await loadVideo(file)
       else if (file.type.startsWith('image/')) asset = await loadImage(file)
@@ -349,11 +360,11 @@ export async function importFiles(
         toast(`Can't use ${file.name} yet: try a video, image or audio file`)
         continue
       }
-      // (A converted photo already points to its JPG.)
+      // (A converted photo or sound already points to its copy.)
       if (!sourcePaths.has(asset.id)) sourcePaths.set(asset.id, pathFor(file))
       project.assets.push(asset)
       added.push(asset)
-      if (asset.kind === 'audio' && !project.audio) await useAsSong(asset)
+      if (asset.kind === 'audio' && !project.audio && !opts.keepSong) await useAsSong(asset)
       else if (!opts.quiet) toast(`Added to Assets: ${file.name}`)
     } catch (err) {
       toast(`${file.name}: ${(err as Error).message}`)
@@ -470,7 +481,7 @@ const PICTURE_LENGTH = 5
 function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
   const video = asset.kind === 'video'
   if (project.flipbook) return { start: 0, end: null }
-  const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+  const most = mostLength()
   const length = video ? asset.duration || PICTURE_LENGTH : PICTURE_LENGTH
   let start = from ?? project.time
   if (project.videoEdit) {
@@ -478,7 +489,7 @@ function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
     if (start > most - 0.5) {
       toast(
         project.audio
-          ? 'The timeline ends with the song, and it is full. Shorten or remove a clip to add more.'
+          ? 'There is no more song left under the timeline. Shorten or remove a clip, or slide the song to the right.'
           : `The timeline is full: ${VIDEO_EDIT_MAX / 60} minutes at most. Shorten or remove a clip to add more.`
       )
       return null
@@ -488,14 +499,35 @@ function spotFor(asset: Asset, dropped: boolean, from?: number): Spot | null {
   return { start, end: Math.min(most, start + length) }
 }
 
-/** Without a song, make the timeline as long as what's on it. */
+/** The longest the timeline can get: 5 minutes, or to the end of the song. */
+export function mostLength(): number {
+  if (!project.audio) return VIDEO_EDIT_MAX
+  if (!project.videoEdit) return project.duration
+  return Math.min(VIDEO_EDIT_MAX, songLength() - songOffset())
+}
+
+/** An edit with a song is as long as its videos plus some room; with none yet, the song. */
+function editLength(): number {
+  const length = lastEnd() ? noSongLength() : VIDEO_EDIT_MAX
+  return Math.min(mostLength(), length)
+}
+
+/** Make the timeline as long as what's on it (a visualizer with a song: as long as the song). */
 export function fitTimeline(): void {
   if (!project.audio) project.duration = noSongLength()
+  else if (project.videoEdit) project.duration = editLength()
 }
 
 /** After dragging a clip: more room if it needs it. Never shorter, so nothing jumps. */
 export function growTimeline(): void {
-  if (!project.audio) project.duration = Math.max(project.duration, noSongLength())
+  const before = project.duration
+  fitTimeline()
+  project.duration = Math.min(mostLength(), Math.max(before, project.duration))
+}
+
+/** How far into the song an edit can start and still have song under all of it. */
+export function lastSongStart(): number {
+  return Math.max(0, songLength() - Math.max(lastEnd(), 1))
 }
 
 /** Switch between Visualizer Mode and Video Editor Mode. Nothing on the timeline moves. */
@@ -503,8 +535,7 @@ export function setVideoEditor(on: boolean): void {
   if (project.videoEdit === on) return
   pause()
   project.videoEdit = on
-  if (project.audio)
-    project.duration = on ? Math.min(audio.duration, VIDEO_EDIT_MAX) : audio.duration
+  if (project.audio && !on) project.duration = audio.duration
   else fitTimeline()
   seek(Math.min(project.time, clipRange().end))
 }
@@ -526,7 +557,7 @@ export function fitVideo(layer: Layer, key: string, before: unknown): void {
   } else if (key === 'speed' && !loops(layer)) {
     // The same part of the video, played faster or slower.
     const length = ((layerEnd(layer) - layer.start) * (Number(before) || 1)) / rate
-    const most = project.audio ? project.duration : VIDEO_EDIT_MAX
+    const most = mostLength()
     layer.end = Math.min(most, layer.start + Math.min(length, natural))
   }
   if (layer.end !== null && after.length) {
@@ -560,10 +591,7 @@ export function useAssetInLayer(
       place = video
         ? {
             start: layer.start,
-            end: Math.min(
-              project.audio ? project.duration : VIDEO_EDIT_MAX,
-              layer.start + (asset.duration || PICTURE_LENGTH)
-            )
+            end: Math.min(mostLength(), layer.start + (asset.duration || PICTURE_LENGTH))
           }
         : { start: layer.start, end: layer.end }
   }
@@ -659,6 +687,7 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }, from?
 export function removeAsset(id: string): void {
   const asset = assetById(id)
   if (!asset) return
+  project.layers = project.layers.filter((l) => !(l.kind === 'narration' && l.props.assetId === id))
   for (const layer of project.layers) {
     if (layer.kind === 'media' && layer.props.assetId === id) {
       layer.kind = 'blank'
@@ -708,7 +737,10 @@ export async function useAsSong(asset: Asset, { keepTempo = false } = {}): Promi
   }
   project.audio = { assetId: asset.id, name: asset.name, peaks }
   // A Video edit stops at 5 minutes even with a longer song (the song is cut there).
-  project.duration = project.videoEdit ? Math.min(audio.duration, VIDEO_EDIT_MAX) : audio.duration
+  project.duration = audio.duration
+  // A different song starts from its beginning (opening a project keeps its place).
+  if (!keepTempo) project.songStart = 0
+  fitTimeline()
   project.name = stripExtension(asset.name)
   seek(clipRange().start)
   if (asset.kind === 'video' && !peaks.length) {
@@ -745,7 +777,7 @@ const EDIT_ROOM = 10
  * and exports only as far as that video (see clipRange).
  */
 export function noSongLength(): number {
-  const last = lastMediaEnd()
+  const last = lastEnd()
   if (project.videoEdit) return Math.min(VIDEO_EDIT_MAX, Math.max(30, last ? last + EDIT_ROOM : 0))
   const clip = project.type === 'video' ? 0 : project.clipLength
   return Math.max(30, clip, Math.min(VIDEO_EDIT_MAX, last))
@@ -775,7 +807,83 @@ export function videoLeads(t: number): Map<string, { layer: Layer; showing: bool
   return leads
 }
 
+// ---- Narration ----
+
+/** One player per narration layer, made when it's first needed. */
+const voices = new Map<string, { url: string; el: HTMLAudioElement }>()
+
+/** Add a sound to the timeline as narration, starting at `from` (or the playhead). */
+export function addNarration(asset: Asset, from = project.time): void {
+  if (asset.kind !== 'audio') return
+  // A recording imported first was taken for the song: it can't be both.
+  if (project.audio?.assetId === asset.id) removeAudio()
+  const most = mostLength()
+  const start = from > most - 0.5 ? 0 : from
+  const layer = makeLayer(
+    'narration',
+    stripExtension(asset.name),
+    { assetId: asset.id },
+    { start, end: Math.min(most, start + asset.duration) }
+  )
+  if (!addLayer(layer)) return
+  // At the bottom of Layers, next to the song.
+  const i = project.layers.findIndex((l) => l.id === layer.id)
+  project.layers.push(...project.layers.splice(i, 1))
+  fitTimeline()
+  if (start + asset.duration > most + 0.05)
+    toast(
+      `${asset.name} is longer than the room left on the timeline, so its end is cut off. Start it earlier to hear more`
+    )
+}
+
+/** Import sound files straight onto the Narration row. */
+export async function importNarration(files: FileList | File[], from?: number): Promise<void> {
+  const added = await importFiles(files, { quiet: true, keepSong: true })
+  let at = from ?? project.time
+  for (const asset of added) {
+    if (asset.kind !== 'audio') {
+      toast(`${asset.name} is in Assets. Narration takes sound files: WAV, MP3, M4A or AIFF`)
+      continue
+    }
+    addNarration(asset, at)
+    at += asset.duration
+  }
+}
+
+function syncNarration(force: boolean): void {
+  for (const [id, { el }] of voices) {
+    if (project.layers.some((l) => l.id === id)) continue
+    el.pause()
+    el.removeAttribute('src')
+    voices.delete(id)
+  }
+  const t = project.time
+  for (const layer of project.layers) {
+    if (layer.kind !== 'narration') continue
+    const url = assetById(layer.props.assetId)?.url
+    if (!url) continue
+    let voice = voices.get(layer.id)
+    if (voice?.url !== url) {
+      voice?.el.pause()
+      voice = { url, el: new Audio(url) }
+      voices.set(layer.id, voice)
+    }
+    const { el } = voice
+    const piece = soundPieces(layer).find((p) => t >= p.start && t < p.end)
+    if (!piece || !project.playing) {
+      if (!el.paused) el.pause()
+      continue
+    }
+    const target = piece.from + (t - piece.start)
+    if (force || el.paused || Math.abs(el.currentTime - target) > 0.2) el.currentTime = target
+    el.volume = loudness(layer, t)
+    if (el.paused) void el.play()
+  }
+}
+
 export function syncVideos(force = false): void {
+  audio.volume = songLoudness(project.time)
+  syncNarration(force)
   for (const [id, { layer, showing }] of videoLeads(project.time)) {
     const el = mediaElements.get(id) as HTMLVideoElement
     el.playbackRate = Number(layer.props.speed) || 1
@@ -806,7 +914,7 @@ function tick(now: number): void {
   // A Canvas or TikTok/Reel loops its clip, like it will play on the phone.
   const loops = project.type !== 'video'
   if (project.audio) {
-    project.time = audio.currentTime
+    project.time = Math.max(0, audio.currentTime - songOffset())
     if (loops && project.time >= end) {
       audio.currentTime = start
       project.time = start
@@ -833,7 +941,7 @@ export function play(): void {
   const { start, end } = clipRange()
   if (project.time < start || project.time >= end - 0.05) seek(start)
   if (project.audio) {
-    audio.currentTime = project.time
+    audio.currentTime = project.time + songOffset()
     void audio.play()
   }
   lastTick = performance.now()
@@ -854,12 +962,12 @@ export function togglePlay(): void {
 
 /** The song's exact position right now (more precise than the last drawn frame). */
 export function songTime(): number {
-  return project.audio && project.playing ? audio.currentTime : project.time
+  return project.audio && project.playing ? audio.currentTime - songOffset() : project.time
 }
 
 export function seek(t: number): void {
   project.time = Math.min(Math.max(0, t), project.duration)
-  if (project.audio) audio.currentTime = project.time
+  if (project.audio) audio.currentTime = project.time + songOffset()
   syncVideos(true)
 }
 

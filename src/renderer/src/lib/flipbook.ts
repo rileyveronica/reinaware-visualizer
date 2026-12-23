@@ -56,7 +56,9 @@ function sharedBox(
 export async function makeFlipbook(ids: string[]): Promise<void> {
   // Panel order is top first; a flipbook plays from the bottom drawing up, which is
   // usually the order they were added in.
-  const layers = project.layers.filter((l) => ids.includes(l.id) && l.visible).reverse()
+  const layers = project.layers
+    .filter((l) => ids.includes(l.id) && l.visible && l.kind !== 'narration')
+    .reverse()
   if (layers.length < 2) {
     toast('Select at least two visible layers (drawings) to make a flipbook')
     return

@@ -106,6 +106,8 @@ video come from you.
   new videos start at the playhead, or go after the last one
 - **Transitions row** on the timeline: Crossfade, Fade through black, Glitch or TV between
   two videos or pictures that follow each other
+- **Narration rows** for voice recordings, and a **Song volume** slider, in the preview and export
+- Slide the song in **Video Editor Mode** to pick the part that plays under the videos
 - **Videos' own sound**, with mute and volume, mixed with the song in the preview and export
 - **Captions row** on the timeline: many short pieces of text with one shared look, that slide
   along with the videos joined under them
@@ -186,8 +188,8 @@ video come from you.
   - **Done:** a Video edit is up to **5 minutes**. The limit counts only videos playing at
     the same moment (four), so clips one after another don't add up, and export decodes
     only the videos on screen. Each video up to 1080p and 1 GB (no 4K in V1)
-  - Phase 2, sound. **Done:** a video's own sound with a volume, mixed into the export.
-    Still to come: extra audio files, such as a narration recording
+  - **Done:** phase 2, sound: videos' own sound, narration and song volume, all mixed into
+    the export
   - Fade in at the start of the whole video, fade out at the end
   - **Done:** crossfades between two videos (the Transitions row)
   - Phase 4, speed: faster export (play videos through instead of seeking every frame),
@@ -218,6 +220,8 @@ video come from you.
 - **Feature priorities list:** once V1 is out, everything below becomes a ranked list that
   Riley orders to pick what's built next. Later, users can suggest features and vote on
   them too
+- **AVI and ProRes import:** convert them to MP4 automatically, the way AIFF becomes WAV,
+  with a progress bar since videos take longer. Until then the app asks for an MP4
 - **4K video import and export:** taken out of V1 to keep it lo-fi and light. Bring back 4K
   as an export choice (it was limited to clips up to 60 s, since the files get very large)
   and allow importing videos bigger than 1080p (they count as two of the four videos that

@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   // Export window: pick a quality, then watch the progress (or cancel).
   import { clipRange, formatTime, PROJECT_TYPES, project } from '../lib/project.svelte'
-  import { soundPieces } from '../lib/sound'
+  import { songEnd, soundPieces } from '../lib/sound'
   import {
     cancelExport,
     exporter,
@@ -43,7 +43,7 @@
   const sound = $derived.by(() => {
     if (project.type === 'canvas' && !withSong) return 'No sound (Spotify Canvas plays without it)'
     if (!sounds) return 'No song added, so no sound'
-    const fades = project.type === 'canvas' || project.type === 'reel'
+    const fades = project.type === 'canvas' || project.type === 'reel' || songEnd().fadeOut > 0
     return `${sounds}${fades ? ', fading out at the end' : ''}`
   })
 

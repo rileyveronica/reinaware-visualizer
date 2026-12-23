@@ -50,6 +50,16 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 - **Little terminal window:** draw a rectangle shape, then add **Effects → Terminal window**
   and drag its box over the rectangle. Pick the code's color, style and direction in Properties
 
+## File types you can import
+
+|           | Works                          | Doesn't work |
+| --------- | ------------------------------ | ------------ |
+| **Audio** | MP3, WAV, AIFF, M4A, FLAC, OGG |              |
+| **Video** | MP4, MOV, WebM, MKV            | AVI, ProRes  |
+
+- ProRes is a type of MOV used by pro editing apps. Save ProRes and AVI videos as MP4 first
+- AIFF sound is copied to WAV for you, and the WAV is saved next to the original
+
 ## Tools (left side)
 
 - **V** Move: drag, resize with corners, rotate with the pink handle. Shapes, crowns, wings
@@ -283,8 +293,23 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 - Click the **speaker** on a video's row in Layers to mute or unmute it. **Volume** is in
   Properties
 - With a song added, both play together, and the export has everything you hear
+- A song longer than your videos is fine: the edit stops at your last video (or narration),
+  and the song fades out over the last 2 seconds
+- **Pick which part of the song plays:** in **Video Editor Mode**, drag the song's row left or
+  right. The name beside it shows where it starts, such as **Song from 1:05**
 - The sound fades wherever the picture does. For a crossfade where both are heard at once,
   trim a little off the two videos where they meet
+
+## Narration
+
+- In **Video Editor Mode**, click the **Narration** row (or drop a file on it) to add a voice
+  recording: WAV, MP3, M4A or AIFF. It starts where you clicked. **+** adds another
+- An AIFF file is copied to WAV first, with no loss of quality. The WAV goes in the same
+  folder, and the original isn't changed
+- Drag it to move it, drag its edges to trim it, and press **S** to split it, like a video
+- Its **Volume** and fade are in Properties. Turn the song down with **Song volume**, under the
+  song in Layers
+- In **Visualizer Mode**, import the recording in **Assets** and click **Narration** next to it
 
 ## Captions
 

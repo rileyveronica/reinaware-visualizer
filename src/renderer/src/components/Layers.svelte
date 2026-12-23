@@ -9,7 +9,7 @@
     removeLayer,
     type Layer
   } from '../lib/project.svelte'
-  import { importFiles, removeAudio, useAsSong } from '../lib/media'
+  import { importFiles, removeAudio, syncVideos, useAsSong } from '../lib/media'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { mergeLayers } from '../lib/merge'
   import { hasSound, isMuted } from '../lib/sound'
@@ -207,7 +207,10 @@
   >
     <span class="grip" title="Drag to reorder"><Icon path={ICONS.grip} size={14} /></span>
     <div class="thumb" style={thumbStyle(layer)}>
-      {#if layer.kind === 'text'}Aa{:else if layer.kind === 'captions'}CC{:else if layer.kind === 'lyrics'}♫{:else if layer.kind === 'overlay'}REC{/if}
+      {#if layer.kind === 'text'}Aa{:else if layer.kind === 'captions'}CC{:else if layer.kind === 'narration'}<Icon
+          path={ICONS.mic}
+          size={14}
+        />{:else if layer.kind === 'lyrics'}♫{:else if layer.kind === 'overlay'}REC{/if}
     </div>
     <div class="info">
       <input
@@ -240,7 +243,7 @@
     {#if hasSound(layer)}
       <button
         class="eye"
-        title={isMuted(layer) ? "Muted. Click to hear this video's sound" : 'Mute this video'}
+        title={isMuted(layer) ? 'Muted. Click to hear it' : 'Mute'}
         onclick={(e) => (e.stopPropagation(), (layer.props.muted = isMuted(layer) ? 0 : 1))}
       >
         <Icon path={isMuted(layer) ? ICONS.soundOff : ICONS.sound} size={15} />
@@ -276,6 +279,19 @@
       <Icon path={ICONS.trash} size={14} />
     </button>
   </div>
+  <label class="song-volume" title="How loud the song is. Turn it down under someone talking">
+    <span>Song volume</span>
+    <input
+      type="range"
+      min="0"
+      max="1"
+      step="0.01"
+      bind:value={project.songVolume}
+      oninput={() => syncVideos()}
+      style="--fill:{project.songVolume * 100}%"
+    />
+    <b>{Math.round(project.songVolume * 100)}%</b>
+  </label>
 {:else}
   <button class="add-song" onclick={() => songInput.click()}>
     <Icon path={ICONS.song} size={14} /> Add a song…
@@ -284,7 +300,7 @@
 <input
   bind:this={songInput}
   type="file"
-  accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"
+  accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aif,.aiff"
   hidden
   onchange={async (e) => {
     const input = e.currentTarget
@@ -523,6 +539,26 @@
 
   .actions button:disabled {
     opacity: 0.3;
+  }
+
+  .song-volume {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .song-volume input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .song-volume b {
+    width: 36px;
+    text-align: right;
+    color: var(--text);
   }
 
   .song-btn {
