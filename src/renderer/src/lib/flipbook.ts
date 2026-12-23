@@ -3,6 +3,7 @@
 // playing it only swaps which ready-made picture is drawn: as fast as a still image.
 // It stays a normal picture layer, so moving, resizing, glow and filters all work
 // (no pulse or float in V1: see noBeatMotion).
+import { keys } from './keys'
 import {
   addLayer,
   FLIPBOOK_MAX_DRAWINGS,
@@ -122,7 +123,7 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
   // The export plays every drawing once: drawings ÷ 8 a second (at least 1 s).
   if (project.flipbook) project.clipLength = flipbookLength(layers.length)
   toast(
-    `Made a flipbook of ${layers.length} drawings, bottom layer first${project.flipbook ? ` (${formatSeconds(project.clipLength)} long)` : ''}. Press ⌘Z to get the drawings back.`
+    `Made a flipbook of ${layers.length} drawings, bottom layer first${project.flipbook ? ` (${formatSeconds(project.clipLength)} long)` : ''}. ${keys('Press ⌘Z')} to get the drawings back.`
   )
 }
 

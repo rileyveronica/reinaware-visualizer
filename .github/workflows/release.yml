@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            target: --mac
+            target: --mac --arm64 --x64
           - os: windows-latest
             target: --win
           - os: ubuntu-latest
@@ -25,6 +25,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # For the Intel Mac ffmpeg (scripts/build-ffmpeg-mac.sh).
+      - if: runner.os == 'macOS'
+        run: brew install nasm
       - run: npm run build
       - run: npx electron-builder ${{ matrix.target }} --publish always
         env:

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from '../lib/keys'
   import Icon from './Icon.svelte'
   import LyricsEditor from './LyricsEditor.svelte'
   import { ICONS } from '../lib/icons'
@@ -125,11 +126,12 @@
   let cleanStrength = $state(0.5)
   let cleaning = $state(false)
 
-  const CLEAN_TIP =
+  const CLEAN_TIP = keys(
     'Makes the paper behind a drawing see-through, keeping the lines, so the drawing can sit on top of a video.\n\n' +
-    'It helps if the background has the same even color: white paper, in even light, with no shadow of your phone on it. Dark marker or pen works better than pencil.\n\n' +
-    'Lines too thin or broken? Undo (⌘Z) and slide toward Gentle. Gray patches or smudges left? Undo and slide toward Strong.\n\n' +
-    'Cutting a person or thing out of a photo is harder: use the Eraser, zoomed in, a bit at a time.'
+      'It helps if the background has the same even color: white paper, in even light, with no shadow of your phone on it. Dark marker or pen works better than pencil.\n\n' +
+      'Lines too thin or broken? Undo (⌘Z) and slide toward Gentle. Gray patches or smudges left? Undo and slide toward Strong.\n\n' +
+      'Cutting a person or thing out of a photo is harder: use the Eraser, zoomed in, a bit at a time.'
+  )
 
   async function clean(l: Layer): Promise<void> {
     cleaning = true
@@ -429,7 +431,7 @@
       <p>
         {#if below}
           Cuts this shape out of “{below.name}”, so the layers under it show through. The shape is
-          used up. Undo (⌘Z) puts it back.
+          used up. {keys('Undo (⌘Z)')} puts it back.
         {:else}
           Put this shape just above the layer to cut, in Layers.
         {/if}

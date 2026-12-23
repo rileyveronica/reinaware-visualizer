@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from '../lib/keys'
   import { canRotate } from '../lib/circuits'
   import { ornamentTurns } from '../lib/ornaments'
   import { onMount, untrack } from 'svelte'
@@ -1105,7 +1106,7 @@
     {:else if project.tool === 'zoom'}
       <span class="note">
         Click to zoom in · Option/Alt-click to zoom out · drag to move around · 0 fits the canvas.
-        With any tool: pinch or ⌘ + scroll to zoom, scroll to move around
+        With any tool: pinch or {keys('⌘ + scroll')} to zoom, scroll to move around
       </span>
     {:else if project.tool === 'shape'}
       <div class="shapes">
@@ -1239,7 +1240,9 @@
 
     <div
       class="zoomctl"
-      title="Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit"
+      title={keys(
+        'Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit'
+      )}
     >
       <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => zoomStep(-1)}>
         −

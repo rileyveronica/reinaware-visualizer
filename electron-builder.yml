@@ -2,6 +2,8 @@ appId: com.reinaware.visualizer
 productName: ReinaWare Visualizer
 directories:
   buildResources: build
+# Puts that system's ffmpeg into resources/ffmpeg first (see scripts/get-ffmpeg.mjs).
+beforePack: scripts/before-pack.mjs
 files:
   - '!**/.vscode/*'
   - '!src/*'
@@ -10,16 +12,23 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!dist/**'
+  - '!*.tsbuildinfo'
+  # The page already has the fonts it uses: this would be a second copy (50 MB).
+  - '!node_modules/@fontsource/**'
   # Docs, screenshots and the website live on GitHub, not inside the app.
   - '!{docs,site,scripts}/**'
 asarUnpack:
   - resources/**
-# The fonts' licenses (OFL and Apache), next to the app where anyone can read them.
+# The licenses of the fonts (OFL and Apache) and ffmpeg (GPL), next to the app where anyone can read them.
 extraResources:
   - from: licenses
     to: licenses
 win:
   executableName: reinaware-visualizer
+  target:
+    - target: nsis
+      arch: x64
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
@@ -32,7 +41,8 @@ mac:
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   notarize: false
 dmg:
-  artifactName: ${name}-${version}.${ext}
+  # One for Apple Silicon (arm64) and one for Intel (x64).
+  artifactName: ${name}-${version}-${arch}.${ext}
 linux:
   target:
     - AppImage

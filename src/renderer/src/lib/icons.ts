@@ -1,4 +1,5 @@
 // Inline SVG icon paths (24×24, stroked). Kept here so components stay readable.
+import { keys } from './keys'
 import type { Tool } from './project.svelte'
 
 export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string; ready: boolean }> =
@@ -54,7 +55,7 @@ export const TOOL_INFO: Record<Tool, { label: string; key: string; path: string;
       path: 'M19 5l-1-1a2 2 0 0 0-3 0l-3 3 5 5 3-3a2 2 0 0 0 0-3zM12 7l-8 8v4h4l8-8'
     },
     zoom: {
-      label: 'Zoom: click to zoom in, Option-click to zoom out, drag to move around',
+      label: keys('Zoom: click to zoom in, Option-click to zoom out, drag to move around'),
       key: 'Z',
       ready: true,
       path: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6'

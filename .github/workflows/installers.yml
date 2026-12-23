@@ -1,0 +1,79 @@
+# Builds the Mac and Windows installers and tries the app inside them, without releasing
+# anything. Runs when a pull request changes how the app is packed, or by hand (Actions >
+# Installers > Run workflow). The installers can be downloaded from the run for 14 days.
+name: Installers
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - electron-builder.yml
+      - package-lock.json
+      - scripts/**
+      - src/main/**
+      - .github/workflows/installers.yml
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --win --publish never
+      - name: Install it, then try it
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/*-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter reinaware-visualizer.exe | Select-Object -First 1
+          node scripts/smoke-test.mjs $exe.FullName picture
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows
+          retention-days: 14
+          path: |
+            dist/*-setup.exe
+            picture/*.png
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      # Not signed until the Apple Developer account exists.
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # For the Intel Mac ffmpeg.
+      - run: brew install nasm
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/reinaware-ffmpeg
+          key: ffmpeg-mac-${{ hashFiles('scripts/build-ffmpeg-mac.sh') }}
+      - run: npm run build
+      - run: npx electron-builder --mac --arm64 --x64 --publish never
+      - name: Try the Apple Silicon app
+        run: node scripts/smoke-test.mjs "dist/mac-arm64/ReinaWare Visualizer.app/Contents/MacOS/ReinaWare Visualizer" picture
+      - name: Check the Intel app's ffmpeg
+        run: |
+          f="dist/mac/ReinaWare Visualizer.app/Contents/Resources/app.asar.unpacked/resources/ffmpeg/ffmpeg"
+          file "$f" | grep x86_64
+          otool -l "$f" | grep "minos 13.0"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac
+          retention-days: 14
+          path: |
+            dist/*.dmg
+            picture/*.png

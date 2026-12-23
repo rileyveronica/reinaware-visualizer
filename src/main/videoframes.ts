@@ -33,14 +33,21 @@ interface Decoder {
 const decoders = new Map<number, Decoder>()
 let nextHandle = 1
 
-/** The video's frame rate, from ffmpeg's description of the file. */
+/**
+ * The video's frame rate, from ffmpeg's description of the file. 0 if this ffmpeg can't
+ * decode it (AV1, on some computers), found out by decoding one frame.
+ */
 function probeFps(ffmpeg: string, path: string): Promise<number> {
   return new Promise((resolve) => {
-    const p = spawn(ffmpeg, ['-hide_banner', '-i', path])
+    const p = spawn(ffmpeg, [
+      ...['-hide_banner', '-nostdin', '-i', path],
+      ...['-map', '0:v:0', '-frames:v', '1', '-f', 'null', '-']
+    ])
     let err = ''
     p.stderr.on('data', (d) => (err += d))
     p.on('error', () => resolve(0))
     p.on('close', () => {
+      if (!/frame=\s*1\b/.test(err)) return resolve(0)
       const m = /Video:.*?(\d+(?:\.\d+)?) fps/.exec(err) ?? /(\d+(?:\.\d+)?) tbr/.exec(err)
       resolve(m ? Number(m[1]) : 0)
     })

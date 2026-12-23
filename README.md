@@ -14,8 +14,17 @@ npm install
 npm run dev
 ```
 
-Export needs ffmpeg on the computer for now (Mac: `brew install ffmpeg`).
-Set `REINAWARE_FFMPEG` to use a specific copy.
+The installed app has its own ffmpeg. For development, get the same one with
+`node scripts/get-ffmpeg.mjs` (on a Mac this builds it from source, which takes a few
+minutes, once), or use any ffmpeg already on the computer. Set `REINAWARE_FFMPEG` to use a
+specific copy.
+
+## Installers
+
+`npm run build:mac`, `build:win` and `build:linux` put the installer in `dist/`, with that
+system's ffmpeg inside. **Actions > Installers > Run workflow** on GitHub builds the Mac and
+Windows ones, tries the app inside them, and keeps them for 14 days to download. ffmpeg's
+license and where its source is: `licenses/ffmpeg.txt`.
 
 ## Workflow
 

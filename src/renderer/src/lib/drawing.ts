@@ -3,6 +3,7 @@
 //
 // Everything here works on the picture's own pixels, at up to WORK_MAX on the long side.
 // Cutting a part out of the original goes through its eraser mask, so Undo brings it back.
+import { keys } from './keys'
 import {
   addLayer,
   FORMATS,
@@ -101,7 +102,9 @@ export async function removeBackground(layer: Layer, strength: number): Promise<
   layer.props.assetId = out.id
   layer.props.blend = 'source-over'
   toast(
-    'Background removed. Now pick the Select tool (M) and click a part of the drawing to give it its own layer. Not clean? Undo (⌘Z) and try another strength.'
+    keys(
+      'Background removed. Now pick the Select tool (M) and click a part of the drawing to give it its own layer. Not clean? Undo (⌘Z) and try another strength.'
+    )
   )
 }
 

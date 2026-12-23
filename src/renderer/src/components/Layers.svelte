@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from '../lib/keys'
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
@@ -171,7 +172,7 @@
   </div>
 {:else if project.layers.length > 1}
   <p class="multi-tip">
-    Tip: ⌘-click or Shift-click layers to select several, then merge them or make a Flipbook.
+    Tip: {keys('⌘-click')} or Shift-click layers to select several, then merge them or make a Flipbook.
   </p>
 {/if}
 
