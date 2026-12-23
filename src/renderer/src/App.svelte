@@ -9,6 +9,8 @@
     clipRange,
     clipsOf,
     deleteClip,
+    joined,
+    layerEnd,
     project,
     removeLayer,
     removeTransition,
@@ -18,6 +20,7 @@
     TOOLS
   } from './lib/project.svelte'
   import { clipPick, transitionPick } from './lib/selection.svelte'
+  import { captionRows, slideCaptions } from './lib/captions'
   import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
   import { preloadFonts } from './lib/fonts'
@@ -107,7 +110,11 @@
       const part = clipPick.layerId === layer.id ? clipPick.index : -1
       const split = clipsOf(layer).length > 1
       if (split && part >= 0) {
+        const gone = clipsOf(layer)[part]
+        const tail = Math.max(layerEnd(layer), ...joined(layer, 'after').map(layerEnd))
+        const rows = e.shiftKey && layer.kind === 'media' ? captionRows() : []
         deleteClip(layer, part, e.shiftKey)
+        slideCaptions(rows, gone.end, tail, gone.start - gone.end)
         clipPick.index = -1
       } else if (split && deleteArmed !== layer.id) {
         // A split layer with no part picked: make sure the whole layer is meant.

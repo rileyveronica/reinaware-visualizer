@@ -30,8 +30,8 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 
 ## Layers
 
-- **Effects tab**: every layer is added here. Its **Layers** group has blank, opacity, text
-  and lyrics layers; then browse everything else with live previews (cyberpunk cityscapes
+- **Effects tab**: every layer is added here. Its **Layers** group has blank, opacity, text,
+  captions and lyrics layers; then browse everything else with live previews (cyberpunk cityscapes
   with air cars and neon signs, Art Deco and Art Nouveau frames, flowers, fractals, 3D
   wireframe skulls, gray aliens, faces, spaceships, alien shapes (4D crystals, a wormhole,
   alien DNA and more), Tron landscapes, neon jellyfish, fish and sharks, 8-bit pixel art
@@ -275,6 +275,17 @@ Line up videos, cut and trim them, and add transitions, text and a song.
 - Layers that start or stop partway through fade in and out. In Properties, pick how they
   come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
   layer meet (none unless you pick one), and the **Transition length**
+
+## Captions
+
+- In **Video Editor Mode**, the **Captions** row sits just above Transitions. Click an empty
+  spot on it and type your words in Properties. Long ones wrap by themselves
+- Drag a caption to move it, or its edges to change how long it shows. **S** splits it at the
+  playhead, and **Delete** removes it
+- Font, size, colors and outline apply to every caption on the row. Drag the words on the
+  canvas to move them all
+- Trim or move a joined video and the captions over it slide along
+- In **Visualizer Mode**, add them from **Effects → Layers → Captions**
 
 ## Text, effects and a song
 

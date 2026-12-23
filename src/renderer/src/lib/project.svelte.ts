@@ -6,6 +6,7 @@ export type LayerKind =
   | 'pulse'
   | 'dark'
   | 'text'
+  | 'captions'
   | 'overlay'
   | 'shape'
   | 'math'
@@ -52,11 +53,13 @@ export interface Layer {
   props: Props
 }
 
-/** One piece of a layer on the timeline. `trimIn`: seconds into the video it starts at. */
+/** One piece of a layer on the timeline. `trimIn`: seconds into the video it starts at.
+ *  `text`: the words, for a caption. */
 export interface Clip {
   start: number
   end: number
   trimIn: number
+  text?: string
 }
 
 export type AssetKind = 'video' | 'image' | 'audio'
@@ -457,6 +460,23 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     opacity: 1,
     ...PULSE
   },
+  captions: {
+    font: 'Inter',
+    x: 0.5,
+    y: 0.88,
+    size: 0.055,
+    spacing: 0,
+    color: '#ffffff',
+    glow: 0,
+    glowColor: '#3ff0ff',
+    // A dark outline, so the words read over any video.
+    outline: 0.7,
+    outlineColor: '#000000',
+    italic: 0,
+    bold: 0,
+    opacity: 1,
+    ...PULSE
+  },
   shape: {
     shape: 'star',
     x: 0.5,
@@ -819,6 +839,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   pulse: 'Beat pulse',
   dark: 'Opacity layer',
   text: 'Text',
+  captions: 'Captions',
   overlay: 'Overlay',
   shape: 'Shape',
   math: 'Math shape',
@@ -1265,7 +1286,8 @@ export function fitToClips(layer: Layer): void {
   clips.sort((a, b) => a.start - b.start)
   layer.start = clips[0].start
   layer.end = clips[clips.length - 1].end
-  if (clips.length === 1) {
+  // (Captions keep theirs: the words are in them.)
+  if (clips.length === 1 && layer.kind !== 'captions') {
     // Back to a plain layer.
     if (layer.kind === 'media') layer.props.trimIn = clips[0].trimIn
     delete layer.clips
@@ -1282,9 +1304,9 @@ export function splitLayer(layer: Layer, t: number): boolean {
   clips.splice(
     i,
     1,
-    { start: c.start, end: t, trimIn: c.trimIn },
+    { ...c, end: t },
     // The second piece carries on from the frame where the cut is.
-    { start: t, end: c.end, trimIn: c.trimIn + (t - c.start) * rate }
+    { ...c, start: t, trimIn: c.trimIn + (t - c.start) * rate }
   )
   layer.clips = clips
   fitToClips(layer)
