@@ -1202,6 +1202,29 @@ export function addTransition(a: Layer, b: Layer): Transition {
   return tr
 }
 
+/** The layers joined by transitions after this one (or before it), nearest first. */
+export function joined(layer: Layer, side: 'after' | 'before'): Layer[] {
+  const out: Layer[] = []
+  for (let l: Layer | undefined = layer; l;) {
+    const tr = transitionsOf(l)
+    const next: Layer | undefined = side === 'after' ? tr.out?.[1].b : tr.in?.[1].a
+    if (!next || next.id === layer.id || out.some((o) => o.id === next.id)) break
+    out.push(next)
+    l = next
+  }
+  return out
+}
+
+/** Slide a whole layer along the timeline. */
+export function shiftLayer(layer: Layer, by: number): void {
+  layer.start += by
+  if (layer.end !== null) layer.end += by
+  for (const c of layer.clips ?? []) {
+    c.start += by
+    c.end += by
+  }
+}
+
 export function removeTransition(id: string): void {
   project.transitions = project.transitions.filter((t) => t.id !== id)
 }
@@ -1280,6 +1303,9 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
   }
   const [gone] = clips.splice(index, 1)
   if (!gone) return
+  // Closing the gap brings along the layers joined after it by transitions.
+  const after = closeGap ? joined(layer, 'after') : []
+  const endBefore = layerEnd(layer)
   if (closeGap) {
     const len = gone.end - gone.start
     for (const c of clips) {
@@ -1291,6 +1317,7 @@ export function deleteClip(layer: Layer, index: number, closeGap: boolean): void
   }
   layer.clips = clips
   fitToClips(layer)
+  for (const l of after) shiftLayer(l, layerEnd(layer) - endBefore)
 }
 
 /**

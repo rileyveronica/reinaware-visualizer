@@ -270,8 +270,8 @@ Line up videos, cut and trim them, and add transitions, text and a song.
   **Fade through black**, **Glitch** or **TV** in Properties
 - Drag the block's edge, or use the **Length** slider, to make it longer. Press **Delete** to
   go back to a plain cut
-- It follows its two videos when you move or trim them. Pull them apart and it hides until
-  they touch again
+- Videos joined by a transition **stick together**. Trim one and everything joined after it
+  slides along; drag one and they all move. To separate two, delete the transition first
 - Layers that start or stop partway through fade in and out. In Properties, pick how they
   come and go (**Fade, Glitch, TV** or **None**), what happens where the parts of a cut-up
   layer meet (none unless you pick one), and the **Transition length**

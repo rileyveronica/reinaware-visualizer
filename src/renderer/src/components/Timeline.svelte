@@ -12,6 +12,7 @@
     fitToClips,
     footageEnd,
     formatTime,
+    joined,
     mediaCuts,
     project,
     transitionSpan,
@@ -271,6 +272,29 @@
     }
   })
 
+  /** Everything on a row, as it was when the drag began. */
+  interface Stuck {
+    layer: Layer
+    start: number
+    end: number | null
+    clips?: Clip[]
+  }
+
+  const stuck = (l: Layer): Stuck => ({
+    layer: l,
+    start: l.start,
+    end: l.end,
+    clips: l.clips?.map((c) => ({ ...c }))
+  })
+
+  function slide(rows: Stuck[], by: number): void {
+    for (const { layer: l, start, end, clips } of rows) {
+      l.start = start + by
+      l.end = end === null ? null : end + by
+      if (clips) l.clips = clips.map((c) => ({ ...c, start: c.start + by, end: c.end + by }))
+    }
+  }
+
   let clipDrag: {
     layer: Layer
     index: number
@@ -282,6 +306,11 @@
     /** The room it has: the clips either side of it, or the song's ends. */
     lo: number
     hi: number
+    /** Layers stuck to it by transitions, and where they were: they slide along with it. */
+    before: Stuck[]
+    after: Stuck[]
+    /** The later parts of the same split layer. */
+    rest: Clip[]
   } | null = null
 
   function startClipDrag(
@@ -297,6 +326,13 @@
     const clips = clipsOf(layer)
     const c = clips[index]
     slotsBefore = layer.props.isVideo ? videoSlotsUsed() : 0
+    // Only its outer ends touch other layers; the parts inside a split layer don't.
+    // (Trimming a joined left edge closes up the whole layer, so there it's always all of them.)
+    const before = index === 0 ? joined(layer, 'before').map(stuck) : []
+    const closesUp = mode === 'start' && before.length > 0
+    const after = closesUp || index === clips.length - 1 ? joined(layer, 'after').map(stuck) : []
+    const tail = Math.max(c.end, ...after.map((s) => s.end ?? s.start + 0.2))
+    const head = Math.min(c.start, ...before.map((s) => s.start))
     clipDrag = {
       layer,
       index,
@@ -305,8 +341,11 @@
       start0: c.start,
       end0: c.end,
       trim0: c.trimIn,
-      lo: clips[index - 1]?.end ?? 0,
-      hi: clips[index + 1]?.start ?? project.duration
+      lo: clips[index - 1]?.end ?? c.start - head,
+      hi: clips[index + 1]?.start ?? project.duration - (tail - c.end),
+      before,
+      after,
+      rest: clips.slice(index + 1).map((r) => ({ ...r }))
     }
   }
 
@@ -331,6 +370,8 @@
     consider(project.firstBeat + Math.round((t - project.firstBeat) / beat) * beat)
     for (const l of project.layers) {
       for (const c of clipsOf(l)) {
+        if ([...(clipDrag?.before ?? []), ...(clipDrag?.after ?? [])].some((s) => s.layer === l))
+          continue
         if (l === clipDrag?.layer && c.start === skip.start && c.end === skip.end) continue
         consider(c.start)
         consider(c.end)
@@ -341,7 +382,7 @@
 
   function dragClip(e: PointerEvent): void {
     if (!clipDrag) return
-    const { layer, index, mode, start0, end0, trim0, lo, hi } = clipDrag
+    const { layer, index, mode, start0, end0, trim0, lo, hi, before, after } = clipDrag
     const d = (e.clientX - clipDrag.x0) / pxPerSec
     const len = end0 - start0
     const rate = Number(layer.props.speed) || 1
@@ -362,6 +403,10 @@
       start = Math.min(Math.max(lo, start), hi - len)
       if (da !== Infinity || db !== Infinity) snapLine = da <= db ? start : start + len
       end = start + len
+    } else if (mode === 'start' && before.length) {
+      // Joined to the one before: cut its beginning but stay put, and what follows closes up.
+      trimJoined(d)
+      return
     } else if (mode === 'start') {
       // A video's left edge can't go before its first frame.
       const earliest = layer.kind === 'media' ? Math.max(lo, start0 - trim0 / rate) : lo
@@ -390,6 +435,28 @@
       layer.end = end
       if (layer.kind === 'media') layer.props.trimIn = trimIn
     }
+    if (mode === 'move') slide(before, start - start0)
+    slide(after, end - end0)
+  }
+
+  /** Trim the left edge of a layer that a transition joins to the one before it. */
+  function trimJoined(d: number): void {
+    if (!clipDrag) return
+    const { layer, start0, end0, trim0, rest, after } = clipDrag
+    const rate = Number(layer.props.speed) || 1
+    const video = layer.props.isVideo === 1
+    const tail = Math.max(...[end0, ...rest.map((c) => c.end), ...after.map((s) => s.end ?? 0)])
+    const most = Math.min(video ? trim0 / rate : Infinity, project.duration - tail)
+    const cut = Math.max(-Math.max(0, most), Math.min(d, end0 - start0 - 0.2))
+    const first = { start: start0, end: end0 - cut, trimIn: Math.max(0, trim0 + cut * rate) }
+    if (rest.length) {
+      layer.clips = [first, ...rest.map((c) => ({ ...c, start: c.start - cut, end: c.end - cut }))]
+      fitToClips(layer)
+    } else {
+      layer.end = first.end
+      layer.props.trimIn = first.trimIn
+    }
+    slide(after, -cut)
   }
 
   /** Which transition a clip edge has: open edges and joins each have their own setting. */

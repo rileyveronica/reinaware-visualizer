@@ -6,6 +6,7 @@ import {
   clipsOf,
   FORMATS,
   isActive,
+  joined,
   LAST_FRAME,
   lastMediaEnd,
   layerEnd,
@@ -13,6 +14,7 @@ import {
   makeLayer,
   newId,
   project,
+  shiftLayer,
   toast,
   VIDEO_EDIT_MAX,
   videoTime,
@@ -509,6 +511,9 @@ export function setVideoEditor(on: boolean): void {
 export function fitVideo(layer: Layer, key: string, before: unknown): void {
   const asset = assetById(layer.props.assetId)
   if (asset?.kind !== 'video' || layer.clips?.length) return
+  // Layers joined after it by transitions slide along, so they stay joined.
+  const after = joined(layer, 'after')
+  const endBefore = layerEnd(layer)
   const rate = Number(layer.props.speed) || 1
   const natural = (asset.duration - (Number(layer.props.trimIn) || 0)) / rate
   if (key === 'loop') {
@@ -521,6 +526,7 @@ export function fitVideo(layer: Layer, key: string, before: unknown): void {
     const most = project.audio ? project.duration : VIDEO_EDIT_MAX
     layer.end = Math.min(most, layer.start + Math.min(length, natural))
   }
+  if (layer.end !== null) for (const l of after) shiftLayer(l, layer.end - endBefore)
   fitTimeline()
 }
 
