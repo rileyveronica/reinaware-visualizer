@@ -220,6 +220,8 @@ video come from you.
 - **Feature priorities list:** once V1 is out, everything below becomes a ranked list that
   Riley orders to pick what's built next. Later, users can suggest features and vote on
   them too
+- **AVI and ProRes import:** convert them to MP4 automatically, the way AIFF becomes WAV,
+  with a progress bar since videos take longer. Until then the app asks for an MP4
 - **4K video import and export:** taken out of V1 to keep it lo-fi and light. Bring back 4K
   as an export choice (it was limited to clips up to 60 s, since the files get very large)
   and allow importing videos bigger than 1080p (they count as two of the four videos that

@@ -42,8 +42,6 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   to add. Turn, tilt and roll 3D shapes to point them any way
 - The groups are in alphabetical order, after **Layers** and **Backgrounds**
 - **Assets tab**: import images, videos and songs, or drop them on the canvas
-  - Sound: MP3, WAV, AIFF, M4A, FLAC, OGG
-  - Video: MP4, MOV, WebM, MKV. ProRes and AVI aren't supported: save those as MP4 first
 - Top of the list = front of the picture; drag rows to reorder
 - **Click a layer to see its settings in Properties.** Each kind has its own
 - ⌘-click or Shift-click to pick several, then copy, move or merge them together
@@ -51,6 +49,16 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   Double time, Every beat, Half time or Every bar
 - **Little terminal window:** draw a rectangle shape, then add **Effects → Terminal window**
   and drag its box over the rectangle. Pick the code's color, style and direction in Properties
+
+## File types you can import
+
+|           | Works                          | Doesn't work |
+| --------- | ------------------------------ | ------------ |
+| **Audio** | MP3, WAV, AIFF, M4A, FLAC, OGG |              |
+| **Video** | MP4, MOV, WebM, MKV            | AVI, ProRes  |
+
+- ProRes is a type of MOV used by pro editing apps. Save ProRes and AVI videos as MP4 first
+- AIFF sound is copied to WAV for you, and the WAV is saved next to the original
 
 ## Tools (left side)
 
