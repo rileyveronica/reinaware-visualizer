@@ -5,7 +5,6 @@ import {
   clipRange,
   FORMATS,
   makesPictures,
-  projectKind,
   project,
   videoTime,
   type Format,
@@ -170,13 +169,13 @@ async function decodedFrames(t: number, decoded: Map<string, Decoded>): Promise<
 }
 
 /** "My song - Portrait 1080p.mp4": the name, the shape and the resolution. */
-function fileName(quality: Quality): string {
+function fileName(quality: Quality, ending: 'mp4' | 'png'): string {
   const { width, height } = FORMATS[project.format]
   const shape = width === height ? 'Square' : width > height ? 'Landscape' : 'Portrait'
   // "Make reel" adds (Reel) to the project's name; the shape already says it here.
   const name = project.name.replace(/\s*\(Reel\)\s*$/, '')
   const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
-  return `${safe} - ${shape} ${QUALITY_LABEL[quality]}.mp4`
+  return `${safe} - ${shape} ${QUALITY_LABEL[quality]}.${ending}`
 }
 
 /**
@@ -194,7 +193,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
     return
   }
   // `to` skips the save dialog (automated tests only).
-  const path = to ?? (await window.api.exportDialog(fileName(quality)))
+  const path = to ?? (await window.api.exportDialog(fileName(quality, 'mp4')))
   if (!path) return
 
   pause()
@@ -334,9 +333,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
  */
 export async function exportPicture(quality: Quality): Promise<void> {
   if (exporter.running) return
-  const safe = project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
-  const type = projectKind().replace(/[/\\]/g, '-')
-  const path = await window.api.pictureDialog(`${safe} - ${type} ${QUALITY_LABEL[quality]}.png`)
+  const path = await window.api.pictureDialog(fileName(quality, 'png'))
   if (!path) return
   pause()
   const t = project.time
