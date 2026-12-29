@@ -134,6 +134,8 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 - **Look**: Neon (glowing lines) or Solid (duotone, like black and white checkers).
   **Colors**: two colors, rainbow or one color
 - **Mirror** turns any of them into a kaleidoscope: 4-way, 6, 8 or 12 pieces
+- **Laser beams**, **Dots to stars**, **Dots to hearts** and **Spaceships** (in
+  **Fly-throughs**) all come out of the middle, like **Light beams**. **Amount** adds more
 - Grid corridors are in **Fly-throughs**: **Neon gallery**, **Lattice hall**, **Honeycomb hall**,
   **Nested frames**, **Block canyon**, **Cross hall** and **Twisting prism**. **Amount** adds more
   windows, tiles or blocks, and **Fill** at 0 leaves only the lines. For a loop with no jump,
