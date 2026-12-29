@@ -1,6 +1,7 @@
 // Shortcuts are written the Mac way in the app's texts; on Windows and Linux they read
 // Ctrl and Alt instead.
 const isMac = /Mac/.test(navigator.userAgent)
+export const isWindows = /Windows/.test(navigator.userAgent)
 
 /** "Undo (⌘Z)" as it's written on this computer. */
 export function keys(text: string): string {
