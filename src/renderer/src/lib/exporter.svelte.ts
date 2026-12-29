@@ -169,10 +169,14 @@ async function decodedFrames(t: number, decoded: Map<string, Decoded>): Promise<
   await Promise.all(waits)
 }
 
-function fileName(quality: Quality, story: boolean): string {
-  const type = story ? 'Story' : projectKind().replace(/[/\\]/g, '-')
-  const safe = project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
-  return `${safe} - ${type} ${QUALITY_LABEL[quality]}.mp4`
+/** "My song - Portrait 1080p.mp4": the name, the shape and the resolution. */
+function fileName(quality: Quality): string {
+  const { width, height } = FORMATS[project.format]
+  const shape = width === height ? 'Square' : width > height ? 'Landscape' : 'Portrait'
+  // "Make reel" adds (Reel) to the project's name; the shape already says it here.
+  const name = project.name.replace(/\s*\(Reel\)\s*$/, '')
+  const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
+  return `${safe} - ${shape} ${QUALITY_LABEL[quality]}.mp4`
 }
 
 /**
@@ -190,7 +194,7 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
     return
   }
   // `to` skips the save dialog (automated tests only).
-  const path = to ?? (await window.api.exportDialog(fileName(quality, story)))
+  const path = to ?? (await window.api.exportDialog(fileName(quality)))
   if (!path) return
 
   pause()
@@ -363,6 +367,7 @@ if (import.meta.env.VITE_TEST_HOOKS === '1') {
       exportVideo,
       exporter,
       cancelExport,
+      fileName,
       layerTiming,
       glowOnce,
       /** One frame at time t, as a PNG data URL, for comparing looks. */
