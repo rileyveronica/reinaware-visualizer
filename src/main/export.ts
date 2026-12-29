@@ -24,6 +24,8 @@ interface Job {
   log: string
   done: Promise<number | null>
   cancelled: boolean
+  /** The export should have sound. */
+  wantsSound: boolean
   /** The mixed sound's temporary file, removed when the export ends. */
   mix: string | null
 }
@@ -92,8 +94,10 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
     '-map',
     '0:v',
     // Canvas pixels are sRGB; tag the video as standard HD color so it looks the same everywhere.
+    // setparams tags the frames too: ffmpeg drops the primaries and trc options without it.
     '-vf',
-    'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+    'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,' +
+      'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
     ...['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'],
     ...video
   )
@@ -117,7 +121,15 @@ async function start(sender: number, o: ExportOptions): Promise<void> {
   )
 
   const ff = spawn(ffmpeg, args)
-  const job: Job = { ff, path: o.path, log: '', cancelled: false, done: Promise.resolve(null), mix }
+  const job: Job = {
+    ff,
+    path: o.path,
+    log: '',
+    cancelled: false,
+    wantsSound: !!o.audio,
+    done: Promise.resolve(null),
+    mix
+  }
   ff.stderr.on('data', (d) => {
     // Keep the end of ffmpeg's messages, to explain a failure.
     job.log = (job.log + d).slice(-4000)
@@ -147,13 +159,15 @@ function frame(sender: number, pixels: Uint8Array): Promise<boolean> {
   })
 }
 
-async function finish(sender: number): Promise<{ ok: boolean; error?: string }> {
+/** `silent`: it should have sound, but the song's file had none ffmpeg could use. */
+async function finish(sender: number): Promise<{ ok: boolean; error?: string; silent?: boolean }> {
   const job = jobs.get(sender)
   if (!job) return { ok: false, error: 'No export is running' }
   job.ff.stdin.end()
   const code = await job.done
   jobs.delete(sender)
-  if (code === 0) return { ok: true }
+  // ffmpeg ends with a summary of what it wrote: "video:812KiB audio:0KiB ...".
+  if (code === 0) return { ok: true, silent: job.wantsSound && /\baudio:0[kK]i?B/.test(job.log) }
   await fs.rm(job.path, { force: true })
   const last = job.log.trim().split('\n').slice(-3).join(' ')
   return { ok: false, error: `ffmpeg stopped (${code}): ${last}` }
