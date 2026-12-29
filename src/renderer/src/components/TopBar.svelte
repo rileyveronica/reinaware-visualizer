@@ -37,7 +37,7 @@
   const RES_TIP: Record<Resolution, string> = {
     '480p': 'Lo-fi and chunky, smallest files',
     '720p': 'Lighter to run',
-    '1080p': 'Sharper. Needs a strong computer'
+    '1080p': 'Sharpest. Export times are longer on older machines'
   }
 
   // The window never gets narrower than the top bar needs, so the pink Export button always
@@ -89,7 +89,7 @@
       {/each}
     </select>
 
-    <!-- Resolution and frame rate in one small menu. * = needs a strong computer. -->
+    <!-- Resolution and frame rate in one small menu. * = takes longer to export. -->
     <select
       class="quality"
       aria-label="Resolution and frames per second"

@@ -94,6 +94,9 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   of the frame at the playhead
 - Exporting a Canvas video gives you the option of keeping the audio or removing it:
   silent for a **Spotify Canvas**, with the song for a **Story**
+- When it's saved, **Watch it** plays the video right there in the app
+- On Windows, if a video looks dark or blocky in your video player, the video itself is
+  usually fine: try [VLC](https://www.videolan.org/vlc/) (free)
 
 ## Tips and suggestions
 

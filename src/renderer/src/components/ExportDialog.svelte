@@ -3,6 +3,8 @@
   // Export window: pick a quality, then watch the progress (or cancel).
   import { clipRange, formatTime, PROJECT_TYPES, project } from '../lib/project.svelte'
   import { songEnd, soundPieces } from '../lib/sound'
+  import { mediaUrl } from '../lib/media'
+  import { isWindows } from '../lib/keys'
   import {
     cancelExport,
     exporter,
@@ -26,6 +28,38 @@
   let withSong = $state(false)
   /** A still picture of the frame at the playhead, or the video. Squares start on picture. */
   let picture = $state(false)
+  /** Playing the video that was just saved, here in the window. */
+  let watching = $state(false)
+  let cantPlay = $state(false)
+  let player = $state<HTMLVideoElement>()
+  const savedVideo = $derived(/\.mp4$/i.test(exporter.savedTo))
+
+  // `?` and the time: a video saved over an older one must not show the older one.
+  const watchUrl = $derived(watching ? `${mediaUrl(exporter.savedTo)}?${Date.now()}` : '')
+
+  /** Let go of the file when the player closes, so Windows lets you move or replace it. */
+  function letGo(el: HTMLVideoElement): { destroy: () => void } {
+    return {
+      destroy: () => {
+        el.pause()
+        el.removeAttribute('src')
+        el.load()
+      }
+    }
+  }
+
+  /** While watching, keys are for the video: Space must not play the project behind it. */
+  function onWatchKey(e: KeyboardEvent): void {
+    if (!open || !watching || e.metaKey || e.ctrlKey) return
+    e.stopPropagation()
+    const on = e.target as HTMLElement
+    if (e.key === 'Escape') watching = false
+    else if (e.code === 'Space' && !['BUTTON', 'A', 'VIDEO'].includes(on.tagName)) {
+      e.preventDefault()
+      if (player?.paused) void player.play()
+      else player?.pause()
+    }
+  }
 
   const length = $derived(clipRange().end - clipRange().start)
   const info = $derived(PROJECT_TYPES[project.type])
@@ -54,6 +88,8 @@
     void window.api.hasFfmpeg().then((v) => (hasFfmpeg = v))
     exporter.savedTo = ''
     exporter.error = ''
+    watching = false
+    cantPlay = false
   })
 
   // Each time the window opens, start on what was asked for. (Only `open` is tracked,
@@ -80,6 +116,7 @@
 </script>
 
 <svelte:window
+  onkeydowncapture={onWatchKey}
   onkeydown={(e) => {
     if (e.key === 'Escape' && open) close()
   }}
@@ -126,11 +163,53 @@
             the song again as an MP3 or WAV.
           </p>
         {/if}
+        {#if watching}
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video
+            class="watch"
+            src={watchUrl}
+            controls
+            autoplay
+            bind:this={player}
+            use:letGo
+            onerror={() => {
+              watching = false
+              cantPlay = true
+            }}
+          ></video>
+        {/if}
+        {#if cantPlay}
+          <p class="error">The video couldn't be played here. Use Show in folder to open it.</p>
+        {/if}
+        {#if savedVideo && isWindows}
+          <p class="note">
+            Looks dark or blocky in your video player? The video itself is usually fine. Try
+            <a href="https://www.videolan.org/vlc/" target="_blank" rel="noreferrer">VLC</a> (free).
+          </p>
+        {/if}
         <div class="foot">
           <button class="btn" onclick={() => void window.api.showInFolder(exporter.savedTo)}>
             Show in folder
           </button>
-          <button class="btn primary" onclick={() => (open = false)}>Done</button>
+          {#if savedVideo}
+            <button
+              class="btn"
+              class:primary={!watching}
+              onclick={() => {
+                cantPlay = false
+                watching = !watching
+              }}
+            >
+              {watching ? 'Close video' : 'Watch it'}
+            </button>
+          {/if}
+          <button
+            class="btn"
+            class:primary={!savedVideo || watching}
+            onclick={() => (open = false)}
+          >
+            Done
+          </button>
         </div>
       {:else}
         <div class="purpose" role="radiogroup" aria-label="What to export">
@@ -178,7 +257,7 @@
                   ? 'Lo-fi, smallest file'
                   : q === '720p'
                     ? 'Recommended'
-                    : 'Needs a strong computer'}
+                    : 'Sharpest, biggest file'}
               </em>
             </button>
           {/each}
@@ -215,8 +294,8 @@
           <p class="note">{sound}. {project.fps} frames per second, MP4.</p>
           {#if quality === '1080p'}
             <p class="note wait">
-              Exporting takes a while: a 30-second 1080p video can take 5–10 minutes, longer on
-              older computers. Keep the app open until it's done. 720p is faster.
+              Note: export times will be longer on older machines. Keep the app open until it's
+              done.
             </p>
           {/if}
         {/if}
@@ -343,6 +422,20 @@
     color: #ff7b7b;
     font-size: 12px;
     margin: 10px 0 0;
+  }
+
+  .note a {
+    color: var(--cyan);
+  }
+
+  /* Tall reels and wide videos both fit, with room for the buttons on a laptop. */
+  .watch {
+    display: block;
+    width: 100%;
+    max-height: calc(100vh - 300px);
+    margin-top: 14px;
+    border-radius: 8px;
+    background: #000;
   }
 
   .done {
