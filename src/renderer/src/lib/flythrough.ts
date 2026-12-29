@@ -5,7 +5,8 @@
 //   (u, v) sits at radius e^u and angle v + twist·u, which keeps the checkers square at
 //   every depth and turns them into spirals when twisted.
 // - 3D fly-throughs: neon boxes, diamonds and beams streaming past, or a grid corridor
-//   (the detailed ones are in gridcorridor.ts).
+//   (the detailed ones are in gridcorridor.ts). Laser beams are plain lines; stars, hearts
+//   and spaceships start as far-off dots and take shape as they come closer.
 // - Kaleidoscopes: shards, petals, orbs, lasers or stars drifting out from the middle.
 //
 // Any scene can be mirrored (4-way, or a 6, 8 or 12 piece kaleidoscope): the scene is
@@ -18,6 +19,7 @@ import { GRID_DESIGNS, PERIOD, drawGridCorridor } from './gridcorridor'
 import { drawInBox } from './placebox'
 import type { Layer } from './project.svelte'
 import { rand } from './random'
+import { cruiser } from './wire3d'
 
 export const FLY_SCENES = [
   { value: 'checker', label: 'Checkered spiral', group: 'spiral' },
@@ -27,6 +29,10 @@ export const FLY_SCENES = [
   { value: 'boxes', label: 'Neon boxes', group: '3d' },
   { value: 'diamonds', label: 'Diamonds', group: '3d' },
   { value: 'beams', label: 'Light beams', group: '3d' },
+  { value: 'laserbeams', label: 'Laser beams', group: '3d' },
+  { value: 'flystars', label: 'Dots to stars', group: '3d' },
+  { value: 'flyhearts', label: 'Dots to hearts', group: '3d' },
+  { value: 'flyships', label: 'Spaceships', group: '3d' },
   { value: 'corridor', label: 'Grid corridor', group: '3d' },
   { value: 'gallery', label: 'Neon gallery', group: '3d' },
   { value: 'lattice', label: 'Lattice hall', group: '3d' },
@@ -144,13 +150,15 @@ class Batch {
       glow: number
       solid: boolean
       outline: string
+      /** Long lines all over the frame: layered lines glow the same and draw much faster. */
+      layered?: boolean
     }
   ): void {
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
     for (const g of this.groups.values()) {
       if (g.alpha <= 0) continue
-      if (o.solid) {
+      if (o.solid && !o.layered) {
         ctx.globalAlpha = o.base * g.alpha
         ctx.fillStyle = g.color
         ctx.fill(g.fill)
@@ -166,9 +174,28 @@ class Batch {
         ctx.fillStyle = g.color
         ctx.fill(g.fill)
       }
-      ctx.globalAlpha = o.base * g.alpha
       ctx.strokeStyle = g.color
+      if (o.layered && o.glow > 0) {
+        // Wider and wider faint lines that add up to a blurred one (a bell curve).
+        const spread = o.glow / 2
+        const peak = Math.min(1, o.lineWidth / (spread * Math.sqrt(TAU)))
+        for (const [wide, part] of [
+          [4, 0.21],
+          [3, 0.29],
+          [2, 0.24],
+          [1, 0.22]
+        ]) {
+          ctx.globalAlpha = o.base * g.alpha * peak * part
+          ctx.lineWidth = o.lineWidth + spread * wide
+          ctx.stroke(g.line)
+        }
+      }
+      ctx.globalAlpha = o.base * g.alpha
       ctx.lineWidth = o.lineWidth
+      if (o.layered) {
+        ctx.stroke(g.line)
+        continue
+      }
       ctx.shadowColor = g.color
       ctx.shadowBlur = o.glow
       ctx.stroke(g.line)
@@ -409,6 +436,208 @@ function drawObjects(layer: Layer, sc: Scene): Batch {
     for (const [p, q] of edges) {
       g.line.moveTo(...pts[p])
       g.line.lineTo(...pts[q])
+    }
+  }
+  return batch
+}
+
+/** Scenes made of flat lines and shapes coming out of the middle (see drawFlyers). */
+const FLYERS = ['laserbeams', 'flystars', 'flyhearts', 'flyships']
+
+/** A dot (m = 0) that opens into a five-pointed star (m = 1), one unit in radius. */
+function starShape(m: number): [number, number][] {
+  return Array.from({ length: 20 }, (_, k) => {
+    const a = (k / 20) * TAU - Math.PI / 2
+    // Tips every 4th point, notches halfway between, and straight sides in between.
+    const step = k % 4
+    const notch = 0.42
+    // Where the straight line from tip to notch crosses the angle in between.
+    const mid = (notch * Math.sin(TAU / 10)) / ((1 + notch) * Math.sin(TAU / 20))
+    const r = step === 0 ? 1 : step === 2 ? notch : mid
+    const R = 0.6 + (r - 0.6) * m
+    return [Math.cos(a) * R, Math.sin(a) * R]
+  })
+}
+
+/** A dot (m = 0) that grows into a heart (m = 1), about one unit in radius. */
+function heartShape(m: number): [number, number][] {
+  const N = 72
+  return Array.from({ length: N }, (_, k) => {
+    // From the notch at the top, around the right side and back.
+    const a = (k / N) * TAU
+    const hx = Math.sin(a) ** 3
+    const hy =
+      -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16
+    const dx = Math.sin(a) * 0.6
+    const dy = -Math.cos(a) * 0.6
+    return [dx + (hx - dx) * m, dy + (hy - dy) * m]
+  })
+}
+
+/** The Cruiser spaceship's points and lines, and the panels that fill its silhouette. */
+let shipModel: { v: V3[]; edges: [number, number][]; faces: number[][] } | undefined
+function ship(): NonNullable<typeof shipModel> {
+  if (shipModel) return shipModel
+  const m = cruiser()
+  const faces: number[][] = []
+  // The hull: nine rings of six points. Then each side's wing (and nozzles), and the fin.
+  for (let r = 0; r < 8; r++)
+    for (let k = 0; k < 6; k++) {
+      const next = (k + 1) % 6
+      faces.push([r * 6 + k, r * 6 + next, (r + 1) * 6 + next, (r + 1) * 6 + k])
+    }
+  for (const first of [54, 78, 102]) faces.push([first, first + 1, first + 2, first + 3])
+  shipModel = { v: m.v, edges: m.e, faces }
+  return shipModel
+}
+
+/**
+ * Laser beams, stars, hearts and spaceships: they come out of the same far-off middle as
+ * the light beams. The shapes start as dots and take form as they grow.
+ */
+function drawFlyers(layer: Layer, sc: Scene): Batch {
+  const scene = s(layer, 'scene')
+  const f = Math.min(sc.w, sc.h) * 0.8
+  const wx = sc.w / 2 / f
+  const wy = sc.h / 2 / f
+  const px = Math.min(sc.w, sc.h)
+  const amount = n(layer, 'count')
+  // Spaceships are detailed, so there are fewer of them.
+  const count = Math.round(
+    scene === 'laserbeams'
+      ? 24 + amount * 130
+      : scene === 'flyships'
+        ? 8 + amount * 40
+        : 12 + amount * 80
+  )
+  const travel = moved(sc.t, sc.loop, sc.speed * 0.12, 1)
+  const spin = moved(sc.t, sc.loop, n(layer, 'spin') * 0.15, 1) * TAU
+  const near = 0.2
+  const hole = scene === 'laserbeams' ? 0 : px * 0.07
+  const far = scene === 'laserbeams' ? Z_FAR : 12
+  // Lines stop just outside the frame: glow on lines that run far past it is slow to draw.
+  const edge = (Math.hypot(sc.w, sc.h) / 2) * 1.1
+
+  const items = []
+  for (let i = 0; i < count; i++) {
+    const a = rand(i, 1) * TAU
+    const r = 0.3 + rand(i, 2) * 1.4
+    const p = frac(rand(i, 3) - travel)
+    items.push({
+      i,
+      // Shapes start on a small circle, so the middle they come from stays clear.
+      hx: Math.cos(a) * hole,
+      hy: Math.sin(a) * hole,
+      p,
+      // A few more close by than far off, so they don't bunch up in the middle.
+      z: near + (far - near) * p ** 1.4,
+      x: Math.cos(a) * r * wx,
+      y: Math.sin(a) * r * wy
+    })
+  }
+  items.sort((p, q) => q.z - p.z)
+
+  const batch = new Batch()
+  for (const it of items) {
+    const { i, x, y, z, hx, hy } = it
+    // Each one has its own color (twelve hues in Rainbow, so the glow stays quick to draw).
+    const color = sc.paint(i, (Math.floor(rand(i, 7) * 12) / 12) * (360 / 260))
+    const turn = spin * (rand(i, 6) < 0.5 ? 1 : -1)
+
+    if (scene === 'laserbeams') {
+      const long = 1.2 + rand(i, 4) * 2.6
+      // It travels until its far end has gone past too, so no line ever blinks out.
+      const tail = 0.05 + (far - 0.05) * it.p
+      const head = Math.max(0.05, tail - long)
+      // Turning the lines around the middle keeps them pointing out of it.
+      const c = Math.cos(spin)
+      const sn = Math.sin(spin)
+      const X = x * c - y * sn
+      const Y = x * sn + y * c
+      const line = batch.get(color, 1 - smooth(0.75, 1, it.p)).line
+      const out = Math.hypot(X, Y) * f
+      if (out / tail > edge) continue
+      const end = Math.min(1 / head, edge / out) * f
+      line.moveTo(sc.cx + (X / tail) * f, sc.cy + (Y / tail) * f)
+      line.lineTo(sc.cx + X * end, sc.cy + Y * end)
+      continue
+    }
+
+    const depth = 1 - it.p
+    const alpha = smooth(0, 0.12, depth) * (1 - smooth(0.965, 1, depth))
+    const big = scene === 'flyships' ? 1.7 : 0.85
+    const size = (0.07 + rand(i, 4) * 0.09) * Math.min(wx, wy) * 1.6 * big
+    const X = sc.cx + hx + (x / z) * f
+    const Y = sc.cy + hy + (y / z) * f
+    const r = (size / z) * f
+    // Well outside the frame: nothing to draw.
+    if (Math.abs(X - sc.cx) > sc.w / 2 + r * 3 || Math.abs(Y - sc.cy) > sc.h / 2 + r * 3) continue
+    // 0: still a dot. 1: fully a star, heart or ship.
+    const form = smooth(0.01, 0.034, r / px)
+    const g = batch.get(color, alpha)
+
+    if (scene === 'flyships' && form > 0) {
+      const bank = (rand(i, 5) - 0.5) * 0.9 + turn
+      const c = Math.cos(bank)
+      const sn = Math.sin(bank)
+      const { v, edges, faces } = ship()
+      const pts: [number, number][] = []
+      let behind = false
+      for (const [vx, vy, vz] of v) {
+        // Nose first, toward you. The model's up is the screen's down, so it's flipped.
+        const Z = z - vz * size
+        if (Z < 0.05) behind = true
+        const lx = vx * size
+        const ly = -vy * size
+        pts.push([
+          sc.cx + hx + ((x + lx * c - ly * sn) / Z) * f,
+          sc.cy + hy + ((y + lx * sn + ly * c) / Z) * f
+        ])
+      }
+      if (behind) continue
+      const shape = batch.get(color, alpha * form)
+      for (const face of faces) {
+        // All the same way round, or overlapping panels would cancel out.
+        let area = 0
+        face.forEach((a, k) => {
+          const b = face[(k + 1) % face.length]
+          area += pts[a][0] * pts[b][1] - pts[b][0] * pts[a][1]
+        })
+        const order = area < 0 ? [...face].reverse() : face
+        order.forEach((a, k) => (k ? shape.fill.lineTo(...pts[a]) : shape.fill.moveTo(...pts[a])))
+        shape.fill.closePath()
+      }
+      for (const [a, b] of edges) {
+        shape.line.moveTo(...pts[a])
+        shape.line.lineTo(...pts[b])
+      }
+      if (form >= 1) continue
+    }
+
+    // Never smaller than a dot you can see.
+    const R = Math.max(r * (0.45 + 0.55 * form), px * 0.0018)
+    if (scene === 'flyships') {
+      const dot = batch.get(color, alpha * (1 - form))
+      for (const path of [dot.fill, dot.line]) {
+        path.moveTo(X + R * 0.5, Y)
+        path.arc(X, Y, R * 0.5, 0, TAU)
+      }
+      continue
+    }
+    const heart = scene === 'flyhearts'
+    // Hearts stay upright with a little tilt; stars point every way.
+    const rot = (heart ? (rand(i, 5) - 0.5) * 0.7 : rand(i, 5) * TAU) + turn
+    const c = Math.cos(rot)
+    const sn = Math.sin(rot)
+    const corners = heart ? heartShape(form) : starShape(form)
+    for (const path of [g.fill, g.line]) {
+      corners.forEach(([qx, qy], k) => {
+        const sx = X + (qx * c - qy * sn) * R
+        const sy = Y + (qx * sn + qy * c) * R
+        if (k) path.lineTo(sx, sy)
+        else path.moveTo(sx, sy)
+      })
+      path.closePath()
     }
   }
   return batch
@@ -664,18 +893,21 @@ function drawScene(ctx: CanvasRenderingContext2D, layer: Layer, sc: Scene): void
       ? drawSpiral(layer, sc)
       : s(layer, 'scene') === 'corridor'
         ? drawCorridor(layer, sc)
-        : group === '3d'
-          ? drawObjects(layer, sc)
-          : drawDrift(layer, sc)
+        : FLYERS.includes(s(layer, 'scene'))
+          ? drawFlyers(layer, sc)
+          : group === '3d'
+            ? drawObjects(layer, sc)
+            : drawDrift(layer, sc)
 
   const glow = n(layer, 'glow')
   batch.draw(ctx, {
     base: sc.base,
     fillAlpha: n(layer, 'fill'),
     lineWidth: Math.max(0.6, n(layer, 'thickness') * base * 0.006),
-    glow: base * 0.02 * glow,
+    glow: sc.solid ? 0 : base * 0.02 * glow,
     solid: sc.solid,
-    outline: s(layer, 'colors') === 'two' ? s(layer, 'color2') : s(layer, 'bg')
+    outline: s(layer, 'colors') === 'two' ? s(layer, 'color2') : s(layer, 'bg'),
+    layered: s(layer, 'scene') === 'laserbeams'
   })
 
   drawHaze(ctx, layer, sc, wireframe)

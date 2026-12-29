@@ -1308,6 +1308,72 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'fly-laserbeams',
+    group: 'Fly-throughs',
+    name: 'Laser beams',
+    description: 'Thin lines of colored light shooting out of the middle',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Laser beams', {
+        scene: 'laserbeams',
+        colors: 'rainbow',
+        count: 0.5,
+        thickness: 0.45,
+        glow: 0.8,
+        fog: 0.3
+      })
+  },
+  {
+    id: 'fly-stars',
+    group: 'Fly-throughs',
+    name: 'Dots to stars',
+    description: 'Tiny dots that open into five-pointed stars as they fly past',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Dots to stars', {
+        scene: 'flystars',
+        color: '#ffd84a',
+        color2: '#3ff0ff',
+        count: 0.4,
+        spin: 0.5,
+        fill: 0.6,
+        fog: 0
+      })
+  },
+  {
+    id: 'fly-hearts',
+    group: 'Fly-throughs',
+    name: 'Dots to hearts',
+    description: 'Tiny dots that grow into hearts as they fly past',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Dots to hearts', {
+        scene: 'flyhearts',
+        color: '#ff2fa6',
+        color2: '#ff9bd2',
+        count: 0.4,
+        fill: 0.6,
+        fog: 0
+      })
+  },
+  {
+    id: 'fly-ships',
+    group: 'Fly-throughs',
+    name: 'Spaceships',
+    description: 'Far-off dots that turn out to be little cruisers, flying right past you',
+    art: 'radial-gradient(circle, #140a3a 0 20%, transparent 21%), repeating-linear-gradient(45deg, #ff2fa6 0 2px, #120f22 2px 14px)',
+    make: () =>
+      makeLayer('flythrough', 'Spaceships', {
+        scene: 'flyships',
+        color: '#3ff0ff',
+        color2: '#9b5cff',
+        count: 0.5,
+        fill: 0.2,
+        thickness: 0.15,
+        fog: 0
+      })
+  },
+  {
     id: 'fly-corridor',
     group: 'Fly-throughs',
     name: 'Grid corridor',
