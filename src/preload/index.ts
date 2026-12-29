@@ -80,7 +80,7 @@ const api = {
   /** One frame of raw RGBA pixels. False if ffmpeg has stopped. */
   exportFrame: (pixels: Uint8Array): Promise<boolean> => ipcRenderer.invoke('export:frame', pixels),
   /** `timing`: a one-line summary of where the export's time went, written to the log. */
-  exportFinish: (timing?: string): Promise<{ ok: boolean; error?: string }> =>
+  exportFinish: (timing?: string): Promise<{ ok: boolean; error?: string; silent?: boolean }> =>
     ipcRenderer.invoke('export:finish', timing),
   exportCancel: (timing?: string): Promise<void> => ipcRenderer.invoke('export:cancel', timing),
   showInFolder: (path: string): Promise<void> => ipcRenderer.invoke('export:show', path),

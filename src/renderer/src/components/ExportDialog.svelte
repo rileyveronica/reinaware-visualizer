@@ -120,6 +120,12 @@
         </div>
       {:else if exporter.savedTo}
         <p class="done">Saved <b>{exporter.savedTo.split(/[\\/]/).pop()}</b></p>
+        {#if exporter.silent}
+          <p class="error">
+            This video has no sound: the app couldn't find any sound in the song's file. Try adding
+            the song again as an MP3 or WAV.
+          </p>
+        {/if}
         <div class="foot">
           <button class="btn" onclick={() => void window.api.showInFolder(exporter.savedTo)}>
             Show in folder

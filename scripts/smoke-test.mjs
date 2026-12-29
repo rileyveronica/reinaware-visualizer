@@ -129,7 +129,23 @@ try {
   const about = spawnSync(ffmpeg, ['-hide_banner', '-i', out], { encoding: 'utf8' }).stderr
   check(/Video: h264.*320x180/.test(about), 'the export is H.264 video')
   check(/Audio: aac/.test(about), 'with sound')
+  check(/yuv420p\(tv, bt709[,)]/.test(about), 'and all its color labels')
+  check(!done.silent, 'and it knows it has sound')
   check(/Duration: 00:00:02/.test(about) && statSync(out).size > 1000, 'and 2 seconds long')
+
+  // A "song" with no sound in it (the exported video's picture only) must be reported.
+  const mute = join(dir, 'mute.mp4')
+  spawnSync(ffmpeg, ['-y', '-i', out, '-an', '-c:v', 'copy', mute])
+  const quiet = {
+    ...{ path: join(dir, 'quiet.mp4'), width: 320, height: 180, fps: 30, title: 'Test' },
+    audio: { path: mute, start: 0, length: 1, fadeOut: 0 }
+  }
+  const told = await run(`
+    await api.exportStart(${q(quiet)})
+    const px = new Uint8Array(320 * 180 * 4).fill(180)
+    for (let i = 0; i < 30; i++) await api.exportFrame(px)
+    return api.exportFinish()`)
+  check(told.ok && told.silent, 'it says when a song has no sound')
 
   mkdirSync(pictures, { recursive: true })
   const shot = await send('Page.captureScreenshot', { format: 'png' })

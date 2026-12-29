@@ -50,6 +50,8 @@ export const exporter = $state({
   eta: 0,
   /** Set when an export finishes: where the file is. */
   savedTo: '',
+  /** The saved video should have sound, but the song's file had none. */
+  silent: false,
   error: ''
 })
 
@@ -180,6 +182,13 @@ function fileName(quality: Quality, story: boolean): string {
 export async function exportVideo(quality: Quality, to?: string, withSong = false): Promise<void> {
   if (exporter.running) return
   const story = project.type === 'canvas' && withSong
+  const heard = project.type !== 'canvas' || story
+  const songPath = project.audio ? (sourcePaths.get(project.audio.assetId) ?? '') : ''
+  // Say so now, instead of saving a silent video.
+  if (heard && project.audio && !(songPath && (await window.api.mediaExists(songPath)))) {
+    exporter.error = `Can't find the song "${project.audio.name}". It may have been moved or renamed. Add it again from Assets, or remove it to export without it.`
+    return
+  }
   // `to` skips the save dialog (automated tests only).
   const path = to ?? (await window.api.exportDialog(fileName(quality, story)))
   if (!path) return
@@ -192,8 +201,6 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   const fps = project.fps || 30
   const total = Math.max(1, Math.round(length * fps))
 
-  const songPath = project.audio ? (sourcePaths.get(project.audio.assetId) ?? '') : ''
-  const heard = project.type !== 'canvas' || story
   const videos = heard
     ? project.layers.flatMap((l) => {
         // Videos and narration.
@@ -213,7 +220,10 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
   // A clip of a song ends with a short fade instead of a sudden cut (shorter for a Story).
   const fadeOut = project.type === 'reel' || makesPictures(project.type) ? 1.5 : story ? 0.75 : 0
 
-  Object.assign(exporter, { running: true, frame: 0, total, eta: 0, savedTo: '', error: '' })
+  Object.assign(exporter, {
+    ...{ running: true, frame: 0, total, eta: 0 },
+    ...{ savedTo: '', silent: false, error: '' }
+  })
   cancelled = false
 
   const canvas = document.createElement('canvas')
@@ -296,8 +306,10 @@ export async function exportVideo(quality: Quality, to?: string, withSong = fals
       await window.api.exportCancel(timing)
     } else {
       const result = await window.api.exportFinish(timing)
-      if (result.ok) exporter.savedTo = path
-      else exporter.error = result.error ?? 'The export failed'
+      if (result.ok) {
+        exporter.silent = !!result.silent
+        exporter.savedTo = path
+      } else exporter.error = result.error ?? 'The export failed'
     }
   } catch (err) {
     exporter.error = (err as Error).message
@@ -325,7 +337,7 @@ export async function exportPicture(quality: Quality): Promise<void> {
   pause()
   const t = project.time
   const { width, height } = sizeFor(project.format, quality)
-  Object.assign(exporter, { savedTo: '', error: '' })
+  Object.assign(exporter, { savedTo: '', silent: false, error: '' })
   try {
     await document.fonts.ready
     await seekVideos(t)
