@@ -168,14 +168,15 @@ async function decodedFrames(t: number, decoded: Map<string, Decoded>): Promise<
   await Promise.all(waits)
 }
 
-/** "My song - Portrait 1080p.mp4": the name, the shape and the resolution. */
+/** "My_song_Portrait_1080p.mp4": the name, the shape and the resolution. */
 function fileName(quality: Quality, ending: 'mp4' | 'png'): string {
   const { width, height } = FORMATS[project.format]
   const shape = width === height ? 'Square' : width > height ? 'Landscape' : 'Portrait'
   // "Make reel" adds (Reel) to the project's name; the shape already says it here.
   const name = project.name.replace(/\s*\(Reel\)\s*$/, '')
-  const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Visualizer'
-  return `${safe} - ${shape} ${QUALITY_LABEL[quality]}.${ending}`
+  // No spaces, or signs that computers or web links trip over: one _ in their place.
+  const safe = name.replace(/[\s\\/:*?"<>|#%&+_]+/g, '_').replace(/^_|_$/g, '') || 'Visualizer'
+  return `${safe}_${shape}_${QUALITY_LABEL[quality]}.${ending}`
 }
 
 /**
