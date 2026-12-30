@@ -12,6 +12,7 @@ import {
   type ProjectType,
   type Transition
 } from './project.svelte'
+import type { FlipSettings } from './flipbook/timing'
 import { masks, paints, touched } from './masks'
 import { fitTimeline, syncVideos } from './media'
 
@@ -27,6 +28,7 @@ interface Snapshot {
   type: ProjectType
   clipStart: number
   clipLength: number
+  flip: FlipSettings
   bpm: number
   firstBeat: number
   layers: Layer[]
@@ -55,6 +57,7 @@ export function historyKey(): string {
     project.type,
     project.clipStart,
     project.clipLength,
+    project.flip,
     project.bpm,
     project.firstBeat,
     project.layers,
@@ -95,6 +98,7 @@ function take(): Snapshot {
     type: project.type,
     clipStart: project.clipStart,
     clipLength: project.clipLength,
+    flip: { ...project.flip },
     bpm: project.bpm,
     firstBeat: project.firstBeat,
     layers: $state.snapshot(project.layers) as Layer[],
@@ -156,6 +160,7 @@ function apply(snap: Snapshot): void {
   project.type = snap.type
   project.clipStart = snap.clipStart
   project.clipLength = snap.clipLength
+  project.flip = { ...snap.flip }
   project.bpm = snap.bpm
   project.firstBeat = snap.firstBeat
   project.layers = structuredClone(snap.layers)

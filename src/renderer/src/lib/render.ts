@@ -1,5 +1,6 @@
 // Draws one frame of the project. The live preview uses this now; export will
 // render frames with the same code so the preview and the video always match.
+import { pageAt } from './flipbook/timing'
 import {
   beatClock,
   beatEnvelope,
@@ -1071,15 +1072,17 @@ export function renderFrame(
   h: number,
   t: number,
   /** An effect being previewed, drawn on top of every layer. */
-  extra?: { layer: Layer; t: number }
+  extra?: { layer: Layer; t: number },
+  /** Preview only: the page before, shown faintly under the current page. */
+  faint?: Layer
 ): void {
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
   ctx.shadowBlur = 0
-  ctx.fillStyle = '#000'
+  ctx.fillStyle = project.flipbook ? project.flip.paper : '#000'
   ctx.fillRect(0, 0, w, h)
 
-  drawLayers(ctx, project.layers, w, h, t)
+  drawLayers(ctx, project.layers, w, h, t, { faint })
   if (extra) {
     ctx.save()
     drawLayer(ctx, extra.layer, w, h, extra.t)
@@ -1112,11 +1115,23 @@ function drawLayers(
   layers: Layer[],
   w: number,
   h: number,
-  t: number
+  t: number,
+  /** `faint`: drawn under the current page. `anyPage`: draw pages even when it isn't their turn. */
+  opts: { faint?: Layer; anyPage?: boolean } = {}
 ): void {
+  const page = project.flipbook && !opts.anyPage ? pageAt(t) : undefined
   for (let i = layers.length - 1; i >= 0; i--) {
     const layer = layers[i]
-    if (!isActive(layer, t)) continue
+    // (Pages are looked up once, not once per layer: there can be 64.)
+    if (project.flipbook && layer.page) {
+      if (!layer.visible || (!opts.anyPage && layer.id !== page?.id)) continue
+      const { faint } = opts
+      if (faint) {
+        ctx.save()
+        drawFaded(ctx, 0.25, () => drawLayer(ctx, faint, w, h, t))
+        ctx.restore()
+      }
+    } else if (!isActive(layer, t)) continue
     const began = layerTiming.on ? performance.now() : 0
     try {
       const mask = layer.kind !== 'media' ? masks.get(layer.id) : undefined
@@ -1217,7 +1232,7 @@ export function renderLayers(layers: Layer[], w: number, h: number, t: number): 
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  drawLayers(canvas.getContext('2d')!, layers, w, h, t)
+  drawLayers(canvas.getContext('2d')!, layers, w, h, t, { anyPage: true })
   return canvas
 }
 

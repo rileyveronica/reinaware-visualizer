@@ -36,6 +36,8 @@ import {
   useAssetInLayer,
   canUseVideo
 } from './media'
+import { flipDefaults, type FlipSettings } from './flipbook/timing'
+import { adoptOldFlipbook } from './flipbook/adopt'
 import { exportSheets, importSheets } from './masks'
 import { duplicateLayers } from './clipboard.svelte'
 import { clearMulti } from './selection.svelte'
@@ -69,8 +71,10 @@ interface ProjectFile {
   type?: ProjectType
   clipStart?: number
   clipLength?: number
-  /** Made from the Flipbook tile (shows "+ Layer"). Added later; older files: false. */
+  /** Made from the Flipbook tile. Added later; older files: false. */
   flipbook?: boolean
+  /** How its pages play. Flipbooks from before pages don't have it (see adoptOldFlipbook). */
+  flip?: FlipSettings
   /** Video Editor Mode (5 minutes at most). Added later; older files: false. */
   videoEdit?: boolean
   /** Added later: older files open at 720p, 30 fps. */
@@ -131,6 +135,7 @@ function serialize(): ProjectFile {
     clipStart: project.clipStart,
     clipLength: project.clipLength,
     flipbook: project.flipbook || undefined,
+    flip: project.flipbook ? { ...project.flip } : undefined,
     videoEdit: project.videoEdit || undefined,
     resolution: project.resolution,
     fps: project.fps,
@@ -158,6 +163,7 @@ export function fingerprint(): string {
     project.type,
     project.clipStart,
     project.clipLength,
+    project.flip,
     project.resolution,
     project.fps,
     project.bpm,
@@ -243,6 +249,7 @@ function resetTo(layers: Layer[]): void {
   project.time = 0
   project.layers = layers
   project.transitions = []
+  project.flip = flipDefaults()
   project.songVolume = 1
   project.songStart = 0
   project.selectedId = layers[0]?.id ?? null
@@ -350,25 +357,19 @@ export async function createVideoEdit(files: File[]): Promise<void> {
   } else toast(`${placed} video${placed === 1 ? '' : 's'} laid end to end. ${tip}`)
 }
 
-/**
- * "Flipbook": a new square project with four empty drawing layers and the brush picked.
- * Draw one picture per layer, then select them all and click Make flipbook.
- */
+/** "Flipbook": a new project with one empty page and the brush picked. */
 export async function createFlipbookProject(): Promise<void> {
   if (!(await createProject('square', { quiet: true }))) return
   project.name = 'Untitled flipbook'
   project.flipbook = true
   // The widest shape to start; pick another in the top bar before drawing.
   project.format = '16:9'
-  // A short animation: 3 seconds, to export and string together in a video edit.
-  project.clipLength = 3
-  project.layers[0].name = 'Drawing 1'
-  for (let i = 2; i <= 4; i++) addLayer(makeLayer('blank', `Drawing ${i}`))
-  project.selectedId = project.layers[project.layers.length - 1].id
+  project.layers = [makeLayer('blank', 'Drawing 1', {}, { page: true })]
+  project.selectedId = project.layers[0].id
   project.tool = 'brush'
   markSaved()
   resetHistory()
-  // No pop-up message: the how-to is in Properties while a drawing is selected.
+  // No pop-up message: the how-to is on the empty first page.
 }
 
 /**
@@ -493,6 +494,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     project.clipStart = data.clipStart ?? 0
     project.clipLength = data.clipLength ?? PROJECT_TYPES[project.type].defaultLength
     project.flipbook = !!data.flipbook
+    project.flip = { ...flipDefaults(), ...data.flip }
     project.videoEdit = !!data.videoEdit
     project.duration = noSongLength()
     project.resolution =
@@ -538,6 +540,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
     ])
     project.selectedId = null
     await importSheets(data)
+    if (project.flipbook && !data.flip) adoptOldFlipbook()
 
     const song = project.assets.find((a) => a.id === data.songId && !a.missing)
     if (song) await useAsSong(song, { keepTempo: true })

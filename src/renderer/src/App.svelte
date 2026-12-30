@@ -4,6 +4,9 @@
   import Stage from './components/Stage.svelte'
   import SidePanel from './components/SidePanel.svelte'
   import Timeline from './components/Timeline.svelte'
+  import PageStrip from './components/flipbook/PageStrip.svelte'
+  import ImportPage from './components/flipbook/ImportPage.svelte'
+  import { deletePages, pageImport, pickedPages } from './lib/flipbook/pages.svelte'
   import NewProject from './components/NewProject.svelte'
   import {
     clipRange,
@@ -90,7 +93,7 @@
   let deleteArmed = ''
 
   function onKey(e: KeyboardEvent): void {
-    if (isTyping(e) || e.metaKey || e.ctrlKey) return
+    if (isTyping(e) || e.metaKey || e.ctrlKey || pageImport.file) return
     if (e.code === 'Space') {
       e.preventDefault()
       togglePlay()
@@ -99,6 +102,11 @@
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       // Shift-Delete is also the old "cut" shortcut: don't let it cut the layer too.
       e.preventDefault()
+      // A flipbook: the picked pages, unless something that shows on every page is selected.
+      if (project.flipbook && (!selectedLayer() || selectedLayer()?.page)) {
+        deletePages(pickedPages())
+        return
+      }
       // Several layers picked in the Layers panel: all of them.
       if (multi.ids.filter((id) => project.layers.some((l) => l.id === id)).length >= 2) {
         deletePicked()
@@ -132,7 +140,7 @@
         deleteArmed = ''
         removeLayer(layer.id)
       }
-    } else if (e.key === 's' || e.key === 'S') {
+    } else if ((e.key === 's' || e.key === 'S') && !project.flipbook) {
       // Split the selected layer at the playhead.
       const layer = selectedLayer()
       if (!layer) toast('Select a layer, then press S to split it at the playhead')
@@ -186,6 +194,7 @@
 
 <div
   class="app"
+  class:flipbook={project.flipbook}
   style="--side:{project.sideWidth}px"
   role="application"
   ondragover={(e) => {
@@ -203,8 +212,10 @@
   <ToolStrip />
   <Stage />
   <SidePanel />
-  <Timeline />
+  <!-- A flipbook has pages where the other tools have a timeline. -->
+  {#if project.flipbook}<PageStrip />{:else}<Timeline />{/if}
   <NewProject />
+  {#if pageImport.file}<ImportPage file={pageImport.file} />{/if}
 
   {#if dragging}
     <div class="dropzone">
@@ -255,6 +266,10 @@
       'top top top'
       'tools stage side'
       'timeline timeline timeline';
+  }
+
+  .app.flipbook {
+    grid-template-rows: 48px minmax(0, 1fr) 176px;
   }
 
   .dropzone {

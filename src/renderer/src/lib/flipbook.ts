@@ -7,15 +7,12 @@ import { keys } from './keys'
 import {
   addLayer,
   FLIPBOOK_MAX_DRAWINGS,
-  flipbookLength,
   FORMATS,
-  formatSeconds,
   makeLayer,
   project,
   removeLayer,
   toast,
-  type Layer,
-  nextLayerName
+  type Layer
 } from './project.svelte'
 import { importFiles, useAssetInLayer } from './media'
 import { renderLayers } from './render'
@@ -121,27 +118,7 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
   for (const l of layers) removeLayer(l.id)
   clearMulti()
   project.selectedId = book.id
-  // The export plays every drawing once: drawings ÷ 8 a second (at least 1 s).
-  if (project.flipbook) project.clipLength = flipbookLength(layers.length)
   toast(
-    `Made a flipbook of ${layers.length} drawings, bottom layer first${project.flipbook ? ` (${formatSeconds(project.clipLength)} long)` : ''}. ${keys('Press ⌘Z')} to get the drawings back.`
+    `Made a flipbook of ${layers.length} drawings, bottom layer first. ${keys('Press ⌘Z')} to get the drawings back.`
   )
-}
-
-/**
- * "+ Layer" in a flipbook project: a new empty drawing on top (it plays last), named
- * Drawing N with the next number, with the brush picked.
- */
-export function addDrawingLayer(): void {
-  const drawings = project.layers.filter((l) => l.kind === 'blank').length
-  if (drawings >= FLIPBOOK_MAX_DRAWINGS) {
-    toast(
-      `A Flipbook can have up to ${FLIPBOOK_MAX_DRAWINGS} drawings (8 seconds). Tip: make each Flipbook about 5 seconds (40 drawings), export it and save it. Later, string several together in the Video editor for a 20 or 30 second animation.`
-    )
-    return
-  }
-  // addLayer puts it above the selected layer: select the top one first.
-  if (project.layers.length) project.selectedId = project.layers[0].id
-  if (!addLayer(makeLayer('blank', nextLayerName()))) return
-  project.tool = 'brush'
 }

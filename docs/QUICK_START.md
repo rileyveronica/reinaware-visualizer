@@ -356,41 +356,46 @@ Song covers, show flyers and posters, saved as a picture or a short video.
 
 # Flipbook animation
 
-Draw one picture on each layer and play them in turn, like a flipbook.
+Draw page by page and play the pages in turn. Flipbook has its own screen: a strip of
+**pages** along the bottom, in the order they play.
 
 ## Start a Flipbook
 
-- **New → Flipbook** gives you empty drawing layers with the brush ready. Draw one picture
-  on each layer. **+ Layer** (top left of the timeline) adds the next one
+- **New → Flipbook** gives you one empty page with the brush ready
 - It starts wide (16:9). **Change the video format** in the shape menu in the top bar, for
   example **Reel 9:16** for a Spotify Canvas or Reel. Pick it before you draw
 
-## Draw
+## Pages
 
-- Click to stamp a dot with the brush, or drag. Shapes and lines go right into the drawing
-- **8 drawings = 1 second**, up to 64 drawings (8 seconds). Add all your drawings first
-- **Drawing on paper?** Each photo you import uses a lot of memory, so fit as many drawings
-  on one page as you can and take one photo of the whole page. Then use **Remove white
-  background** and the **Select** tool to make each drawing its own layer. Fewer photos keep
-  the app fast
+- **+ New page** adds an empty page after this one. **Copy page** starts from the same drawing
+- Click a page to work on it, or use the left and right arrow keys
+- **Drag** a page to change the order. ⌘-click or Shift-click picks several, to drag, copy or
+  delete together
+- **Show the last page faintly** helps you line up each drawing. It's never in the video
+- **Space** plays the pages right away
 
-## Make Flipbook
+## Drawings on paper
 
-- ⌘-click every drawing in Layers and click **Make Flipbook**. The drawings become one
-  Flipbook layer that plays them in turn, bottom layer first (⌘Z brings the drawings back)
-- The **trash can** next to it (or the Delete key) deletes every layer you selected
-- In Properties, pick the **Flipbook speed** (4, 6, 8 or 12 drawings a second), the **Next
-  drawing** (at that speed, every beat or every half beat) and how it **Plays** (loop, back
-  and forth, or once)
+1. Draw many small drawings on one page, with dark marker, in the order they should play
+2. Take one photo of the page, in even light
+3. Click **Add a page of drawings** and pick the photo
+4. Photo sideways? Click **Rotate left** or **Rotate right**
+5. Check the numbered boxes. Click a box to leave that drawing out
+6. Click **Make pages**. Each drawing gets its own page, in the middle
 
-## Background, length and export
+**Add pictures** is for photos with one drawing each: every picture becomes a page.
 
-- For a background picture, video or audio, add it last, after the animation is done. A
-  picture or video goes under every drawing
-- **Clip length** (next to the play button) sets how long the video is, up to 8 seconds.
-  Make Flipbook sets it for you: your number of drawings ÷ 8, so 24 drawings → 3 s, 44 →
-  5.5 s
-- Drawings and the Flipbook layer can't pulse or float yet (coming after version 1). Glow
-  and filters work
+## Properties
+
+- **This page:** how long it **Stays on screen**, its size and tilt, and **Line up with last
+  page**
+- **Whole flipbook:** the **Speed** (4, 6, 8 or 12 pages a second), how it **Plays** (first to
+  last, or back and forth), how many **times** it plays in the video, and the **Paper color**
+
+## Background, song and export
+
+- A background, text or effect shows **on every page**. Click it in the **On every page** list
+  to put it in front of the drawings or behind them
+- **8 pages = 1 second** at the usual speed, up to 64 pages
 - **Export** → Video. Several short animations can be strung together in the **Video
   editor**

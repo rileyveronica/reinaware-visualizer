@@ -70,6 +70,14 @@ export function isOurCopy(text: string): boolean {
   return !!clip.token && text === clip.token
 }
 
+/** In a flipbook: pages go after the selected page, anything else in front of them all. */
+function pasteAroundPages(fresh: Layer[]): void {
+  const selected = project.layers.findIndex((l) => l.id === project.selectedId && l.page)
+  const at = selected >= 0 ? selected : project.layers.findIndex((l) => l.page)
+  project.layers.splice(Math.max(0, at), 0, ...fresh.filter((l) => l.page))
+  project.layers.unshift(...fresh.filter((l) => !l.page))
+}
+
 /** Paste the copied layers above the selected one, slightly offset, and select them all. */
 export function pasteLayers(): void {
   if (!clip.items.length) return
@@ -78,11 +86,13 @@ export function pasteLayers(): void {
     return
   }
   clip.pastes++
-  const shift = clip.pastes * NUDGE
+  const nudge = clip.pastes * NUDGE
   let sheets = false
   const fresh = clip.items.map(({ layer, mask, paint }) => {
     const copy: Layer = structuredClone(layer)
     copy.id = newId()
+    // (A copied page keeps its drawing in the same spot.)
+    const shift = copy.page ? 0 : nudge
     if (typeof copy.props.x === 'number') copy.props.x = Math.min(1, copy.props.x + shift)
     if (typeof copy.props.y === 'number') copy.props.y = Math.min(1, copy.props.y + shift)
     const m = cloneCanvas(mask)
@@ -100,7 +110,8 @@ export function pasteLayers(): void {
   // Above the topmost selected layer, so a pasted group stays together in the Layers panel.
   const ids = [...multi.ids, project.selectedId]
   const i = project.layers.findIndex((l) => ids.includes(l.id))
-  project.layers.splice(i === -1 ? 0 : i, 0, ...fresh)
+  if (project.flipbook) pasteAroundPages(fresh)
+  else project.layers.splice(i === -1 ? 0 : i, 0, ...fresh)
   project.selectedId = fresh[0].id
   multi.ids = fresh.length > 1 ? fresh.map((l) => l.id) : []
 }
