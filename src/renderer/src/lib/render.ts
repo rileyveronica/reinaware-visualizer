@@ -107,6 +107,29 @@ export function unturn(turns: number, u: number, v: number): { u: number; v: num
   return { u, v }
 }
 
+/** How far a picture or video is tilted, in radians (only when its placement is Free). */
+export function tiltOf(layer: Layer): number {
+  if (layer.kind !== 'media' || layer.props.fit !== 'free') return 0
+  return ((Number(layer.props.rotation) || 0) * Math.PI) / 180
+}
+
+/** A point turned by `angle` around the middle of a box (-angle: turned back). */
+export function spinPoint(
+  p: { x: number; y: number },
+  box: Box,
+  angle: number
+): { x: number; y: number } {
+  if (!angle) return p
+  const cx = box.x + box.w / 2
+  const cy = box.y + box.h / 2
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const dx = p.x - cx
+  const dy = p.y - cy
+  return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c }
+}
+
+/** Where a picture is, before any tilt. */
 export function mediaRect(layer: Layer, w: number, h: number): Box | null {
   const picture = layerAsset(layer)
   // Its shape as shown: turned sideways, width and height trade places.
@@ -153,6 +176,13 @@ function drawMediaLayer(
   const dh = rect.h * s
   const dx = rect.x + rect.w / 2 - dw / 2 + drift.x
   const dy = rect.y + rect.h / 2 - dh / 2 + drift.y
+  const tilt = tiltOf(layer)
+  if (tilt) {
+    // Around its middle. (The canvas is saved and restored around each layer.)
+    ctx.translate(dx + dw / 2, dy + dh / 2)
+    ctx.rotate(tilt)
+    ctx.translate(-dx - dw / 2, -dy - dh / 2)
+  }
   ctx.globalAlpha = num(layer, 'opacity')
   ctx.globalCompositeOperation = (str(layer, 'blend') || 'source-over') as GlobalCompositeOperation
 

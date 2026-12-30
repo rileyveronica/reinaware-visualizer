@@ -3,7 +3,7 @@
 // Undo puts both back.
 import { keys } from './keys'
 import { FORMATS, layerAsset, project, removeLayer, toast, type Layer } from './project.svelte'
-import { mediaRect, shapePath, turnsOf } from './render'
+import { mediaRect, shapePath, tiltOf, turnsOf } from './render'
 import { eraseWith } from './masks'
 
 /** Matches the size masks are kept at (see masks.ts). */
@@ -50,6 +50,7 @@ export function cutOutOfLayerBelow(shape: Layer): void {
       ctx.translate(sheetW / 2, sheetH / 2)
       ctx.rotate((-turns * Math.PI) / 2)
       ctx.scale(shownW / rect.w, shownH / rect.h)
+      ctx.rotate(-tiltOf(target))
       ctx.translate(-rect.x - rect.w / 2, -rect.y - rect.h / 2)
     }
   }

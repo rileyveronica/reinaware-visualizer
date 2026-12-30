@@ -917,6 +917,16 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     },
     {
       type: 'slider',
+      key: 'rotation',
+      label: 'Tilt',
+      min: -180,
+      max: 180,
+      step: 1,
+      unit: '°',
+      showIf: isFree
+    },
+    {
+      type: 'slider',
       key: 'cropX',
       label: 'Show: left ↔ right',
       min: 0,

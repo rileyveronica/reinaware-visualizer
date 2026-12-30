@@ -626,6 +626,7 @@ export function useAssetInLayer(
     ...keep,
     assetId: asset.id,
     turn: 0,
+    rotation: 0,
     isVideo: video ? 1 : 0,
     loop,
     cut: 1,

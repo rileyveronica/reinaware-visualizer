@@ -167,7 +167,8 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 Draw something on paper, take a photo with your phone, and make its parts move.
 
 1. **Import** the photo in the **Assets** tab (iPhone HEIC photos are turned into JPG for you, saved next to the photo)
-2. Sideways? In Properties, click **Rotate left** or **Rotate right**
+2. Sideways? In Properties, click **Rotate left** or **Rotate right**. To tilt it a little, drag
+   the round pink handle at its corner with the Move tool (hold Shift for steps of 15°)
 3. Click **Remove white background** (hover the **i** for tips). The paper
    becomes see-through and only your lines stay, so the drawing can sit on top of a video
 4. Press **M** (Select parts) and **click a line**: that part gets its own layer, in the same spot

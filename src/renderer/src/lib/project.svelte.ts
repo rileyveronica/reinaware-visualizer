@@ -400,6 +400,8 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     scale: 0.5,
     /** Quarter turns clockwise (0 to 3), for a picture that came in sideways. */
     turn: 0,
+    /** Tilt in degrees, around its middle (when its placement is Free). */
+    rotation: 0,
     /** Fill frame: which part of a picture that doesn't match the frame shows (0.5 = middle). */
     cropX: 0.5,
     cropY: 0.5,

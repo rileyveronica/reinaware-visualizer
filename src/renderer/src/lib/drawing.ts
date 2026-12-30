@@ -15,7 +15,7 @@ import {
   type Layer
 } from './project.svelte'
 import { importFiles, mediaElements } from './media'
-import { drawTurned, mediaRect, turnsOf } from './render'
+import { drawTurned, mediaRect, spinPoint, tiltOf, turnsOf } from './render'
 import { eraseWith, masks } from './masks'
 
 const WORK_MAX = 2400
@@ -271,7 +271,8 @@ function workImage(layer: Layer): Work | null {
 }
 
 /** Canvas pixels to the picture's own pixels. */
-function toWork(work: Work, p: Pt): Pt {
+function toWork(work: Work, at: Pt): Pt {
+  const p = spinPoint(at, work.rect, -tiltOf(work.layer))
   return {
     x: ((p.x - work.rect.x) / work.rect.w) * work.w,
     y: ((p.y - work.rect.y) / work.rect.h) * work.h
@@ -279,14 +280,16 @@ function toWork(work: Work, p: Pt): Pt {
 }
 
 /** Visible picture (not video) layers under a canvas point, front first, minus `skip`. */
-function picturesAt(p: Pt, skip?: Set<string>): Work[] {
+function picturesAt(at: Pt, skip?: Set<string>): Work[] {
   const out: Work[] = []
   const { width: W, height: H } = FORMATS[project.format]
   for (const layer of project.layers) {
     if (skip?.has(layer.id)) continue
     if (!layer.visible || layer.kind !== 'media' || !imageOf(layer)) continue
     const r = mediaRect(layer, W, H)
-    if (!r || p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) continue
+    if (!r) continue
+    const p = spinPoint(at, r, -tiltOf(layer))
+    if (p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) continue
     const work = workImage(layer)
     if (work) out.push(work)
   }
@@ -571,8 +574,12 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   // Into a new layer on top, in the same place and size, showing for the same time...
   const { width: W, height: H } = FORMATS[project.format]
   const r = work.rect
-  const cx = r.x + ((x0 + bw / 2) / w) * r.w
-  const cy = r.y + ((y0 + bh / 2) / h) * r.h
+  // (A tilted picture's part keeps the tilt, and swings around the picture's middle.)
+  const { x: cx, y: cy } = spinPoint(
+    { x: r.x + ((x0 + bw / 2) / w) * r.w, y: r.y + ((y0 + bh / 2) / h) * r.h },
+    r,
+    tiltOf(layer)
+  )
   project.selectedId = layer.id
   const created = makeLayer('media', `Part ${n}`, {
     ...layer.props,
