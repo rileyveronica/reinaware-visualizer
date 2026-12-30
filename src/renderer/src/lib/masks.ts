@@ -207,6 +207,19 @@ export function stampOnPaint(
   project.maskVersion++
 }
 
+/** Slide a drawing's paint by a part of the canvas (0.1 = a tenth of its width or height). */
+export function shiftPaint(layerId: string, dx: number, dy: number): void {
+  const sheet = paints.get(layerId)
+  if (!sheet) return
+  const moved = document.createElement('canvas')
+  moved.width = sheet.width
+  moved.height = sheet.height
+  moved.getContext('2d')!.drawImage(sheet, dx * sheet.width, dy * sheet.height)
+  paints.set(layerId, moved)
+  touched.add(layerId)
+  project.maskVersion++
+}
+
 export function clearPaint(layerId: string): void {
   paints.delete(layerId)
   touched.add(layerId)

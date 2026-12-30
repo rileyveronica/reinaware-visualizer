@@ -3,6 +3,8 @@
   import Effects from './Effects.svelte'
   import Assets from './Assets.svelte'
   import Layers from './Layers.svelte'
+  import FlipbookPanel from './flipbook/FlipbookPanel.svelte'
+  import EveryPage from './flipbook/EveryPage.svelte'
   import { project } from '../lib/project.svelte'
 
   const tabs = ['Properties', 'Effects', 'Assets'] as const
@@ -24,7 +26,7 @@
 
 <svelte:window onpointermove={onMove} onpointerup={() => (resizing = false)} />
 
-<aside class:resizing>
+<aside class:resizing class:flipbook={project.flipbook}>
   <div
     class="handle"
     role="separator"
@@ -53,7 +55,9 @@
     {/each}
   </div>
   <div class="top">
-    {#if project.panel === 'Properties'}
+    {#if project.panel === 'Properties' && project.flipbook}
+      <FlipbookPanel />
+    {:else if project.panel === 'Properties'}
       <Properties />
     {:else if project.panel === 'Effects'}
       <Effects />
@@ -62,7 +66,7 @@
     {/if}
   </div>
   <div class="bottom">
-    <Layers />
+    {#if project.flipbook}<EveryPage />{:else}<Layers />{/if}
   </div>
 </aside>
 
@@ -75,6 +79,11 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr);
     min-height: 0;
+  }
+
+  /* A flipbook has few layers (its pages are in the strip): more room for Properties. */
+  aside.flipbook {
+    grid-template-rows: auto minmax(0, 2.4fr) minmax(0, 1fr);
   }
 
   .handle {

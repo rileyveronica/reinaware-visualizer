@@ -120,15 +120,15 @@
           </span>
           <strong>Flipbook</strong>
           <span class="desc">
-            Empty drawing layers with the brush ready. Draw one picture on each, then click Make
-            Flipbook to play them in turn.
+            Draw page by page, or turn one photo of drawings on paper into pages. Press Play and
+            they move.
           </span>
           <span class="tip">
-            Tip: Make each Flipbook about 5 seconds (40 drawings), then export it as a video and
-            save it. Later, string several of them together in the Video editor for a 20 or 30
-            second animation.
+            Tip: Make each Flipbook about 5 seconds (40 pages), then export it as a video and save
+            it. Later, string several of them together in the Video editor for a 20 or 30 second
+            animation.
           </span>
-          <span class="len">16:9, up to 8 s (64 drawings)</span>
+          <span class="len">16:9, up to 64 pages</span>
         </button>
         <input
           bind:this={editInput}

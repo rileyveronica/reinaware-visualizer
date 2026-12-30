@@ -1,4 +1,5 @@
 // The Assets library (imported files), the song, the playback clock and video sync.
+import { flipLength } from './flipbook/timing'
 import {
   songLength,
   songOffset,
@@ -273,6 +274,19 @@ async function loadAudioFrom(src: string, fileName: string, id?: string): Promis
 }
 
 // ---- Loading media for a saved project -----------------------------------------
+
+/** Open a photo to look at, without adding it to Assets (iPhone photos are converted). */
+export async function openPhoto(file: File): Promise<HTMLImageElement> {
+  const heic = /\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/.test(file.type)
+  const src = heic
+    ? mediaUrl(await window.api.convertHeic(pathFor(file)))
+    : URL.createObjectURL(file)
+  const img = new Image()
+  allowCanvas(img, src)
+  img.src = src
+  await img.decode()
+  return img
+}
 
 /** Load a saved asset from its file on disk, keeping its id so layers still point to it. */
 export async function loadAssetFromPath(
@@ -681,10 +695,12 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }, from?
     spot
   )
   if (project.flipbook) {
-    // In a flipbook a picture or video is the background: under every drawing, and
-    // the drawing you were on stays selected so you can keep drawing.
+    // In a flipbook a picture or video is the background: behind every page, and
+    // the page you were on stays selected so you can keep drawing.
     const i = project.layers.findIndex((l) => l.id === layer.id)
-    project.layers.push(...project.layers.splice(i, 1))
+    const [background] = project.layers.splice(i, 1)
+    background.page = undefined
+    project.layers.push(background)
     if (drawing) project.selectedId = drawing
   }
 }
@@ -784,7 +800,7 @@ const EDIT_ROOM = 10
 export function noSongLength(): number {
   const last = lastEnd()
   if (project.videoEdit) return Math.min(VIDEO_EDIT_MAX, Math.max(30, last ? last + EDIT_ROOM : 0))
-  const clip = project.type === 'video' ? 0 : project.clipLength
+  const clip = project.flipbook ? flipLength() : project.type === 'video' ? 0 : project.clipLength
   return Math.max(30, clip, Math.min(VIDEO_EDIT_MAX, last))
 }
 
@@ -1026,6 +1042,8 @@ export async function addBackground(bg: Background): Promise<void> {
   live.end = null
   fitTimeline()
   live.name = bg.title
+  // In a flipbook it's behind every page, not a page itself.
+  live.page = undefined
   project.layers.splice(project.layers.indexOf(live), 1)
   project.layers.push(live)
   toast(`${bg.title} added as the bottom layer`)

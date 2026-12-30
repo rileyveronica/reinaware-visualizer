@@ -3,6 +3,7 @@
 //
 // Everything here works on the picture's own pixels, at up to WORK_MAX on the long side.
 // Cutting a part out of the original goes through its eraser mask, so Undo brings it back.
+import { onThisPage } from './flipbook/timing'
 import { keys } from './keys'
 import {
   addLayer,
@@ -86,9 +87,33 @@ export async function removeBackground(layer: Layer, strength: number): Promise<
   const k = Math.min(1, WORK_MAX / Math.max(img.naturalWidth, img.naturalHeight))
   const w = Math.max(1, Math.round(img.naturalWidth * k))
   const h = Math.max(1, Math.round(img.naturalHeight * k))
+  const canvas = clearPaper(img, w, h, strength)
+
+  const out = await addImageAsset(canvas, `${asset.name} ${NO_BACKGROUND}`)
+  if (!out) {
+    toast("Couldn't remove the background")
+    return
+  }
+  // Same shape as before, so the layer keeps its place, size and erased areas.
+  layer.props.assetId = out.id
+  layer.props.blend = 'source-over'
+  toast(
+    keys(
+      'Background removed. Now pick the Select tool (M) and click a part of the drawing to give it its own layer. Not clean? Undo (⌘Z) and try another strength.'
+    )
+  )
+}
+
+/** A copy of a picture, `w` by `h`, with the paper made see-through and the ink kept. */
+export function clearPaper(
+  source: CanvasImageSource,
+  w: number,
+  h: number,
+  strength: number
+): HTMLCanvasElement {
   const canvas = blankCanvas(w, h)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, 0, w, h)
+  ctx.drawImage(source, 0, 0, w, h)
   const image = ctx.getImageData(0, 0, w, h)
   const px = image.data
   const bg = paperColor(canvas, w, h)
@@ -117,20 +142,7 @@ export async function removeBackground(layer: Layer, strength: number): Promise<
     px[i + 3] = Math.round(a * px[i + 3])
   }
   ctx.putImageData(image, 0, 0)
-
-  const out = await addImageAsset(canvas, `${asset.name} ${NO_BACKGROUND}`)
-  if (!out) {
-    toast("Couldn't remove the background")
-    return
-  }
-  // Same shape as before, so the layer keeps its place, size and erased areas.
-  layer.props.assetId = out.id
-  layer.props.blend = 'source-over'
-  toast(
-    keys(
-      'Background removed. Now pick the Select tool (M) and click a part of the drawing to give it its own layer. Not clean? Undo (⌘Z) and try another strength.'
-    )
-  )
+  return canvas
 }
 
 function smoothstep(a: number, b: number, x: number): number {
@@ -290,6 +302,7 @@ function picturesAt(at: Pt, skip?: Set<string>): Work[] {
   for (const layer of project.layers) {
     if (skip?.has(layer.id)) continue
     if (!layer.visible || layer.kind !== 'media' || !imageOf(layer)) continue
+    if (!onThisPage(layer, project.time)) continue
     const r = mediaRect(layer, W, H)
     if (!r) continue
     const p = spinPoint(at, r, -tiltOf(layer))
@@ -443,7 +456,7 @@ function crossings(work: Work, part: Uint8Array, reach: number): Uint8Array {
 }
 
 /** Grow every set pixel into a square of radius `r` (joins pen lines with tiny gaps). */
-function dilate(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
+export function dilate(src: Uint8Array, w: number, h: number, r: number): Uint8Array {
   const tmp = new Uint8Array(w * h)
   const out = new Uint8Array(w * h)
   for (let y = 0; y < h; y++) {
@@ -600,6 +613,8 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   created.start = layer.start
   created.end = layer.end
   if (layer.clips) created.clips = layer.clips.map((c) => ({ ...c }))
+  // In a flipbook each part becomes a page of its own.
+  if (project.flipbook) created.page = true
   if (!addLayer(created)) return
   // ...and out of the original.
   const turns = turnsOf(layer)
@@ -610,8 +625,13 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
     drawTurned(hole.getContext('2d')!, leaves, 4 - turns, 0, 0, hole.width, hole.height)
   }
   eraseWith(layer.id, source.width, source.height, hole)
-  project.selectedId = created.id
+  // Cut out of a page: stay on that page, to pick the next part from it.
+  project.selectedId = layer.page ? layer.id : created.id
   project.panel = 'Properties'
+  if (project.flipbook) {
+    toast('Cut out onto a page of its own. Click the next part')
+    return
+  }
   toast(
     `Cut out as “${name}”. Set it to pulse, float or glow in Properties, then click the next part.`
   )

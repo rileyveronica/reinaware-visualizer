@@ -7,7 +7,6 @@
   import { ICONS, TOOL_INFO } from '../lib/icons'
   import { SWATCHES } from '../lib/controls'
   import {
-    clipLengths,
     formatSeconds,
     addLayer,
     removeLayer,
@@ -43,6 +42,8 @@
   import { hasMask, paintMask, paints, paintStroke, stampOnPaint } from '../lib/masks'
   import { clearMulti, multi } from '../lib/selection.svelte'
   import { pickPainted, pickPart } from '../lib/drawing'
+  import { onThisPage, pages, pageAt } from '../lib/flipbook/timing'
+  import { currentPage, faintPage, stopOnPage } from '../lib/flipbook/pages.svelte'
   import { MAX_BPM, MIN_BPM } from '../lib/tempo'
 
   let view: HTMLElement
@@ -220,13 +221,14 @@
     }
     const layer = selectedLayer()
     if (!layer || painting) return
+    if (project.playing && layer.page) return
     // The rest of a picked group: pink outlines, to show they move along.
     ctx.save()
     ctx.strokeStyle = 'rgba(255,47,166,0.9)'
     ctx.lineWidth = k
     ctx.setLineDash([5 * k, 4 * k])
     for (const other of project.layers) {
-      if (other.id === layer.id || !multi.ids.includes(other.id)) continue
+      if (other.id === layer.id || !multi.ids.includes(other.id) || other.page) continue
       const b = layerBox(other, size.width, size.height)
       if (!b) continue
       ctx.save()
@@ -392,7 +394,14 @@
               : project.time + (performance.now() - preview.started) / 1000
           }
         : undefined
-      renderFrame(ctx, size.width * quality, size.height * quality, project.time, extra)
+      renderFrame(
+        ctx,
+        size.width * quality,
+        size.height * quality,
+        project.time,
+        extra,
+        faintPage()
+      )
       drawOverlay()
       raf = requestAnimationFrame(loop)
     }
@@ -662,6 +671,8 @@
   function onPointerDown(e: PointerEvent): void {
     const p = toCanvas(e)
     const tool = project.tool
+    // Work on the page you see, not on one that has already flipped past.
+    if (project.flipbook && project.playing && tool !== 'zoom' && e.button === 0) stopOnPage()
 
     if (e.button === 1 || tool === 'zoom') {
       // Middle button with any tool, or the Zoom tool: drag moves the view; a click zooms.
@@ -721,7 +732,7 @@
       }
     } else if (tool === 'move') {
       const under = (l: Layer): boolean => {
-        if (!l.visible) return false
+        if (!l.visible || !onThisPage(l, project.time)) return false
         const b = layerBox(l, size.width, size.height)
         if (!b) return isCover(l) && l.id === project.selectedId
         const q = spinPoint(p, b, -tiltOf(l))
@@ -734,7 +745,7 @@
         ) ?? project.layers.find(under)
       if (!hit) return
       // Layers picked together in the Layers panel (or pasted together) move as one.
-      const inGroup = multi.ids.includes(hit.id)
+      const inGroup = multi.ids.includes(hit.id) && !hit.page
       if (!inGroup) clearMulti()
       project.selectedId = hit.id
       const members = inGroup ? project.layers.filter((l) => multi.ids.includes(l.id)) : [hit]
@@ -772,7 +783,11 @@
         return
       }
       if (tool === 'brush' && layer.kind !== 'blank' && !hasMask(layer.id)) {
-        toast('The brush paints on blank layers, or paints back parts you erased')
+        toast(
+          layer.page
+            ? 'This page is a picture, so the brush only paints back what you erased. To draw, click + for an empty page'
+            : 'The brush paints on blank layers, or paints back parts you erased'
+        )
         return
       }
       lastPoint = p
@@ -1034,6 +1049,10 @@
     ctx.stroke()
   }
 
+  /** The page being worked on, counting from 1. */
+  const pageNumber = $derived(pages().findIndex((p) => p.id === currentPage()?.id) + 1)
+  const showing = $derived(pages().findIndex((p) => p.id === pageAt(project.time)?.id) + 1)
+
   const toolName = $derived(TOOL_INFO[project.tool].label.split(':')[0])
 </script>
 
@@ -1089,7 +1108,7 @@
         {:else if project.tool === 'eraser'}
           Erasing <b>{selected.name}</b>: drag over the parts to remove
         {:else if selected.kind === 'blank'}
-          Painting on <b>{selected.name}</b>
+          Painting on <b>{project.flipbook ? `page ${pageNumber}` : selected.name}</b>
         {:else}
           Painting back erased parts of <b>{selected.name}</b>
         {/if}
@@ -1263,8 +1282,8 @@
         <!-- Shown until the first ink: the drawing layers start empty. -->
         {#if !inked}
           <div class="hint">
-            <strong>Draw on Drawing 1 with the brush or a shape</strong>
-            <span>+ Layer adds the next drawing. Space plays. A background goes in Assets.</span>
+            <strong>Draw your first page with the brush or a shape</strong>
+            <span>Then click + below for the next page. Space plays them.</span>
           </div>
         {/if}
       {:else if empty && !preview.layer}
@@ -1335,46 +1354,43 @@
     >
       <Icon path={project.playing ? ICONS.pause : ICONS.play} size={18} />
     </button>
-    <span class="tc">{formatTime(project.time)}</span>
-    <span class="dur">/ {formatTime(project.duration)}</span>
-
-    <label class="bpm has-tip">
-      <input type="number" min={MIN_BPM} max={MAX_BPM} step="any" bind:value={project.bpm} />
-      BPM
-      <span class="tip-bubble wrap">
-        Raise or lower the BPM to adjust the pulse timing; the song plays at the same speed.
+    {#if project.flipbook}
+      <span class="tc page">Page {showing}</span>
+      <span class="dur">
+        of {pages().length} · {formatSeconds(clipRange().end - clipRange().start)}
       </span>
-    </label>
+    {:else}
+      <span class="tc">{formatTime(project.time)}</span>
+      <span class="dur">/ {formatTime(project.duration)}</span>
 
-    {#if project.type !== 'video'}
-      {@const clip = clipRange()}
-      <div
-        class="clipctl"
-        title={project.flipbook
-          ? undefined
-          : `The part of the song this ${PROJECT_TYPES[project.type].label} uses`}
-      >
-        {#if project.flipbook}
-          <!-- Hover shows what it's for, at once (the built-in tooltip is slow). -->
-          <span class="cliptime has-tip">
-            Clip length
-            <span class="tip-bubble">Flipbook animation length</span>
-          </span>
-        {:else}
+      <label class="bpm has-tip">
+        <input type="number" min={MIN_BPM} max={MAX_BPM} step="any" bind:value={project.bpm} />
+        BPM
+        <span class="tip-bubble wrap">
+          Raise or lower the BPM to adjust the pulse timing; the song plays at the same speed.
+        </span>
+      </label>
+
+      {#if project.type !== 'video'}
+        {@const clip = clipRange()}
+        <div
+          class="clipctl"
+          title={`The part of the song this ${PROJECT_TYPES[project.type].label} uses`}
+        >
           <span class="cliptime">
             Clip {formatTime(clip.start, false)}–{formatTime(clip.end, false)}
           </span>
-        {/if}
-        <select
-          aria-label="Clip length"
-          value={project.clipLength}
-          onchange={(e) => (project.clipLength = Number(e.currentTarget.value))}
-        >
-          {#each clipLengths() as s (s)}
-            <option value={s}>{formatSeconds(s)}</option>
-          {/each}
-        </select>
-      </div>
+          <select
+            aria-label="Clip length"
+            value={project.clipLength}
+            onchange={(e) => (project.clipLength = Number(e.currentTarget.value))}
+          >
+            {#each PROJECT_TYPES[project.type].lengths as s (s)}
+              <option value={s}>{formatSeconds(s)}</option>
+            {/each}
+          </select>
+        </div>
+      {/if}
     {/if}
   </div>
 </section>
@@ -1753,6 +1769,11 @@
     min-width: 80px;
   }
 
+  .tc.page {
+    min-width: 0;
+    margin-right: 8px;
+  }
+
   .dur {
     margin-left: -6px;
     margin-right: 8px;
@@ -1800,8 +1821,7 @@
     line-height: 1.4;
   }
 
-  .has-tip:hover .tip-bubble,
-  .clipctl:hover .tip-bubble {
+  .has-tip:hover .tip-bubble {
     display: block;
   }
 

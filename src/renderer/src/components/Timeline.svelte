@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { addDrawingLayer } from '../lib/flipbook'
   import Icon from './Icon.svelte'
   import { ICONS } from '../lib/icons'
   import {
@@ -255,9 +254,7 @@
 
   // ---- The Transitions row ----
   /** Only there once something can follow something else. */
-  const showTransitions = $derived(
-    !project.flipbook && project.layers.filter((l) => l.kind === 'media').length > 1
-  )
+  const showTransitions = $derived(project.layers.filter((l) => l.kind === 'media').length > 1)
   const cuts = $derived(showTransitions ? mediaCuts() : [])
   const STYLE_NAME: Record<Transition['style'], string> = {
     crossfade: 'Crossfade',
@@ -643,17 +640,7 @@
 
 <footer>
   <div class="names">
-    <div class="ruler-pad zoomctl">
-      {#if project.flipbook}
-        <button
-          class="add-drawing"
-          title="Add an empty drawing on top (it plays last), with the brush ready"
-          onclick={addDrawingLayer}
-        >
-          + Layer
-        </button>
-      {/if}
-    </div>
+    <div class="ruler-pad zoomctl"></div>
     {#each mainLayers as layer (layer.id)}
       <div class="name" class:sel={project.selectedId === layer.id}>{layer.name}</div>
     {/each}
@@ -1007,28 +994,9 @@
   .zoomctl {
     display: flex;
     align-items: center;
-    /* "+ Layer" sits at the right, 15px from where the timeline starts. */
     justify-content: flex-end;
     gap: 4px;
     padding: 0 15px 0 8px;
-  }
-
-  /* Flipbooks: "+ Layer" where the time ruler starts. */
-  .zoomctl button {
-    height: 20px;
-    padding: 0 8px;
-    border-radius: 5px;
-    border: 1px solid var(--pink);
-    background: rgba(255, 47, 166, 0.12);
-    color: var(--pink);
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  .zoomctl button:hover {
-    background: rgba(255, 47, 166, 0.25);
   }
 
   .viewbar {

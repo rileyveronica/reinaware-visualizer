@@ -21,10 +21,10 @@
   const songs = $derived(project.assets.filter((a) => a.kind === 'audio'))
   const target = $derived.by(() => {
     const l = selectedLayer()
-    // In a flipbook, empty layers are drawings: a picture or video gets a layer of its own.
+    // In a flipbook a picture or video becomes a background, and never replaces a page.
+    if (l?.page) return undefined
     // In Video Editor Mode a new video goes after the last one, never in place of one.
-    const fills =
-      (l?.kind === 'media' && !project.videoEdit) || (l?.kind === 'blank' && !project.flipbook)
+    const fills = (l?.kind === 'media' && !project.videoEdit) || l?.kind === 'blank'
     return fills ? l : undefined
   })
 

@@ -273,16 +273,8 @@
     <span class="kind">{layer.props.frames ? 'Flipbook' : KIND_LABEL[layer.kind]}</span>
   </h4>
 
-  {#if layer.kind === 'blank' && project.flipbook && !picking}
-    <!-- In a flipbook, empty layers are drawings, not places for a picture or video. -->
-    <div class="picker">
-      <p class="hint">
-        Each layer is one drawing of the Flipbook; Drawing 1 plays first. Click + Layer for another.
-        Select all layers and click the Make Flipbook button. For a background picture, video or
-        audio, add it last, after the animation is done.
-      </p>
-    </div>
-  {:else if layer.kind === 'blank' || picking}
+  <!-- (A flipbook's empty layers are pages to draw on, not places for a picture.) -->
+  {#if (layer.kind === 'blank' && !layer.page) || picking}
     <div class="picker">
       <p>
         {#if layer.kind === 'blank'}
@@ -727,11 +719,6 @@
   .picker p {
     margin: 0;
     width: 100%;
-  }
-
-  .picker .hint {
-    font-size: 12px;
-    line-height: 1.4;
   }
 
   .picker b {

@@ -1,5 +1,7 @@
 // Shared editor state. Svelte 5 runes make every field reactive for all components.
 
+import { flipDefaults, flipLength, flipStart, onThisPage } from './flipbook/timing'
+
 export type LayerKind =
   | 'blank'
   | 'media'
@@ -51,6 +53,10 @@ export interface Layer {
    * with `start`/`end` kept around them all. Layers that were never split have none.
    */
   clips?: Clip[]
+  /** One page of a flipbook: only on screen when its turn comes (see lib/flipbook). */
+  page?: boolean
+  /** How many counts this page stays; 1 if not set. */
+  hold?: number
   props: Props
 }
 
@@ -945,8 +951,10 @@ export const project = $state({
   /** For a Canvas or TikTok/Reel: where the clip starts in the song, and how long it is. */
   clipStart: 0,
   clipLength: 0,
-  /** Made from the Flipbook tile: the transport shows a "+ Layer" button for drawings. */
+  /** Made from the Flipbook tile: it has its own screen, with pages instead of a timeline. */
   flipbook: false,
+  /** How a flipbook's pages play. */
+  flip: flipDefaults(),
   /** Video Editor Mode: new videos go after the last one, up to VIDEO_EDIT_MAX seconds. */
   videoEdit: false,
   /** How loud the song is, 0..1 (to keep it under someone talking). */
@@ -1011,28 +1019,12 @@ export function projectKind(): string {
   return project.flipbook ? 'Flipbook' : PROJECT_TYPES[project.type].short
 }
 
-/** Short animations: a flipbook's clip can be 2 to 8 seconds (64 drawings at 8 a second). */
-export const FLIPBOOK_LENGTHS = [2, 3, 4, 5, 6, 8]
-
 /** Longest Video edit, in seconds (5 minutes). Only the videos on screen play. */
 export const VIDEO_EDIT_MAX = 300
-
-/** A Flipbook's length that plays each drawing once at 8 a second (at least 1 s). */
-export function flipbookLength(drawings: number): number {
-  return Math.max(1, drawings / 8)
-}
 
 /** "5 s", "5.5 s", "5.13 s". */
 export function formatSeconds(s: number): string {
   return `${Math.round(s * 100) / 100} s`
-}
-
-/** The clip lengths offered for this project (plus a Flipbook's own, e.g. 5.5 s). */
-export function clipLengths(): number[] {
-  if (!project.flipbook) return PROJECT_TYPES[project.type].lengths
-  const own = project.clipLength
-  if (!own || FLIPBOOK_LENGTHS.includes(own)) return FLIPBOOK_LENGTHS
-  return [...FLIPBOOK_LENGTHS, own].sort((a, b) => a - b)
 }
 
 /** Where the last video or picture ends, not counting any that fill the whole timeline. */
@@ -1064,6 +1056,11 @@ export function lastEnd(): number {
 }
 
 export function clipRange(): { start: number; end: number } {
+  if (project.flipbook) {
+    // Every page, as many times over as asked.
+    const start = flipStart()
+    return { start, end: Math.min(project.duration, start + flipLength()) }
+  }
   if (project.videoEdit) {
     // Up to the last video, picture or narration, even if the song goes on. One that runs
     // to the end of the timeline (a looping background) follows the rest.
@@ -1175,7 +1172,7 @@ export function flipbookFrame(layer: Layer, t: number): string | undefined {
 }
 
 export function isActive(layer: Layer, t: number): boolean {
-  return layer.visible && clipAt(layer, t) !== undefined
+  return layer.visible && clipAt(layer, t) !== undefined && onThisPage(layer, t)
 }
 
 // ---- Clips: cutting a layer into pieces on its own timeline row ----
@@ -1520,7 +1517,7 @@ export const MAX_LAYERS = 50
  * the flipbook down instead of beating). Their controls are hidden and render ignores them.
  */
 export function noBeatMotion(layer: Layer): boolean {
-  return Boolean(layer.props.frames) || (project.flipbook && layer.kind === 'blank')
+  return Boolean(layer.props.frames) || (project.flipbook && !!layer.page)
 }
 
 /** Pulse and Float controls, hidden where noBeatMotion says so. */
@@ -1550,7 +1547,14 @@ export function addLayer(layer: Layer): boolean {
     toast(`A project can have up to ${maxLayers()} layers. Remove one to add another.`)
     return false
   }
-  const i = project.layers.findIndex((l) => l.id === project.selectedId)
+  let i = project.layers.findIndex((l) => l.id === project.selectedId)
+  if (project.flipbook) {
+    // An empty layer is a page. Pages stay together: a new one comes after the selected
+    // page (or last), and anything else shows on every page, in front of them all.
+    if (layer.kind === 'blank') layer.page = true
+    if (!layer.page) i = 0
+    else if (!project.layers[i]?.page) i = project.layers.findIndex((l) => l.page)
+  }
   project.layers.splice(i === -1 ? 0 : i, 0, layer)
   project.selectedId = layer.id
   return true
