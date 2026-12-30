@@ -56,6 +56,7 @@ interface SavedAsset {
   width: number
   height: number
   duration: number
+  cleared?: boolean
 }
 
 interface ProjectFile {
@@ -114,7 +115,8 @@ function serialize(): ProjectFile {
       thumb: a.thumb,
       width: a.width,
       height: a.height,
-      duration: a.duration
+      duration: a.duration,
+      cleared: a.cleared
     }
     if (!path && a.kind === 'image') saved.data = imageAsDataUrl(a.id) ?? undefined
     return saved
@@ -517,6 +519,7 @@ async function load(data: ProjectFile, path: string): Promise<void> {
         sourcePaths.set(saved.id, saved.path)
         asset = { ...saved, url: '', missing: true }
       }
+      if (saved.cleared) asset.cleared = true
       project.assets.push(asset)
     }
 

@@ -22,7 +22,8 @@ import {
   VIDEO_EDIT_MAX,
   videoTime,
   type Asset,
-  type Layer
+  type Layer,
+  nextLayerName
 } from './project.svelte'
 import { captionRows, slideCaptions } from './captions'
 import { loudness, songLoudness, soundPieces } from './sound'
@@ -642,7 +643,9 @@ export function useAssetInLayer(
   layer.start = start
   layer.end = end
   fitTimeline()
-  if (!wasMedia || layer.name === 'Empty layer') layer.name = asset.name
+  // A picture or video names its layer. A cut-out drawing doesn't: Layer 2 stays Layer 2.
+  if (layer.name === 'Empty layer') layer.name = asset.cleared ? nextLayerName() : asset.name
+  else if (!wasMedia && !asset.cleared) layer.name = asset.name
   clearMask(layer.id)
   project.selectedId = layer.id
   syncVideos(true)
@@ -667,7 +670,7 @@ export function addAssetLayer(asset: Asset, at?: { x: number; y: number }, from?
   if (!spot) return
   const range = { start: spot.start, end: spot.end ?? project.duration }
   if (!canUseVideo(asset, undefined, [range])) return
-  const layer = makeLayer('blank', asset.name)
+  const layer = makeLayer('blank', asset.cleared ? nextLayerName() : asset.name)
   const drawing = project.selectedId
   if (!addLayer(layer)) return
   // Work on the reactive copy now stored in project.layers.

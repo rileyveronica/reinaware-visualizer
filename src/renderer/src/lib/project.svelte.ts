@@ -75,6 +75,8 @@ export interface Asset {
   width: number
   height: number
   duration: number
+  /** A drawing whose paper was removed, or a part cut out of one. */
+  cleared?: boolean
   /** Saved in a project, but the file couldn't be found when it was opened. */
   missing?: boolean
 }
@@ -1534,6 +1536,15 @@ export function maxLayers(): number {
 }
 
 /** Insert above the selected layer (or at the top), like Photoshop. Returns false at the cap. */
+/** A short name for a new layer: Layer 1, Layer 2… (Drawing 1, Drawing 2… in a Flipbook). */
+export function nextLayerName(): string {
+  const word = project.flipbook ? 'Drawing' : 'Layer'
+  const used = project.layers.map(
+    (l) => Number(new RegExp(`^${word} (\\d+)$`).exec(l.name)?.[1]) || 0
+  )
+  return `${word} ${Math.max(0, ...used) + 1}`
+}
+
 export function addLayer(layer: Layer): boolean {
   if (project.layers.length >= maxLayers()) {
     toast(`A project can have up to ${maxLayers()} layers. Remove one to add another.`)
