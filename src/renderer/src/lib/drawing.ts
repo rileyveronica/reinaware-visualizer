@@ -9,6 +9,7 @@ import {
   FORMATS,
   layerAsset,
   makeLayer,
+  nextLayerName,
   project,
   toast,
   type Asset,
@@ -41,7 +42,9 @@ function blankCanvas(w: number, h: number): HTMLCanvasElement {
 async function addImageAsset(canvas: HTMLCanvasElement, name: string): Promise<Asset | undefined> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) return undefined
-  const [asset] = await importFiles([new File([blob], `${name}.png`, { type: 'image/png' })])
+  const [added] = await importFiles([new File([blob], `${name}.png`, { type: 'image/png' })])
+  const asset = project.assets.find((a) => a.id === added?.id)
+  if (asset) asset.cleared = true
   return asset
 }
 
@@ -63,7 +66,8 @@ export function turnPicture(layer: Layer, by: 1 | -1): void {
 
 /** Whether a picture already had its background removed (or was cut out of one that did). */
 export function backgroundRemoved(asset: Asset | null | undefined): boolean {
-  return !!asset?.name.includes(NO_BACKGROUND)
+  // (Projects saved before `cleared` only have the name to go by.)
+  return !!asset && (!!asset.cleared || asset.name.includes(NO_BACKGROUND))
 }
 
 /**
@@ -563,8 +567,8 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   pctx.globalCompositeOperation = 'destination-in'
   pctx.drawImage(stencil, x0, y0, bw, bh, 0, 0, bw, bh)
 
-  const n = project.layers.filter((l) => /^Part \d+$/.test(l.name)).length + 1
-  const asset = await addImageAsset(piece, `${layerAsset(layer)?.name ?? 'Drawing'} part ${n}`)
+  const name = nextLayerName()
+  const asset = await addImageAsset(piece, name)
   const source = layerAsset(layer)
   if (!asset || !source) {
     toast("Couldn't cut that part out")
@@ -581,7 +585,7 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
     tiltOf(layer)
   )
   project.selectedId = layer.id
-  const created = makeLayer('media', `Part ${n}`, {
+  const created = makeLayer('media', name, {
     ...layer.props,
     assetId: asset.id,
     // The part was cut out the way it's shown, so it's already turned.
@@ -609,6 +613,6 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   project.selectedId = created.id
   project.panel = 'Properties'
   toast(
-    `Cut out as “Part ${n}”. Set it to pulse, float or glow in Properties, then click the next part.`
+    `Cut out as “${name}”. Set it to pulse, float or glow in Properties, then click the next part.`
   )
 }

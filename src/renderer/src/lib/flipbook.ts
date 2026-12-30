@@ -14,7 +14,8 @@ import {
   project,
   removeLayer,
   toast,
-  type Layer
+  type Layer,
+  nextLayerName
 } from './project.svelte'
 import { importFiles, useAssetInLayer } from './media'
 import { renderLayers } from './render'
@@ -132,8 +133,6 @@ export async function makeFlipbook(ids: string[]): Promise<void> {
  * Drawing N with the next number, with the brush picked.
  */
 export function addDrawingLayer(): void {
-  const used = project.layers.map((l) => Number(/^Drawing (\d+)$/.exec(l.name)?.[1]) || 0)
-  const next = Math.max(0, ...used) + 1
   const drawings = project.layers.filter((l) => l.kind === 'blank').length
   if (drawings >= FLIPBOOK_MAX_DRAWINGS) {
     toast(
@@ -143,6 +142,6 @@ export function addDrawingLayer(): void {
   }
   // addLayer puts it above the selected layer: select the top one first.
   if (project.layers.length) project.selectedId = project.layers[0].id
-  if (!addLayer(makeLayer('blank', `Drawing ${next}`))) return
+  if (!addLayer(makeLayer('blank', nextLayerName()))) return
   project.tool = 'brush'
 }
