@@ -3,7 +3,7 @@
 // Undo puts both back.
 import { keys } from './keys'
 import { FORMATS, layerAsset, project, removeLayer, toast, type Layer } from './project.svelte'
-import { mediaRect, shapePath } from './render'
+import { mediaRect, shapePath, turnsOf } from './render'
 import { eraseWith } from './masks'
 
 /** Matches the size masks are kept at (see masks.ts). */
@@ -43,8 +43,14 @@ export function cutOutOfLayerBelow(shape: Layer): void {
     sheetW = asset.width
     sheetH = asset.height
     place = (ctx, s) => {
-      ctx.scale((s * sheetW) / rect.w, (s * sheetH) / rect.h)
-      ctx.translate(-rect.x, -rect.y)
+      // From the canvas to the picture, turned back if it's shown sideways.
+      const turns = turnsOf(target)
+      const [shownW, shownH] = turns % 2 ? [sheetH, sheetW] : [sheetW, sheetH]
+      ctx.scale(s, s)
+      ctx.translate(sheetW / 2, sheetH / 2)
+      ctx.rotate((-turns * Math.PI) / 2)
+      ctx.scale(shownW / rect.w, shownH / rect.h)
+      ctx.translate(-rect.x - rect.w / 2, -rect.y - rect.h / 2)
     }
   }
   const s = Math.min(1, MAX_SIDE / Math.max(sheetW, sheetH))

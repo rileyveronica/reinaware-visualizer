@@ -11,7 +11,7 @@
     type Layer
   } from '../lib/project.svelte'
   import { importFiles, removeAudio, syncVideos, useAsSong } from '../lib/media'
-  import { clearMulti, multi } from '../lib/selection.svelte'
+  import { clearMulti, deletePicked, multi } from '../lib/selection.svelte'
   import { mergeLayers } from '../lib/merge'
   import { hasSound, isMuted } from '../lib/sound'
   import { makeFlipbook } from '../lib/flipbook'
@@ -111,7 +111,7 @@
     dragId = overId = null
   }
 
-  // ---- Selecting several layers (for Merge) ----
+  // ---- Selecting several layers (to merge, delete or make a Flipbook) ----
   let anchorId: string | null = null
   // Ignore ids of layers that were deleted since.
   const picked = $derived(multi.ids.filter((id) => project.layers.some((l) => l.id === id)))
@@ -160,15 +160,24 @@
     <span><b>{picked.length}</b> layers selected</span>
     <button class="btn small primary" onclick={() => void mergeLayers(picked)}>Merge</button>
     <button
-      class="btn small"
+      class="btn small two-lines"
       title="Show these layers one after another, like a flipbook (bottom layer first)"
       disabled={sequencing}
       onclick={() => void flipbook(picked)}
     >
-      {#if sequencing}<span class="spinner" aria-hidden="true"></span> Sequencing…{:else}Make
-        Flipbook{/if}
+      {#if sequencing}<span class="spinner" aria-hidden="true"></span> Sequencing…{:else}Make<br
+        />Flipbook{/if}
     </button>
     <button class="btn small" onclick={clearMulti}>Cancel</button>
+    <button
+      class="btn small trash"
+      title="Delete these {picked.length} layers"
+      aria-label="Delete these {picked.length} layers"
+      disabled={sequencing}
+      onclick={deletePicked}
+    >
+      <Icon path={ICONS.trash} size={15} />
+    </button>
   </div>
 {:else if project.layers.length > 1}
   <p class="multi-tip">
@@ -404,8 +413,9 @@
 
   .multi-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     padding: 6px 8px;
     margin-bottom: 6px;
     border: 1px solid rgba(63, 240, 255, 0.55);
@@ -414,8 +424,9 @@
     font-size: 12px;
   }
 
-  .multi-bar span {
-    flex: 1;
+  /* The count has its own line, so all four buttons fit below it. */
+  .multi-bar > span {
+    flex: 1 0 100%;
   }
 
   .multi-tip {
@@ -427,6 +438,23 @@
   .btn.small {
     padding: 3px 10px;
     font-size: 12px;
+  }
+
+  .two-lines {
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .btn.trash {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    padding: 5px 7px;
+  }
+
+  .btn.trash:hover:not(:disabled) {
+    color: #ff7b7b;
+    border-color: #ff7b7b;
   }
 
   .btn.primary {

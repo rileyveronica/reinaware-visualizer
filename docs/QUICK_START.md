@@ -167,12 +167,13 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 Draw something on paper, take a photo with your phone, and make its parts move.
 
 1. **Import** the photo in the **Assets** tab (iPhone HEIC photos are turned into JPG for you, saved next to the photo)
-2. In Properties, click **Remove white background** (hover the **i** for tips). The paper
+2. Sideways? In Properties, click **Rotate left** or **Rotate right**
+3. Click **Remove white background** (hover the **i** for tips). The paper
    becomes see-through and only your lines stay, so the drawing can sit on top of a video
-3. Press **M** (Select parts) and **click a line**: that part gets its own layer, in the same spot
-4. Parts that touch or cross another (a ring across a heart)? **Paint over** just that part
+4. Press **M** (Select parts) and **click a line**: that part gets its own layer, in the same spot
+5. Parts that touch or cross another (a ring across a heart)? **Paint over** just that part
    with the Select tool instead. Where it crosses, both parts keep their lines
-5. Select each part and animate it in Properties: **Pulse on beat**, **Float**, **Glow**,
+6. Select each part and animate it in Properties: **Pulse on beat**, **Float**, **Glow**,
    **Glow on beat**. **Recolor** makes black lines show up on dark videos
 
 > **⭐ Tip: one photo, many drawings.** Draw several things on the same sheet of paper,
@@ -376,6 +377,7 @@ Draw one picture on each layer and play them in turn, like a flipbook.
 
 - ⌘-click every drawing in Layers and click **Make Flipbook**. The drawings become one
   Flipbook layer that plays them in turn, bottom layer first (⌘Z brings the drawings back)
+- The **trash can** next to it (or the Delete key) deletes every layer you selected
 - In Properties, pick the **Flipbook speed** (4, 6, 8 or 12 drawings a second), the **Next
   drawing** (at that speed, every beat or every half beat) and how it **Plays** (loop, back
   and forth, or once)

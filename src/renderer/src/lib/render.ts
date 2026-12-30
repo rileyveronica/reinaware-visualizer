@@ -72,8 +72,46 @@ function pulseScale(layer: Layer, t: number): number {
 // ---- Image and video layers ---------------------------------------------------
 
 /** Where an image/video layer is drawn, before any beat pulse. */
+/** Quarter turns clockwise a picture or video is shown at: 0 to 3. */
+export function turnsOf(layer: Layer): number {
+  return (((Math.round(Number(layer.props.turn) || 0) % 4) + 4) % 4) as number
+}
+
+/** Draw a picture turned by quarter turns, filling the box x, y, w, h (its shape once turned). */
+export function drawTurned(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  turns: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): void {
+  if (!turns) {
+    ctx.drawImage(img, x, y, w, h)
+    return
+  }
+  const [iw, ih] = turns % 2 ? [h, w] : [w, h]
+  ctx.save()
+  ctx.translate(x + w / 2, y + h / 2)
+  ctx.rotate((turns * Math.PI) / 2)
+  ctx.drawImage(img, -iw / 2, -ih / 2, iw, ih)
+  ctx.restore()
+}
+
+/** A point in the shown box (0..1 each way) as a point in the unturned picture (0..1). */
+export function unturn(turns: number, u: number, v: number): { u: number; v: number } {
+  if (turns === 1) return { u: v, v: 1 - u }
+  if (turns === 2) return { u: 1 - u, v: 1 - v }
+  if (turns === 3) return { u: 1 - v, v: u }
+  return { u, v }
+}
+
 export function mediaRect(layer: Layer, w: number, h: number): Box | null {
-  const asset = layerAsset(layer)
+  const picture = layerAsset(layer)
+  // Its shape as shown: turned sideways, width and height trade places.
+  const asset =
+    picture && turnsOf(layer) % 2 ? { width: picture.height, height: picture.width } : picture
   if (!asset || !asset.width || !asset.height) return null
   const fit = str(layer, 'fit')
   if (fit === 'cover' || fit === 'contain') {
@@ -130,11 +168,12 @@ function drawMediaLayer(
     if (beat > 0) ctx.filter = `brightness(${1 + beat * 0.6})`
   }
 
+  const turns = turnsOf(layer)
   const mask = masks.get(layer.id)
   const filter = filterOf(layer)
   const filtered = filter.filter !== 'none'
   if (!mask && !filtered && !recolor) {
-    ctx.drawImage(el, dx, dy, dw, dh)
+    drawTurned(ctx, el, turns, dx, dy, dw, dh)
     return
   }
   // Apply the eraser mask (and filter) on a scratch canvas, then draw the result.
@@ -151,10 +190,10 @@ function drawMediaLayer(
   const sc = scratch.getContext('2d')!
   sc.clearRect(0, 0, sw, sh)
   sc.globalCompositeOperation = 'source-over'
-  sc.drawImage(el, 0, 0, sw, sh)
+  drawTurned(sc, el, turns, 0, 0, sw, sh)
   if (mask) {
     sc.globalCompositeOperation = 'destination-in'
-    sc.drawImage(mask, 0, 0, sw, sh)
+    drawTurned(sc, mask, turns, 0, 0, sw, sh)
   }
   if (recolor) {
     // Every visible pixel takes the ink color, keeping its see-through edges.
