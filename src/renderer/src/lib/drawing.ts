@@ -15,10 +15,12 @@ import {
   type Layer
 } from './project.svelte'
 import { importFiles, mediaElements } from './media'
-import { mediaRect } from './render'
+import { drawTurned, mediaRect, turnsOf } from './render'
 import { eraseWith, masks } from './masks'
 
 const WORK_MAX = 2400
+/** Added to the name of a picture whose paper was removed. */
+const NO_BACKGROUND = '(no background)'
 
 type Pt = { x: number; y: number }
 
@@ -43,7 +45,26 @@ async function addImageAsset(canvas: HTMLCanvasElement, name: string): Promise<A
   return asset
 }
 
+// ---- Turn it ---------------------------------------------------------------------------
+
+/** Turn a picture or video a quarter turn: 1 to the right, -1 to the left. It keeps its size. */
+export function turnPicture(layer: Layer, by: 1 | -1): void {
+  const { width: W, height: H } = FORMATS[project.format]
+  const before = mediaRect(layer, W, H)
+  layer.props.turn = (turnsOf(layer) + by + 4) % 4
+  if (!before || layer.props.fit !== 'free') return
+  // Its height is now what its width was. One that fit the frame still fits.
+  const inside = before.w <= W + 1 && before.h <= H + 1
+  const fits = inside ? Math.min(1, H / before.w, W / before.h) : 1
+  layer.props.scale = (before.w * fits) / H
+}
+
 // ---- Remove the paper -----------------------------------------------------------------
+
+/** Whether a picture already had its background removed (or was cut out of one that did). */
+export function backgroundRemoved(asset: Asset | null | undefined): boolean {
+  return !!asset?.name.includes(NO_BACKGROUND)
+}
 
 /**
  * Make the paper behind a drawing transparent, keeping the ink. `strength` 0..1: higher
@@ -93,7 +114,7 @@ export async function removeBackground(layer: Layer, strength: number): Promise<
   }
   ctx.putImageData(image, 0, 0)
 
-  const out = await addImageAsset(canvas, `${asset.name} (no background)`)
+  const out = await addImageAsset(canvas, `${asset.name} ${NO_BACKGROUND}`)
   if (!out) {
     toast("Couldn't remove the background")
     return
@@ -228,15 +249,19 @@ function workImage(layer: Layer): Work | null {
   const rect = mediaRect(layer, W, H)
   if (!img || !rect) return null
   const k = Math.min(1, WORK_MAX / Math.max(img.naturalWidth, img.naturalHeight))
-  const w = Math.max(1, Math.round(img.naturalWidth * k))
-  const h = Math.max(1, Math.round(img.naturalHeight * k))
+  // As shown: a picture turned sideways is worked on sideways.
+  const turns = turnsOf(layer)
+  const [iw, ih] =
+    turns % 2 ? [img.naturalHeight, img.naturalWidth] : [img.naturalWidth, img.naturalHeight]
+  const w = Math.max(1, Math.round(iw * k))
+  const h = Math.max(1, Math.round(ih * k))
   const canvas = blankCanvas(w, h)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(img, 0, 0, w, h)
+  drawTurned(ctx, img, turns, 0, 0, w, h)
   const mask = masks.get(layer.id)
   if (mask) {
     ctx.globalCompositeOperation = 'destination-in'
-    ctx.drawImage(mask, 0, 0, w, h)
+    drawTurned(ctx, mask, turns, 0, 0, w, h)
     ctx.globalCompositeOperation = 'source-over'
   }
   const data = ctx.getImageData(0, 0, w, h).data
@@ -552,6 +577,8 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   const created = makeLayer('media', `Part ${n}`, {
     ...layer.props,
     assetId: asset.id,
+    // The part was cut out the way it's shown, so it's already turned.
+    turn: 0,
     fit: 'free',
     cropX: 0.5,
     cropY: 0.5,
@@ -564,7 +591,14 @@ async function cut(work: Work, part: Uint8Array, keep?: Uint8Array): Promise<voi
   if (layer.clips) created.clips = layer.clips.map((c) => ({ ...c }))
   if (!addLayer(created)) return
   // ...and out of the original.
-  eraseWith(layer.id, source.width, source.height, leaves)
+  const turns = turnsOf(layer)
+  let hole = leaves
+  if (turns) {
+    // The eraser works on the unturned picture: turn the stencil back.
+    hole = turns % 2 ? blankCanvas(h, w) : blankCanvas(w, h)
+    drawTurned(hole.getContext('2d')!, leaves, 4 - turns, 0, 0, hole.width, hole.height)
+  }
+  eraseWith(layer.id, source.width, source.height, hole)
   project.selectedId = created.id
   project.panel = 'Properties'
   toast(

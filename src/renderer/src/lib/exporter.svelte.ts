@@ -12,7 +12,7 @@ import {
 } from './project.svelte'
 import { mediaElements, pause, seek, sourcePaths, videoLeads } from './media'
 import { songEnd, soundPieces } from './sound'
-import { layerTiming, mediaRect, renderFrame, videoOverride } from './render'
+import { layerTiming, mediaRect, renderFrame, turnsOf, videoOverride } from './render'
 import { glowOnce } from './glowonce'
 
 export type Quality = Resolution
@@ -117,7 +117,7 @@ async function openDecoders(width: number, height: number): Promise<Map<string, 
     let drawn = 0
     for (const l of users) {
       const r = mediaRect(l, width, height)
-      if (r) drawn = Math.max(drawn, (r.w / asset.width) * 1.15)
+      if (r) drawn = Math.max(drawn, ((turnsOf(l) % 2 ? r.h : r.w) / asset.width) * 1.15)
     }
     const k = Math.min(1, drawn || 1)
     const handle = await window.api.videoFramesOpen(path, asset.width * k, asset.height * k)

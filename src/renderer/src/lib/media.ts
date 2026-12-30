@@ -625,6 +625,7 @@ export function useAssetInLayer(
     ...makeLayer('media', '').props,
     ...keep,
     assetId: asset.id,
+    turn: 0,
     isVideo: video ? 1 : 0,
     loop,
     cut: 1,

@@ -19,7 +19,7 @@
     toast,
     TOOLS
   } from './lib/project.svelte'
-  import { clipPick, transitionPick } from './lib/selection.svelte'
+  import { clipPick, deletePicked, multi, transitionPick } from './lib/selection.svelte'
   import { captionRows, slideCaptions } from './lib/captions'
   import { importFiles, seek, togglePlay } from './lib/media'
   import { TOOL_INFO } from './lib/icons'
@@ -99,6 +99,11 @@
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       // Shift-Delete is also the old "cut" shortcut: don't let it cut the layer too.
       e.preventDefault()
+      // Several layers picked in the Layers panel: all of them.
+      if (multi.ids.filter((id) => project.layers.some((l) => l.id === id)).length >= 2) {
+        deletePicked()
+        return
+      }
       const layer = selectedLayer()
       if (!layer) {
         // A block on the Transitions row: back to a plain cut.

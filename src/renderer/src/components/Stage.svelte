@@ -27,7 +27,15 @@
     type Layer
   } from '../lib/project.svelte'
   import { addAssetLayer, importFiles, seek, setVideoEditor, togglePlay } from '../lib/media'
-  import { drawLayer, layerBox, mediaRect, renderFrame, shapePath } from '../lib/render'
+  import {
+    drawLayer,
+    layerBox,
+    mediaRect,
+    renderFrame,
+    shapePath,
+    turnsOf,
+    unturn
+  } from '../lib/render'
   import { preview } from '../lib/preview.svelte'
   import { exporter, SHORT_SIDE } from '../lib/exporter.svelte'
   import { hasMask, paintMask, paints, paintStroke, stampOnPaint } from '../lib/masks'
@@ -584,11 +592,12 @@
       const rect = mediaRect(layer, W, H)
       const asset = layerAsset(layer)
       if (!rect || !asset) return
-      const uv = (p: { x: number; y: number }): { u: number; v: number } => ({
-        u: (p.x - rect.x) / rect.w,
-        v: (p.y - rect.y) / rect.h
-      })
-      paintMask(layer.id, asset.width, asset.height, uv(a), uv(b), brushPx() / rect.w, erase)
+      const turns = turnsOf(layer)
+      const uv = (p: { x: number; y: number }): { u: number; v: number } =>
+        unturn(turns, (p.x - rect.x) / rect.w, (p.y - rect.y) / rect.h)
+      // The brush is measured against the picture's own width, wherever that side is now.
+      const radius = brushPx() / (turns % 2 ? rect.h : rect.w)
+      paintMask(layer.id, asset.width, asset.height, uv(a), uv(b), radius, erase)
     } else if (layer.kind === 'blank') {
       paintStroke(
         layer.id,

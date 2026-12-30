@@ -32,7 +32,7 @@
   import { clearMask, clearPaint, hasMask, paints } from '../lib/masks'
   import { applyFilter, FILTER_DEFAULTS, FILTERS, filterOf } from '../lib/filters'
   import type { Layer } from '../lib/project.svelte'
-  import { removeBackground } from '../lib/drawing'
+  import { backgroundRemoved, removeBackground, turnPicture } from '../lib/drawing'
   import { canSplit, splitFrame } from '../lib/circuitsplit'
   import { canCutOut, cutOutOfLayerBelow, layerBelow } from '../lib/cutout'
 
@@ -382,7 +382,30 @@
         <button class="btn" onclick={() => (picking = true)}>Change…</button>
       </div>
     {/if}
-    {#if asset?.kind === 'image' && !layer.props.frames}
+    {#if asset && !layer.props.frames}
+      <div class="turn">
+        <button
+          class="btn"
+          title="Turn it a quarter turn to the left"
+          onclick={() => turnPicture(layer, -1)}
+        >
+          ↺ Rotate left
+        </button>
+        <button
+          class="btn"
+          title="Turn it a quarter turn to the right"
+          onclick={() => turnPicture(layer, 1)}
+        >
+          ↻ Rotate right
+        </button>
+      </div>
+    {/if}
+    {#if asset?.kind === 'image' && !layer.props.frames && backgroundRemoved(asset)}
+      <p class="clean-hint removed">
+        Background removed. Use the <b>Select tool (M)</b> and click a part of the drawing to give it
+        its own layer.
+      </p>
+    {:else if asset?.kind === 'image' && !layer.props.frames}
       <div class="clean">
         <p class="clean-title">Photo of a drawing on paper? Make the paper see-through:</p>
         <div class="clean-row">
@@ -763,6 +786,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .removed {
+    margin-bottom: 12px;
+  }
+
+  .turn {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
   }
 
   .clean {
