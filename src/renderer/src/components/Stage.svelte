@@ -34,7 +34,9 @@
     renderFrame,
     shapePath,
     turnsOf,
-    unturn
+    unturn,
+    spinPoint,
+    tiltOf
   } from '../lib/render'
   import { preview } from '../lib/preview.svelte'
   import { exporter, SHORT_SIDE } from '../lib/exporter.svelte'
@@ -226,12 +228,17 @@
     for (const other of project.layers) {
       if (other.id === layer.id || !multi.ids.includes(other.id)) continue
       const b = layerBox(other, size.width, size.height)
-      if (b) ctx.strokeRect(b.x, b.y, b.w, b.h)
+      if (!b) continue
+      ctx.save()
+      tiltWith(ctx, other, b)
+      ctx.strokeRect(b.x, b.y, b.w, b.h)
+      ctx.restore()
     }
     ctx.restore()
     const box = layerBox(layer, size.width, size.height)
     if (!box) return
     ctx.save()
+    tiltWith(ctx, layer, box)
     ctx.strokeStyle = 'rgba(255,255,255,0.85)'
     ctx.lineWidth = k
     ctx.setLineDash([5 * k, 4 * k])
@@ -267,6 +274,13 @@
     const rot = rotateHandle(layer, box)
     if (rot) drawRotateHandle(ctx, rot.x, rot.y)
     ctx.restore()
+  }
+
+  /** Draw a tilted picture's outline and handles tilted along with it. */
+  function tiltWith(ctx: CanvasRenderingContext2D, layer: Layer, b: Box): void {
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2)
+    ctx.rotate(tiltOf(layer))
+    ctx.translate(-b.x - b.w / 2, -b.y - b.h / 2)
   }
 
   /** A pink circle with two curved arrows: the rotate handle. */
@@ -428,7 +442,16 @@
     if (layer.kind === 'circuit' && !canRotate(layer)) return null
     if (layer.kind === 'ornament' && !ornamentTurns(layer)) return null
     const off = 18 * screenScale()
-    return { x: box.x + box.w + off, y: box.y - off }
+    const spot = { x: box.x + box.w + off, y: box.y - off }
+    if (layer.kind !== 'media') return spot
+    // A picture can reach the frame's edge or past it: keep its handle inside, in reach.
+    const tilt = tiltOf(layer)
+    const seen = spinPoint(spot, box, tilt)
+    const inside = {
+      x: Math.min(size.width - off, Math.max(off, seen.x)),
+      y: Math.min(size.height - off, Math.max(off, seen.y))
+    }
+    return spinPoint(inside, box, -tilt)
   }
 
   function rotateAt(p: { x: number; y: number }): Layer | null {
@@ -437,7 +460,8 @@
     const box = layerBox(layer, size.width, size.height)
     const h = box && rotateHandle(layer, box)
     if (!h) return null
-    return Math.hypot(p.x - h.x, p.y - h.y) <= 13 * screenScale() ? layer : null
+    const q = spinPoint(p, box, -tiltOf(layer))
+    return Math.hypot(q.x - h.x, q.y - h.y) <= 13 * screenScale() ? layer : null
   }
 
   type Pt = { x: number; y: number }
@@ -502,8 +526,9 @@
     const box = layerBox(layer, size.width, size.height)
     if (!box) return null
     const reach = 10 * screenScale()
+    const q = spinPoint(p, box, -tiltOf(layer))
     const near = ([x, y]: [number, number]): boolean =>
-      Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach
+      Math.abs(q.x - x) <= reach && Math.abs(q.y - y) <= reach
     const i = corners(box).findIndex(near)
     if (i >= 0) return { layer, box, corner: i }
     // Side handles are 4 (top) to 7 (left).
@@ -593,8 +618,10 @@
       const asset = layerAsset(layer)
       if (!rect || !asset) return
       const turns = turnsOf(layer)
-      const uv = (p: { x: number; y: number }): { u: number; v: number } =>
-        unturn(turns, (p.x - rect.x) / rect.w, (p.y - rect.y) / rect.h)
+      const uv = (at: { x: number; y: number }): { u: number; v: number } => {
+        const p = spinPoint(at, rect, -tiltOf(layer))
+        return unturn(turns, (p.x - rect.x) / rect.w, (p.y - rect.y) / rect.h)
+      }
       // The brush is measured against the picture's own width, wherever that side is now.
       const radius = brushPx() / (turns % 2 ? rect.h : rect.w)
       paintMask(layer.id, asset.width, asset.height, uv(a), uv(b), radius, erase)
@@ -697,7 +724,8 @@
         if (!l.visible) return false
         const b = layerBox(l, size.width, size.height)
         if (!b) return isCover(l) && l.id === project.selectedId
-        return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
+        const q = spinPoint(p, b, -tiltOf(l))
+        return q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h
       }
       // Where layers overlap, keep hold of what's already selected (or picked as a group).
       const hit =
