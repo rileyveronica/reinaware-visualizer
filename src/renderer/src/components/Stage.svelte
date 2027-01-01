@@ -1687,7 +1687,6 @@
   }
 
   .hint {
-    pointer-events: none;
     position: absolute;
     left: 50%;
     top: 6%;
@@ -1702,7 +1701,12 @@
     background: rgba(10, 8, 20, 0.6);
     color: var(--muted);
     pointer-events: none;
-    white-space: nowrap;
+    /* One line if there's room; on a narrow canvas the words wrap inside it. */
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    text-align: center;
+    text-wrap: balance;
   }
 
   .hint strong {
