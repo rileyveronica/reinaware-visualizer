@@ -28,7 +28,9 @@ export function drawWithOneGlow(
   box: Box | null,
   w: number,
   h: number,
-  draw: (c: CanvasRenderingContext2D) => void
+  draw: (c: CanvasRenderingContext2D) => void,
+  /** How many times the glow is laid down: 2 where many glows overlap, 1 along single lines. */
+  coats = 2
 ): void {
   if (!glowOnce.on) {
     draw(ctx)
@@ -91,10 +93,9 @@ export function drawWithOneGlow(
   ctx.globalCompositeOperation = op as GlobalCompositeOperation
   if (blur > 0) {
     // A shadow of blur B spreads like a blur of B / 2. Many overlapping shadows add up,
-    // so the glow is laid down twice.
+    // so the glow is usually laid down twice.
     ctx.filter = `blur(${(blur / 2).toFixed(1)}px)`
-    ctx.drawImage(scratch, x0, y0, rw, rh, x0, y0, rw, rh)
-    ctx.drawImage(scratch, x0, y0, rw, rh, x0, y0, rw, rh)
+    for (let i = 0; i < coats; i++) ctx.drawImage(scratch, x0, y0, rw, rh, x0, y0, rw, rh)
     ctx.filter = 'none'
   }
   ctx.drawImage(scratch, x0, y0, rw, rh, x0, y0, rw, rh)

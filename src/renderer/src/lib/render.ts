@@ -1344,7 +1344,18 @@ export function drawLayer(
         drawAntlers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'fractal':
-        drawFractal(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        // The ones made of hundreds of glowing lines get a single glow: a tree did 1,000
+        // blurs a frame. (Anywhere in the frame: a swaying tree leaves its box.)
+        if (['tree', 'koch', 'dragon'].includes(str(layer, 'fractal')))
+          drawWithOneGlow(
+            ctx,
+            null,
+            w,
+            h,
+            (c) => drawFractal(c, layer, w, h, t, beatEnvelope(t, num(layer, 'every'))),
+            1
+          )
+        else drawFractal(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
         break
       case 'flower':
         drawFlowers(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
