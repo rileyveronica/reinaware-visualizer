@@ -1054,6 +1054,9 @@
   const showing = $derived(pages().findIndex((p) => p.id === pageAt(project.time)?.id) + 1)
 
   const toolName = $derived(TOOL_INFO[project.tool].label.split(':')[0])
+
+  /** The shape bar is short on room: a few colors, then the picker for any other. */
+  const SHAPE_SWATCHES = SWATCHES.slice(0, 5)
 </script>
 
 <svelte:window onkeydown={onZoomKey} />
@@ -1200,7 +1203,7 @@
         </label>
       {/if}
       <div class="swatches">
-        {#each SWATCHES.slice(0, 7) as s (s)}
+        {#each SHAPE_SWATCHES as s (s)}
           <button
             class="sw"
             class:on={project.brushColor === s}
@@ -1209,11 +1212,14 @@
             onclick={() => (project.brushColor = s)}
           ></button>
         {/each}
+        <label
+          class="sw custom"
+          class:on={!SHAPE_SWATCHES.includes(project.brushColor)}
+          title="Pick any color"
+        >
+          <input type="color" aria-label="Pick any color" bind:value={project.brushColor} />
+        </label>
       </div>
-      <span class="note">
-        Drag on the canvas to draw · hold Shift for equal sides · press Delete to remove the
-        selected shape
-      </span>
     {:else}
       <span class="note">
         Drag images, shapes, text and rings to move them. Drop files or assets on the canvas to add
