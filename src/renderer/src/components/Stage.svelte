@@ -1055,11 +1055,32 @@
 
   const toolName = $derived(TOOL_INFO[project.tool].label.split(':')[0])
 
-  /** The shape bar is short on room: a few colors, then the picker for any other. */
-  const SHAPE_SWATCHES = SWATCHES.slice(0, 5)
+  /** The line and shape bars are short on room: a few colors, then the picker for any other. */
+  const FEW_SWATCHES = SWATCHES.slice(0, 5)
 </script>
 
 <svelte:window onkeydown={onZoomKey} />
+
+{#snippet fewColors(what: string)}
+  <div class="swatches">
+    {#each FEW_SWATCHES as s (s)}
+      <button
+        class="sw"
+        class:on={project.brushColor === s}
+        style="background:{s}"
+        aria-label="{what} color {s}"
+        onclick={() => (project.brushColor = s)}
+      ></button>
+    {/each}
+    <label
+      class="sw custom"
+      class:on={!FEW_SWATCHES.includes(project.brushColor)}
+      title="Pick any color"
+    >
+      <input type="color" aria-label="Pick any color" bind:value={project.brushColor} />
+    </label>
+  </div>
+{/snippet}
 
 <section class="stage">
   <div class="options">
@@ -1129,21 +1150,7 @@
           style="--fill:{((thickness - 0.03) / 0.97) * 100}%"
         />
       </label>
-      <div class="swatches">
-        {#each SWATCHES.slice(0, 7) as s (s)}
-          <button
-            class="sw"
-            class:on={project.brushColor === s}
-            style="background:{s}"
-            aria-label="Line color {s}"
-            onclick={() => (project.brushColor = s)}
-          ></button>
-        {/each}
-      </div>
-      <span class="note">
-        Drag to draw a line · ends snap to other lines · drag an end to pivot · Shift for straight
-        angles · Delete removes the selected line
-      </span>
+      {@render fewColors('Line')}
     {:else if project.tool === 'text'}
       <span class="note">Click on the canvas where you want the words, then type them</span>
     {:else if project.tool === 'select'}
@@ -1202,24 +1209,7 @@
           />
         </label>
       {/if}
-      <div class="swatches">
-        {#each SHAPE_SWATCHES as s (s)}
-          <button
-            class="sw"
-            class:on={project.brushColor === s}
-            style="background:{s}"
-            aria-label="Shape color {s}"
-            onclick={() => (project.brushColor = s)}
-          ></button>
-        {/each}
-        <label
-          class="sw custom"
-          class:on={!SHAPE_SWATCHES.includes(project.brushColor)}
-          title="Pick any color"
-        >
-          <input type="color" aria-label="Pick any color" bind:value={project.brushColor} />
-        </label>
-      </div>
+      {@render fewColors('Shape')}
     {:else}
       <span class="note">
         Drag images, shapes, text and rings to move them. Drop files or assets on the canvas to add

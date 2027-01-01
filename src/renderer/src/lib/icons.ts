@@ -42,6 +42,7 @@ export const TOOL_INFO: Record<
     label: 'Line: drag to draw a neon line',
     key: 'N',
     ready: true,
+    tip: 'Drag to draw a line. Ends snap to other lines. Drag an end to pivot it. Hold Shift for straight angles. Press Delete to remove the selected line.',
     path: 'M4 20 20 4'
   },
   shape: {
