@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { project, toast, type Tool } from '../lib/project.svelte'
+  import { project, type Tool } from '../lib/project.svelte'
   import { TOOL_INFO } from '../lib/icons'
 
   /** Opens in the web browser (the main process sends new-window links there). */
@@ -8,14 +8,8 @@
   const groups: Tool[][] = [
     ['move', 'select'],
     ['brush', 'eraser', 'line', 'shape', 'text'],
-    ['neon', 'eyedropper', 'zoom']
+    ['zoom']
   ]
-
-  function pick(tool: Tool): void {
-    // Tools that aren't ready yet only explain themselves; the current tool stays.
-    if (TOOL_INFO[tool].ready) project.tool = tool
-    else toast(`${TOOL_INFO[tool].label} is coming in a later version`)
-  }
 </script>
 
 <nav aria-label="Tools">
@@ -25,20 +19,14 @@
       <button
         class="tool"
         class:on={project.tool === tool}
-        class:soon={!TOOL_INFO[tool].ready}
-        title={TOOL_INFO[tool].tip
-          ? undefined
-          : `${TOOL_INFO[tool].label} (${TOOL_INFO[tool].key})${TOOL_INFO[tool].ready ? '' : ' · coming soon'}`}
         aria-label={TOOL_INFO[tool].label}
-        onclick={() => pick(tool)}
+        onclick={() => (project.tool = tool)}
       >
         <svg viewBox="0 0 24 24"><path d={TOOL_INFO[tool].path} /></svg>
-        {#if TOOL_INFO[tool].tip}
-          <span class="tip" aria-hidden="true">
-            <b>{TOOL_INFO[tool].label.split(':')[0]} ({TOOL_INFO[tool].key})</b>
-            {TOOL_INFO[tool].tip}
-          </span>
-        {/if}
+        <span class="tip" aria-hidden="true">
+          <b>{TOOL_INFO[tool].label.split(':')[0]} ({TOOL_INFO[tool].key})</b>
+          {TOOL_INFO[tool].tip}
+        </span>
       </button>
     {/each}
   {/each}
@@ -118,10 +106,6 @@
   .tool:hover {
     background: var(--panel-2);
     color: var(--text);
-  }
-
-  .tool.soon {
-    opacity: 0.55;
   }
 
   .tool.on {

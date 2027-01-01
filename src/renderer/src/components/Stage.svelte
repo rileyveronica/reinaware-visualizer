@@ -843,10 +843,7 @@
       )
       if (!added) return
       drag = { mode: 'shape', layer: selectedLayer()!, sx: p.x, sy: p.y, into }
-    } else {
-      toast(`${TOOL_INFO[tool].label} is coming in a later version`)
-      return
-    }
+    } else return
     overlay.setPointerCapture(e.pointerId)
   }
 
@@ -1151,8 +1148,6 @@
         />
       </label>
       {@render fewColors('Line')}
-    {:else if project.tool === 'text'}
-      <span class="note">Click on the canvas where you want the words, then type them</span>
     {:else if project.tool === 'select'}
       <label class="size" title="How wide the paint-over brush is">
         Paint size
@@ -1165,15 +1160,6 @@
           style="--fill:{((project.brushSize - 0.005) / 0.245) * 100}%"
         />
       </label>
-      <span class="note">
-        Click a line in a drawing to give that part its own layer · parts that touch or cross: paint
-        over just that part · remove the background first (Properties)
-      </span>
-    {:else if project.tool === 'zoom'}
-      <span class="note">
-        Click to zoom in · Option/Alt-click to zoom out · drag to move around · 0 fits the canvas.
-        With any tool: pinch or {keys('⌘ + scroll')} to zoom, scroll to move around
-      </span>
     {:else if project.tool === 'shape'}
       <div class="shapes">
         {#each SHAPES as s (s)}
@@ -1210,11 +1196,6 @@
         </label>
       {/if}
       {@render fewColors('Shape')}
-    {:else}
-      <span class="note">
-        Drag images, shapes, text and rings to move them. Drop files or assets on the canvas to add
-        them.
-      </span>
     {/if}
     {#if project.type === 'video' && !project.flipbook}
       <div
@@ -1287,26 +1268,6 @@
           <strong>Drop images, videos or a song here</strong>
           <span>or click an effect in the Effects tab to add a layer. Space plays.</span>
         </div>
-      {/if}
-    </div>
-
-    <div
-      class="zoomctl"
-      title={keys(
-        'Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit'
-      )}
-    >
-      <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => zoomStep(-1)}>
-        −
-      </button>
-      <button class="pct" aria-label="Fit canvas to window" onclick={zoomFit}>
-        {Math.round(zoom * 100)}%
-      </button>
-      <button aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => zoomStep(1)}>
-        +
-      </button>
-      {#if zoom !== 1 || panX || panY}
-        <button class="fit" onclick={zoomFit}>Fit</button>
       {/if}
     </div>
   </div>
@@ -1388,6 +1349,24 @@
         </div>
       {/if}
     {/if}
+
+    <div
+      class="zoomctl"
+      title={keys(
+        'Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit'
+      )}
+    >
+      <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => zoomStep(-1)}>
+        −
+      </button>
+      <button class="pct" aria-label="Fit canvas to window" onclick={zoomFit}>
+        {Math.round(zoom * 100)}%
+      </button>
+      <button aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => zoomStep(1)}>
+        +
+      </button>
+      <button class="fit" disabled={zoom === 1 && !panX && !panY} onclick={zoomFit}>Fit</button>
+    </div>
   </div>
 </section>
 
@@ -1611,9 +1590,6 @@
   }
 
   .zoomctl {
-    position: absolute;
-    left: 12px;
-    bottom: 8px;
     display: flex;
     align-items: center;
     padding: 2px;
@@ -1651,8 +1627,9 @@
     opacity: 0.35;
   }
 
+  /* One width for every zoom, so the play button never shifts. */
   .zoomctl .pct {
-    min-width: 46px;
+    width: 52px;
     font:
       600 12px ui-monospace,
       Menlo,

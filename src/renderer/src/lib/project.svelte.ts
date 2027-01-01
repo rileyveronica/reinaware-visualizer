@@ -183,18 +183,7 @@ export const PROJECT_TYPES: Record<
   }
 }
 
-export const TOOLS = [
-  'move',
-  'select',
-  'brush',
-  'eraser',
-  'line',
-  'shape',
-  'text',
-  'neon',
-  'eyedropper',
-  'zoom'
-] as const
+export const TOOLS = ['move', 'select', 'brush', 'eraser', 'line', 'shape', 'text', 'zoom'] as const
 export type Tool = (typeof TOOLS)[number]
 
 let nextId = 1
