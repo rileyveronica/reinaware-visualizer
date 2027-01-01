@@ -17,9 +17,8 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 
 ## New project
 
-- **New** (top bar, or ⌘N) → pick what you're making: Music video, Music Canvas, Reel /
-  Video from scratch, Reel from a video, Square cover or flyer, Poster or flyer, Video
-  edit or Flipbook
+- **New** (top bar, or ⌘N) → pick what you're making: Music video, Music Canvas,
+  Portrait video, Square cover or flyer, Poster or flyer, Video edit or Flipbook
 
   ![The New project window](screenshots/how-to/new-project.jpg)
 
@@ -112,7 +111,7 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 ## Start a visualizer
 
 - **New** → **Music video** (16:9, the whole song), **Music Canvas** (9:16, a 3–8 second
-  loop) or **Reel / Video from scratch** (9:16, 30–60 seconds of the song)
+  loop) or **Portrait video** (9:16, 30–60 seconds of the song)
 - Drop your song on the timeline. The visualizer listens for the beat and sets the **BPM**
   and **Beat 1** for you, so beat effects pulse in time with the song
   - It works best on songs with a steady beat (pop, dance, hip-hop, rock). For songs that
@@ -155,8 +154,10 @@ Music videos, Spotify Canvas loops and reels that move to your song.
 
 ## Reel from a finished video (MP4)
 
-- **New** → **Reel from a video**, then pick the video. It fills the tall frame and its sound
-  becomes the song
+- **New** → **Portrait video**, then import the video in **Assets** and click it, or drop it on
+  the canvas. It fills the tall frame and its sound becomes the song
+- This happens when the project is empty and has no song yet. Otherwise the video is added as
+  a layer, without its sound
 - Use a version of the video without words or credits on it: the tall frame cuts through
   them. Add text in the app instead
 - Drag the pink clip bar to pick the 30–60 seconds; drag the video sideways to choose what shows
@@ -376,7 +377,7 @@ Draw page by page and play the pages in turn. Flipbook has its own screen: a str
 - **Drag** a page to change the order. ⌘-click or Shift-click picks several, to drag, copy or
   delete together
 - **Show the last page faintly** helps you line up each drawing. It's never in the video
-- **Space** plays the pages right away
+- Press **Play** (or **Space**) and your drawings move
 
 ## Drawings on paper
 

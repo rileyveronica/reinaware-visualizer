@@ -4,24 +4,18 @@
   import {
     createFlipbookProject,
     createProject,
-    createReelFromVideo,
     createVideoEdit,
     openProject,
     picker
   } from '../lib/projectfile.svelte'
 
   const types = Object.keys(PROJECT_TYPES) as ProjectType[]
-  let videoInput: HTMLInputElement
   let editInput: HTMLInputElement
 
   // This screen names no other companies (exporting for their sites is fine elsewhere).
-  // Reels come two ways: built here from scratch, or from a finished video.
-  const PICKER_TITLE: Partial<Record<ProjectType, string>> = {
-    canvas: 'Music Canvas',
-    reel: 'Reel / Video from scratch'
-  }
+  const PICKER_TITLE: Partial<Record<ProjectType, string>> = { canvas: 'Music Canvas' }
   const PICKER_DESCRIPTION: Partial<Record<ProjectType, string>> = {
-    video: 'Horizontal 16:9 for video sites. The whole song.'
+    reel: 'Portrait 9:16. Start from scratch, or import a finished video.'
   }
   const title = (type: ProjectType): string => PICKER_TITLE[type] ?? PROJECT_TYPES[type].label
   const description = (type: ProjectType): string =>
@@ -70,24 +64,6 @@
             <span class="desc">{description(type)}</span>
             <span class="len">{lengths(type)}</span>
           </button>
-          {#if type === 'reel'}
-            <button class="type" onclick={() => videoInput.click()}>
-              <span class="slot">
-                <span class="frame tall from-video">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                </span>
-              </span>
-              <strong>Reel from a video</strong>
-              <span class="desc">
-                Pick a finished music video: choose 30 to 60 seconds of it, turned tall, with its
-                sound. Add text and effects on top.
-              </span>
-              <span class="tip">
-                Use a version without words or credits on it; add text in the app instead.
-              </span>
-              <span class="len">{lengths('reel')}</span>
-            </button>
-          {/if}
         {/each}
         <button class="type" onclick={() => editInput.click()}>
           <span class="slot">
@@ -101,10 +77,7 @@
             </span>
           </span>
           <strong>Video edit</strong>
-          <span class="desc">
-            Pick your videos: they line up one after another. Cut with S, remove parts with Delete,
-            and add text, effects and a song.
-          </span>
+          <span class="desc"> Pick your videos and add text and effects. </span>
           <span class="len">16:9, up to 5 min</span>
         </button>
         <button class="type" onclick={() => void createFlipbookProject()}>
@@ -120,8 +93,7 @@
           </span>
           <strong>Flipbook</strong>
           <span class="desc">
-            Draw page by page, or turn one photo of drawings on paper into pages. Press Play and
-            they move.
+            Draw page by page, or turn one photo of drawings on paper into pages.
           </span>
           <span class="len">16:9, up to 64 pages</span>
         </button>
@@ -135,17 +107,6 @@
             const files = Array.from(e.currentTarget.files ?? [])
             e.currentTarget.value = ''
             void createVideoEdit(files)
-          }}
-        />
-        <input
-          bind:this={videoInput}
-          type="file"
-          accept="video/*"
-          hidden
-          onchange={(e) => {
-            const file = e.currentTarget.files?.[0]
-            e.currentTarget.value = ''
-            if (file) void createReelFromVideo(file)
           }}
         />
       </div>
@@ -202,14 +163,16 @@
     color: var(--muted);
   }
 
-  /* Four across on a laptop, fewer as the window narrows. */
+  /* Four across on a laptop, fewer as the window narrows; a shorter last row is centered. */
   .types {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 10px;
   }
 
   .type {
+    flex: 0 0 max(220px, calc((100% - 30px) / 4));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -287,14 +250,6 @@
     line-height: 1.4;
   }
 
-  /* A heads-up under a description, set apart in the accent color. */
-  .tip {
-    color: var(--cyan);
-    font-size: 11px;
-    line-height: 1.4;
-    opacity: 0.85;
-  }
-
   .len {
     margin-top: 4px;
     font-size: 11px;
@@ -314,6 +269,7 @@
   /* Narrow windows (and phones later): one tile per row, the shape beside the words. */
   @media (max-width: 560px) {
     .types {
+      display: grid;
       grid-template-columns: 1fr;
     }
 

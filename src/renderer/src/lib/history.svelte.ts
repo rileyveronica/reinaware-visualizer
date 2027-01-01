@@ -14,7 +14,7 @@ import {
 } from './project.svelte'
 import type { FlipSettings } from './flipbook/timing'
 import { masks, paints, touched } from './masks'
-import { fitTimeline, syncVideos } from './media'
+import { fitTimeline, removeAudio, syncVideos, useAsSong } from './media'
 
 /** How many steps back you can go. */
 const LIMIT = 60
@@ -35,6 +35,8 @@ interface Snapshot {
   transitions: Transition[]
   songVolume: number
   songStart: number
+  /** The video whose sound is the song (see videoIsReel in media.ts), or null. */
+  videoSong: string | null
   selectedId: string | null
   /** Copies of each sheet. Unchanged sheets share the copy from the step before. */
   masks: Map<string, HTMLCanvasElement>
@@ -48,6 +50,19 @@ const future: Snapshot[] = []
 let current: Snapshot | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let restoring = false
+let held = false
+
+/** Hold undo steps while something slow finishes, so all of it is one step. */
+export function holdHistory(on: boolean): void {
+  held = on
+  if (!on) noteHistory()
+}
+
+/** The song, if it's the sound of a video. Undo brings that and its video back together. */
+function videoSong(): string | null {
+  const id = project.audio?.assetId
+  return project.assets.some((a) => a.id === id && a.kind === 'video') ? id! : null
+}
 
 /** Everything an undo step covers, as a string, to tell whether anything changed. */
 export function historyKey(): string {
@@ -105,6 +120,7 @@ function take(): Snapshot {
     transitions: $state.snapshot(project.transitions),
     songVolume: project.songVolume,
     songStart: project.songStart,
+    videoSong: videoSong(),
     selectedId: project.selectedId,
     masks: copySheets(masks, current?.masks),
     paints: copySheets(paints, current?.paints)
@@ -133,7 +149,7 @@ function commit(): void {
 
 /** Called whenever the project changes; groups quick changes into one step. */
 export function noteHistory(): void {
-  if (restoring) return
+  if (restoring || held) return
   if (!current) {
     current = take()
     return
@@ -167,6 +183,13 @@ function apply(snap: Snapshot): void {
   project.transitions = structuredClone(snap.transitions)
   project.songVolume = snap.songVolume
   project.songStart = snap.songStart
+  const now = videoSong()
+  if (now && now !== snap.videoSong) removeAudio()
+  const back = project.assets.find((a) => a.id === snap.videoSong)
+  if (back && !project.audio) {
+    // (Making it the song renames the project.)
+    void useAsSong(back, { keepTempo: true }).then(() => (project.name = snap.name))
+  }
   fitTimeline()
   // Keep the selection only if that layer still exists.
   project.selectedId = project.layers.some((l) => l.id === snap.selectedId) ? snap.selectedId : null
