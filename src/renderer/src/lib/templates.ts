@@ -3292,6 +3292,56 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'sea-squid',
+    group: 'Sea creatures',
+    name: 'Neon squid',
+    description: 'A glowing squid swimming sideways across the frame, pointed end first',
+    art: 'radial-gradient(ellipse 32% 12% at 55% 50%, #ff7a1a 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Neon squid', {
+        creature: 'squid',
+        motion: 'swim',
+        color: '#ff7a1a',
+        color2: '#3ff0ff',
+        size: 0.35,
+        x: 0.3,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-squid-beat',
+    group: 'Sea creatures',
+    name: 'Squid on the beat',
+    description: 'A pink squid that pushes itself across the frame on every beat',
+    art: 'radial-gradient(ellipse 32% 12% at 55% 50%, #ff2fa6 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Squid on the beat', {
+        creature: 'squid',
+        motion: 'swim',
+        pump: 'beat',
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        size: 0.35,
+        x: 0.3,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-squid-squad',
+    group: 'Sea creatures',
+    name: 'Squid squad',
+    description: 'Neon squid in mixed colors swimming sideways across the frame',
+    art: 'radial-gradient(ellipse 16% 6% at 32% 35%, #3ddc97 0 70%, transparent 74%), radial-gradient(ellipse 16% 6% at 66% 65%, #9b5cff 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Squid squad', {
+        creature: 'squid',
+        count: 6,
+        motion: 'swim',
+        colors: 'mix',
+        size: 0.2
+      })
+  },
+  {
     id: 'sea-fish',
     group: 'Sea creatures',
     name: 'Neon fish',
