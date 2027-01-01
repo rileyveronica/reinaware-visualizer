@@ -112,7 +112,7 @@
       {/each}
     </select>
 
-    <!-- Not in a reel already, and not in a Flipbook (pick Reel 9:16 in the shape menu). -->
+    <!-- Not in a reel already, and not in a Flipbook (pick Portrait 9:16 in the shape menu). -->
     {#if project.type !== 'reel' && !project.flipbook}
       <button
         class="btn"

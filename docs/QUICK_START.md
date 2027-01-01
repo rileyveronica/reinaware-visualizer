@@ -23,8 +23,8 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 
   ![The New project window](screenshots/how-to/new-project.jpg)
 
-- **Change the video format** any time in the shape menu at the top: YouTube 16:9, Retro TV
-  4:3, Landscape post 5:4, Square 1:1, Portrait post 4:5, Poster 3:4 or Reel 9:16. The size
+- **Change the video format** any time in the shape menu at the top: Landscape 16:9, Retro TV
+  4:3, Landscape post 5:4, Square 1:1, Portrait post 4:5, Poster 3:4 or Portrait 9:16. The size
   menu next to it picks 480p, 720p or 1080p, at 24 or 30 frames a second
 - **Open** and **Save** are in the top bar too
 
@@ -363,7 +363,7 @@ Draw page by page and play the pages in turn. Flipbook has its own screen: a str
 
 - **New → Flipbook** gives you one empty page with the brush ready
 - It starts wide (16:9). **Change the video format** in the shape menu in the top bar, for
-  example **Reel 9:16** for a Spotify Canvas or Reel. Pick it before you draw
+  example **Portrait 9:16** for a Spotify Canvas or Reel. Pick it before you draw
 
 ## Pages
 

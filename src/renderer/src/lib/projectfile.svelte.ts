@@ -416,11 +416,11 @@ export async function createReelFromVideo(file: File): Promise<void> {
  */
 export async function makeReel(): Promise<void> {
   if (project.type === 'reel') {
-    toast('This project is already a TikTok / Reel')
+    toast('This project is already a reel')
     return
   }
   if (project.flipbook) {
-    toast('For a tall Flipbook, pick Reel 9:16 in the shape menu at the top')
+    toast('For a tall Flipbook, pick Portrait 9:16 in the shape menu at the top')
     return
   }
   // Offer to save the landscape version first, so it's kept as it is now.
