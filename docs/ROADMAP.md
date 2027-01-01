@@ -64,7 +64,7 @@ video come from you.
   floating pyramid, spiked star, wormhole, three-strand DNA;
   more ships: mothership, ring ship. Turn, tilt and roll on all three axes
 - 3D wireframes that turn in space and fade into the distance: skull, flying saucer,
-  starfighter, cruiser; antlers can be 3D wireframes too
+  starfighter, cruiser, hot air balloons, airship, sky ship; antlers can be 3D wireframes too
 - Antlers: deer, elk, moose (palm) and wild fractal antlers; soft or neon, sway or grow in,
   with a Shape number so every pair can be different
 - Fractals: Mandelbrot zoom, Julia morph, fractal tree (sway or grow), Koch snowflake

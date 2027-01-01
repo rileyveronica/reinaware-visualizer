@@ -38,7 +38,7 @@
     'Sacred geometry',
     'Sea creatures',
     'Skulls',
-    'Spaceships',
+    'Spaceships & airships',
     'Spiral tunnels',
     'Tunnels'
   ] as const
@@ -46,8 +46,10 @@
   // ---- Collapsible sections (remembered between visits) ----
   type Group = (typeof groups)[number]
   const saved = JSON.parse(localStorage.getItem('effectsOpen') ?? 'null') as Group[] | null
-  // The first time, only Layers is open so the list starts short.
-  let open = $state<Group[]>(saved ?? ['Layers'])
+  // The first time, only Layers is open so the list starts short. A group that was renamed
+  // stays open under its new name.
+  const RENAMED: Record<string, Group> = { Spaceships: 'Spaceships & airships' }
+  let open = $state<Group[]>(saved?.map((g) => RENAMED[g] ?? g) ?? ['Layers'])
 
   function toggle(group: Group): void {
     open = open.includes(group) ? open.filter((g) => g !== group) : [...open, group]
