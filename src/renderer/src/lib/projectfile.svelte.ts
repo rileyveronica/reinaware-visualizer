@@ -299,7 +299,8 @@ export async function createProject(
       'New poster: 4:5 to start (pick 3:4 at the top for a taller poster). Add images, text and effects, then Export a picture'
     )
   } else if (type !== 'video') {
-    toast(`New ${PROJECT_TYPES[type].label}: add a song, then pick where the clip starts`)
+    const what = type === 'reel' ? 'a song or a finished video' : 'a song'
+    toast(`New ${PROJECT_TYPES[type].label}: add ${what}, then pick where the clip starts`)
   }
   return true
 }
@@ -373,54 +374,16 @@ export async function createFlipbookProject(): Promise<void> {
 }
 
 /**
- * "Reel from a video": a new TikTok/Reel with a finished video filling the tall frame and
- * its sound as the song. Then pick the 30–60 seconds, slide the video to choose which part
- * shows, and add text and effects on top.
- */
-export async function createReelFromVideo(file: File): Promise<void> {
-  if (!(await createProject('reel'))) return
-  doc.busy = true
-  const [asset] = await importFiles([file])
-  if (!asset || asset.kind !== 'video') {
-    doc.busy = false
-    if (asset) toast(`${file.name} isn't a video. Pick an MP4 or MOV file`)
-    return
-  }
-  const layer = project.layers[0]
-  useAssetInLayer(layer, asset)
-  // All of it, to the end of its own sound.
-  layer.start = 0
-  layer.end = null
-  try {
-    await useAsSong(asset)
-  } catch {
-    toast(`Couldn't play the sound in ${file.name}. Add the song from Assets instead`)
-  }
-  project.name = `${asset.name} (Reel)`
-  project.clipStart = 0
-  seek(0)
-  doc.busy = false
-  noteChange()
-  // Undo starts from here, not from the empty project.
-  resetHistory()
-  if (project.audio && project.audio.peaks.length) {
-    toast(
-      'Reel ready. Drag the pink clip bar to pick the part you want, drag the video sideways to choose what shows, then add text and effects on top.'
-    )
-  }
-}
-
-/**
  * "Make reel": turn this project into a TikTok/Reel copy. The original file is never
  * changed: the reel is a new, unsaved project, and Save asks where to put it.
  */
 export async function makeReel(): Promise<void> {
   if (project.type === 'reel') {
-    toast('This project is already a TikTok / Reel')
+    toast('This project is already a reel')
     return
   }
   if (project.flipbook) {
-    toast('For a tall Flipbook, pick Reel 9:16 in the shape menu at the top')
+    toast('For a tall Flipbook, pick Portrait 9:16 in the shape menu at the top')
     return
   }
   // Offer to save the landscape version first, so it's kept as it is now.

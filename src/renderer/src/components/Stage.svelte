@@ -843,10 +843,7 @@
       )
       if (!added) return
       drag = { mode: 'shape', layer: selectedLayer()!, sx: p.x, sy: p.y, into }
-    } else {
-      toast(`${TOOL_INFO[tool].label} is coming in a later version`)
-      return
-    }
+    } else return
     overlay.setPointerCapture(e.pointerId)
   }
 
@@ -1054,9 +1051,33 @@
   const showing = $derived(pages().findIndex((p) => p.id === pageAt(project.time)?.id) + 1)
 
   const toolName = $derived(TOOL_INFO[project.tool].label.split(':')[0])
+
+  /** The line and shape bars are short on room: a few colors, then the picker for any other. */
+  const FEW_SWATCHES = SWATCHES.slice(0, 5)
 </script>
 
 <svelte:window onkeydown={onZoomKey} />
+
+{#snippet fewColors(what: string)}
+  <div class="swatches">
+    {#each FEW_SWATCHES as s (s)}
+      <button
+        class="sw"
+        class:on={project.brushColor === s}
+        style="background:{s}"
+        aria-label="{what} color {s}"
+        onclick={() => (project.brushColor = s)}
+      ></button>
+    {/each}
+    <label
+      class="sw custom"
+      class:on={!FEW_SWATCHES.includes(project.brushColor)}
+      title="Pick any color"
+    >
+      <input type="color" aria-label="Pick any color" bind:value={project.brushColor} />
+    </label>
+  </div>
+{/snippet}
 
 <section class="stage">
   <div class="options">
@@ -1126,23 +1147,7 @@
           style="--fill:{((thickness - 0.03) / 0.97) * 100}%"
         />
       </label>
-      <div class="swatches">
-        {#each SWATCHES.slice(0, 7) as s (s)}
-          <button
-            class="sw"
-            class:on={project.brushColor === s}
-            style="background:{s}"
-            aria-label="Line color {s}"
-            onclick={() => (project.brushColor = s)}
-          ></button>
-        {/each}
-      </div>
-      <span class="note">
-        Drag to draw a line · ends snap to other lines · drag an end to pivot · Shift for straight
-        angles · Delete removes the selected line
-      </span>
-    {:else if project.tool === 'text'}
-      <span class="note">Click on the canvas where you want the words, then type them</span>
+      {@render fewColors('Line')}
     {:else if project.tool === 'select'}
       <label class="size" title="How wide the paint-over brush is">
         Paint size
@@ -1155,15 +1160,6 @@
           style="--fill:{((project.brushSize - 0.005) / 0.245) * 100}%"
         />
       </label>
-      <span class="note">
-        Click a line in a drawing to give that part its own layer · parts that touch or cross: paint
-        over just that part · remove the background first (Properties)
-      </span>
-    {:else if project.tool === 'zoom'}
-      <span class="note">
-        Click to zoom in · Option/Alt-click to zoom out · drag to move around · 0 fits the canvas.
-        With any tool: pinch or {keys('⌘ + scroll')} to zoom, scroll to move around
-      </span>
     {:else if project.tool === 'shape'}
       <div class="shapes">
         {#each SHAPES as s (s)}
@@ -1199,26 +1195,7 @@
           />
         </label>
       {/if}
-      <div class="swatches">
-        {#each SWATCHES.slice(0, 7) as s (s)}
-          <button
-            class="sw"
-            class:on={project.brushColor === s}
-            style="background:{s}"
-            aria-label="Shape color {s}"
-            onclick={() => (project.brushColor = s)}
-          ></button>
-        {/each}
-      </div>
-      <span class="note">
-        Drag on the canvas to draw · hold Shift for equal sides · press Delete to remove the
-        selected shape
-      </span>
-    {:else}
-      <span class="note">
-        Drag images, shapes, text and rings to move them. Drop files or assets on the canvas to add
-        them.
-      </span>
+      {@render fewColors('Shape')}
     {/if}
     {#if project.type === 'video' && !project.flipbook}
       <div
@@ -1291,26 +1268,6 @@
           <strong>Drop images, videos or a song here</strong>
           <span>or click an effect in the Effects tab to add a layer. Space plays.</span>
         </div>
-      {/if}
-    </div>
-
-    <div
-      class="zoomctl"
-      title={keys(
-        'Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit'
-      )}
-    >
-      <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => zoomStep(-1)}>
-        −
-      </button>
-      <button class="pct" aria-label="Fit canvas to window" onclick={zoomFit}>
-        {Math.round(zoom * 100)}%
-      </button>
-      <button aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => zoomStep(1)}>
-        +
-      </button>
-      {#if zoom !== 1 || panX || panY}
-        <button class="fit" onclick={zoomFit}>Fit</button>
       {/if}
     </div>
   </div>
@@ -1392,6 +1349,24 @@
         </div>
       {/if}
     {/if}
+
+    <div
+      class="zoomctl"
+      title={keys(
+        'Zoom: pinch or ⌘ + scroll on the canvas · scroll or middle-drag to move around · = and - keys · 0 to fit'
+      )}
+    >
+      <button aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => zoomStep(-1)}>
+        −
+      </button>
+      <button class="pct" aria-label="Fit canvas to window" onclick={zoomFit}>
+        {Math.round(zoom * 100)}%
+      </button>
+      <button aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => zoomStep(1)}>
+        +
+      </button>
+      <button class="fit" disabled={zoom === 1 && !panX && !panY} onclick={zoomFit}>Fit</button>
+    </div>
   </div>
 </section>
 
@@ -1615,9 +1590,6 @@
   }
 
   .zoomctl {
-    position: absolute;
-    left: 12px;
-    bottom: 8px;
     display: flex;
     align-items: center;
     padding: 2px;
@@ -1655,8 +1627,9 @@
     opacity: 0.35;
   }
 
+  /* One width for every zoom, so the play button never shifts. */
   .zoomctl .pct {
-    min-width: 46px;
+    width: 52px;
     font:
       600 12px ui-monospace,
       Menlo,
@@ -1714,7 +1687,6 @@
   }
 
   .hint {
-    pointer-events: none;
     position: absolute;
     left: 50%;
     top: 6%;
@@ -1729,7 +1701,12 @@
     background: rgba(10, 8, 20, 0.6);
     color: var(--muted);
     pointer-events: none;
-    white-space: nowrap;
+    /* One line if there's room; on a narrow canvas the words wrap inside it. */
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    text-align: center;
+    text-wrap: balance;
   }
 
   .hint strong {

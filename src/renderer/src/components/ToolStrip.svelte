@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { project, toast, type Tool } from '../lib/project.svelte'
+  import { project, type Tool } from '../lib/project.svelte'
   import { TOOL_INFO } from '../lib/icons'
 
   /** Opens in the web browser (the main process sends new-window links there). */
@@ -8,14 +8,8 @@
   const groups: Tool[][] = [
     ['move', 'select'],
     ['brush', 'eraser', 'line', 'shape', 'text'],
-    ['neon', 'eyedropper', 'zoom']
+    ['zoom']
   ]
-
-  function pick(tool: Tool): void {
-    // Tools that aren't ready yet only explain themselves; the current tool stays.
-    if (TOOL_INFO[tool].ready) project.tool = tool
-    else toast(`${TOOL_INFO[tool].label} is coming in a later version`)
-  }
 </script>
 
 <nav aria-label="Tools">
@@ -25,14 +19,14 @@
       <button
         class="tool"
         class:on={project.tool === tool}
-        class:soon={!TOOL_INFO[tool].ready}
-        title="{TOOL_INFO[tool].label} ({TOOL_INFO[tool].key}){TOOL_INFO[tool].ready
-          ? ''
-          : ' · coming soon'}"
         aria-label={TOOL_INFO[tool].label}
-        onclick={() => pick(tool)}
+        onclick={() => (project.tool = tool)}
       >
         <svg viewBox="0 0 24 24"><path d={TOOL_INFO[tool].path} /></svg>
+        <span class="tip" aria-hidden="true">
+          <b>{TOOL_INFO[tool].label.split(':')[0]} ({TOOL_INFO[tool].key})</b>
+          {TOOL_INFO[tool].tip}
+        </span>
       </button>
     {/each}
   {/each}
@@ -65,6 +59,7 @@
   }
 
   .tool {
+    position: relative;
     width: 40px;
     height: 40px;
     border-radius: 8px;
@@ -78,13 +73,39 @@
       color 0.15s;
   }
 
+  /* Shows after the mouse rests on the tool for 2 seconds, and goes at once. */
+  .tip {
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 0;
+    width: 220px;
+    padding: 8px 10px;
+    background: var(--panel-3);
+    border: 1px solid var(--cyan);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+    pointer-events: none;
+    visibility: hidden;
+    z-index: 40;
+  }
+
+  .tip b {
+    display: block;
+  }
+
+  .tool:hover .tip,
+  .tool:focus-visible .tip {
+    visibility: visible;
+    transition: visibility 0s 2s;
+  }
+
   .tool:hover {
     background: var(--panel-2);
     color: var(--text);
-  }
-
-  .tool.soon {
-    opacity: 0.55;
   }
 
   .tool.on {

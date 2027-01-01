@@ -28,7 +28,8 @@ import {
 } from './project.svelte'
 import { captionRows, slideCaptions } from './captions'
 import { loudness, songLoudness, soundPieces } from './sound'
-import { clearMask } from './masks'
+import { holdHistory } from './history.svelte'
+import { clearMask, paints } from './masks'
 import { detectTempo, readTagBpm, type Tempo } from './tempo'
 
 /** Loaded media elements by asset id, kept outside reactive state. */
@@ -146,7 +147,7 @@ async function loadVideo(file: File): Promise<Asset> {
     URL.revokeObjectURL(asset.url)
     throw new Error(`${TOO_LARGE} (this one is ${asset.width}×${asset.height}).`)
   }
-  // Read only if the video's sound becomes the song (Reel from a video), for the waveform.
+  // Read only if the video's sound becomes the song (see makeVideoReel), for the waveform.
   audioData.set(asset.id, () => file.arrayBuffer())
   return asset
 }
@@ -380,7 +381,12 @@ export async function importFiles(
       project.assets.push(asset)
       added.push(asset)
       if (asset.kind === 'audio' && !project.audio && !opts.keepSong) await useAsSong(asset)
-      else if (!opts.quiet) toast(`Added to Assets: ${file.name}`)
+      else if (!opts.quiet) {
+        const over = asset.kind === 'audio' && assetById(project.audio?.assetId)?.kind === 'video'
+        toast(
+          `Added to Assets: ${file.name}${over ? ". Click Use to play it instead of the video's sound" : ''}`
+        )
+      }
     } catch (err) {
       toast(`${file.name}: ${(err as Error).message}`)
     }
@@ -611,6 +617,7 @@ export function useAssetInLayer(
         : { start: layer.start, end: layer.end }
   }
   if (!place) return
+  const reel = video && !wasMedia && videoIsReel(layer)
   const loop = video && (project.flipbook || (wasVideo && loops(layer))) ? 1 : 0
   // A replaced video keeps its place, but doesn't outlast the new one.
   if (wasMedia && video && !loop) {
@@ -663,11 +670,53 @@ export function useAssetInLayer(
   clearMask(layer.id)
   project.selectedId = layer.id
   syncVideos(true)
+  if (reel) void makeVideoReel(layer, asset)
   if (asset.kind === 'image' && !drawingTipShown) {
     drawingTipShown = true
     toast(
       'Photo of a drawing? Properties has a pink "Remove white background" button to make the paper see-through.'
     )
+  }
+}
+
+/** A video going into an empty Portrait project with no song: most likely a finished video. */
+function videoIsReel(into: Layer): boolean {
+  return (
+    project.type === 'reel' &&
+    !project.audio &&
+    !project.flipbook &&
+    project.layers.every((l) => l.id === into.id || (l.kind === 'blank' && !paints.has(l.id)))
+  )
+}
+
+/**
+ * Make a reel of a finished video: it fills the frame for all of its length, and its sound
+ * is the song. Then pick the 30 to 60 seconds, and add text and effects on top.
+ */
+async function makeVideoReel(layer: Layer, asset: Asset): Promise<void> {
+  const { id } = layer
+  Object.assign(layer.props, { fit: 'cover', blend: 'source-over', x: 0.5, y: 0.5 })
+  layer.start = 0
+  holdHistory(true)
+  try {
+    await useAsSong(asset)
+    const placed = project.layers.find((l) => l.id === id)
+    if (placed?.props.assetId !== asset.id) {
+      // Undone or replaced while the sound was being read.
+      if (project.audio?.assetId === asset.id) removeAudio()
+      return
+    }
+    placed.end = null
+    project.clipStart = 0
+    seek(0)
+    if (project.audio?.peaks.length)
+      toast(
+        "The video's sound is now the song. Drag the pink clip bar to pick the part you want, and drag the video sideways to choose what shows."
+      )
+  } catch {
+    toast(`Couldn't play the sound in ${asset.name}. Add the song from Assets instead`)
+  } finally {
+    holdHistory(false)
   }
 }
 

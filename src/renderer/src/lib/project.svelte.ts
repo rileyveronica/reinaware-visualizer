@@ -106,8 +106,8 @@ export const RESOLUTIONS: Resolution[] = ['480p', '720p', '1080p']
 export const FRAME_RATES = [24, 30]
 
 export const FORMATS: Record<Format, { width: number; height: number; label: string }> = {
-  '16:9': { width: 1920, height: 1080, label: 'YouTube 16:9' },
-  '9:16': { width: 1080, height: 1920, label: 'Reel 9:16' },
+  '16:9': { width: 1920, height: 1080, label: 'Landscape 16:9' },
+  '9:16': { width: 1080, height: 1920, label: 'Portrait 9:16' },
   '1:1': { width: 1080, height: 1080, label: 'Square 1:1' },
   '4:5': { width: 1080, height: 1350, label: 'Portrait post 4:5' },
   '3:4': { width: 1080, height: 1440, label: 'Poster 3:4' },
@@ -143,7 +143,7 @@ export const PROJECT_TYPES: Record<
   video: {
     label: 'Music video',
     short: 'Video',
-    description: 'Horizontal 16:9 for YouTube. The whole song.',
+    description: 'Landscape 16:9 for video sites. The whole song.',
     format: '16:9',
     lengths: [],
     defaultLength: 0
@@ -157,9 +157,9 @@ export const PROJECT_TYPES: Record<
     defaultLength: 8
   },
   reel: {
-    label: 'TikTok / Reel',
-    short: 'TikTok / Reel',
-    description: 'Vertical 9:16, 30 to 60 seconds of the song.',
+    label: 'Portrait video',
+    short: 'Portrait',
+    description: 'Portrait 9:16, 30 to 60 seconds of the song.',
     format: '9:16',
     lengths: [30, 45, 60],
     defaultLength: 30
@@ -183,18 +183,7 @@ export const PROJECT_TYPES: Record<
   }
 }
 
-export const TOOLS = [
-  'move',
-  'select',
-  'brush',
-  'eraser',
-  'line',
-  'shape',
-  'text',
-  'neon',
-  'eyedropper',
-  'zoom'
-] as const
+export const TOOLS = ['move', 'select', 'brush', 'eraser', 'line', 'shape', 'text', 'zoom'] as const
 export type Tool = (typeof TOOLS)[number]
 
 let nextId = 1
@@ -1016,7 +1005,11 @@ export function layerEnd(layer: Layer): number {
 /** The part of the song this project plays and exports, in song seconds. */
 /** The project's kind, as shown in the top bar and file names ("Flipbook" for those). */
 export function projectKind(): string {
-  return project.flipbook ? 'Flipbook' : PROJECT_TYPES[project.type].short
+  if (project.flipbook) return 'Flipbook'
+  // A portrait project whose shape was changed isn't portrait any more.
+  const { width, height } = FORMATS[project.format]
+  if (project.type === 'reel' && width >= height) return PROJECT_TYPES.video.short
+  return PROJECT_TYPES[project.type].short
 }
 
 /** Longest Video edit, in seconds (5 minutes). Only the videos on screen play. */

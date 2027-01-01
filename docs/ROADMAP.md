@@ -16,7 +16,8 @@ video come from you.
 - Zoom and pan the canvas (up to 1600%) for close-up erasing, with any tool
 - Make reel: turn a finished music video project into a 9:16 TikTok/Reel copy, laid out
   for the tall frame; Fill-frame pictures can slide to pick which part shows
-- Reel from a video: any finished video, cropped tall, with its own sound as the song
+- Reel from a finished video: import it into an empty Portrait project. It's cropped tall, with
+  its own sound as the song
 - Animate a drawing: photo of a drawing → remove the white paper → click or paint over parts
   to give each its own layer → pulse, float, glow and glow on the beat; recolor lines;
   iPhone HEIC photos convert to JPG
