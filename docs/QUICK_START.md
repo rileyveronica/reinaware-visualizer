@@ -395,7 +395,8 @@ Draw page by page and play the pages in turn. Flipbook has its own screen: a str
 ## Background, song and export
 
 - A background, text or effect shows **on every page**. Click it in the **On every page** list
-  to put it in front of the drawings or behind them
+  to put it in front of the drawings or behind them, or use the **up and down arrows** to
+  change the order
 - **8 pages = 1 second** at the usual speed, up to 64 pages
 - **Export** → Video. Several short animations can be strung together in the **Video
   editor**

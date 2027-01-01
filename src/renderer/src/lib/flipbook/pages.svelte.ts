@@ -93,6 +93,21 @@ export function setBehind(layer: Layer, behindPages: boolean): void {
   else arrange(pages(), [...without(front), layer], without(behind))
 }
 
+/**
+ * Move a layer that shows on every page one step up or down. The drawings count as one
+ * step: going down from the last one in front puts it behind them, and back up again.
+ */
+export function moveShared(layer: Layer, by: 1 | -1): void {
+  const { front, behind } = everyPage()
+  const list: (Layer | null)[] = [...front, null, ...behind] // null: the drawings
+  const at = list.findIndex((l) => l?.id === layer.id)
+  const to = at + by
+  if (at < 0 || to < 0 || to >= list.length) return
+  ;[list[at], list[to]] = [list[to], list[at]]
+  const drawings = list.indexOf(null)
+  arrange(pages(), list.slice(0, drawings) as Layer[], list.slice(drawings + 1) as Layer[])
+}
+
 /** Move pages (all of `ids`, keeping their order) so they land at `index`. */
 export function movePages(ids: string[], index: number): void {
   const all = pages()

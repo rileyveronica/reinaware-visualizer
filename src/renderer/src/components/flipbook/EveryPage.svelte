@@ -4,7 +4,7 @@
   import { ICONS } from '../../lib/icons'
   import { KIND_LABEL, project, removeLayer, type Layer } from '../../lib/project.svelte'
   import { importFiles, removeAudio, useAsSong } from '../../lib/media'
-  import { everyPage } from '../../lib/flipbook/pages.svelte'
+  import { everyPage, moveShared } from '../../lib/flipbook/pages.svelte'
 
   const parts = $derived(everyPage())
   let song: HTMLInputElement
@@ -15,7 +15,7 @@
   }
 </script>
 
-{#snippet item(layer: Layer)}
+{#snippet item(layer: Layer, first: boolean, last: boolean)}
   <div class="item" class:sel={project.selectedId === layer.id} class:off={!layer.visible}>
     <button
       class="pick"
@@ -27,6 +27,26 @@
       <b>{layer.name}</b>
       <span>{KIND_LABEL[layer.kind]}</span>
     </button>
+    <div class="order">
+      <button
+        class="icon"
+        title="Move up"
+        aria-label="Move {layer.name} up"
+        disabled={first}
+        onclick={() => moveShared(layer, -1)}
+      >
+        <Icon path={ICONS.up} size={14} />
+      </button>
+      <button
+        class="icon"
+        title="Move down"
+        aria-label="Move {layer.name} down"
+        disabled={last}
+        onclick={() => moveShared(layer, 1)}
+      >
+        <Icon path={ICONS.down} size={14} />
+      </button>
+    </div>
     <button
       class="icon"
       title={layer.visible ? 'Hide' : 'Show'}
@@ -45,11 +65,15 @@
 
 {#if parts.front.length}
   <p class="where">In front of the drawings</p>
-  {#each parts.front as layer (layer.id)}{@render item(layer)}{/each}
+  {#each parts.front as layer, i (layer.id)}{@render item(layer, i === 0, false)}{/each}
 {/if}
 {#if parts.behind.length}
   <p class="where">Behind the drawings</p>
-  {#each parts.behind as layer (layer.id)}{@render item(layer)}{/each}
+  {#each parts.behind as layer, i (layer.id)}{@render item(
+      layer,
+      false,
+      i === parts.behind.length - 1
+    )}{/each}
 {/if}
 {#if !parts.front.length && !parts.behind.length}
   <p class="hint">
@@ -156,6 +180,16 @@
   .icon:hover {
     color: var(--text);
     background: var(--panel-3);
+  }
+
+  .icon:disabled {
+    opacity: 0.25;
+    background: none;
+    color: var(--muted);
+  }
+
+  .order {
+    display: flex;
   }
 
   .add {
