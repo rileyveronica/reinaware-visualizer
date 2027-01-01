@@ -365,6 +365,10 @@ Draw page by page and play the pages in turn. Flipbook has its own screen: a str
 - It starts wide (16:9). **Change the video format** in the shape menu in the top bar, for
   example **Portrait 9:16** for a Spotify Canvas or Reel. Pick it before you draw
 
+- **Tip:** make each Flipbook about 5 seconds (40 pages), then export it as a video and save
+  it. Later, string several of them together in the **Video editor** for a 20 or 30 second
+  animation
+
 ## Pages
 
 - **+ New page** adds an empty page after this one. **Copy page** starts from the same drawing
@@ -398,5 +402,4 @@ Draw page by page and play the pages in turn. Flipbook has its own screen: a str
   to put it in front of the drawings or behind them, or use the **up and down arrows** to
   change the order
 - **8 pages = 1 second** at the usual speed, up to 64 pages
-- **Export** → Video. Several short animations can be strung together in the **Video
-  editor**
+- **Export** → Video

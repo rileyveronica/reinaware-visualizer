@@ -123,11 +123,6 @@
             Draw page by page, or turn one photo of drawings on paper into pages. Press Play and
             they move.
           </span>
-          <span class="tip">
-            Tip: Make each Flipbook about 5 seconds (40 pages), then export it as a video and save
-            it. Later, string several of them together in the Video editor for a 20 or 30 second
-            animation.
-          </span>
           <span class="len">16:9, up to 64 pages</span>
         </button>
         <input
