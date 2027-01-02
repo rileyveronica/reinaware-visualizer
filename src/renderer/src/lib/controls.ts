@@ -2158,7 +2158,9 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'segment',
       key: 'sun',
-      label: 'Sun',
+      // Only in older projects: the sun is its own layer now.
+      label: 'Built-in sun',
+      showIf: (l) => Number(l.props.sun) === 1,
       options: [
         { label: 'Sun', value: 1 },
         { label: 'No sun', value: 0 }
@@ -2190,6 +2192,25 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       step: 0.01,
       percent: true
     },
+    { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
+    ...pulse,
+    blend,
+    opacity
+  ],
+  sun: [
+    { type: 'color', key: 'color', label: 'Top color' },
+    { type: 'color', key: 'color2', label: 'Bottom color' },
+    {
+      type: 'segment',
+      key: 'stripes',
+      label: 'Stripes',
+      options: [
+        { label: 'Glowing', value: 1 },
+        { label: 'See-through', value: 2 },
+        { label: 'None', value: 0 }
+      ]
+    },
+    { type: 'slider', key: 'size', label: 'Size', min: 0.05, max: 2, step: 0.01, percent: true },
     { type: 'slider', key: 'glow', label: 'Glow', min: 0, max: 1, step: 0.01, percent: true },
     ...pulse,
     blend,

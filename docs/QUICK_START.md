@@ -33,7 +33,7 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   captions and lyrics layers; then browse everything else with live previews (cyberpunk cityscapes
   with air cars and neon signs, Art Deco and Art Nouveau frames, flowers, fractals, 3D
   wireframe skulls, gray aliens, faces, spaceships, hot air balloons, airships, alien shapes (4D crystals, a wormhole,
-  alien DNA and more), Tron landscapes, an open ocean, neon jellyfish, squid, fish and sharks, 8-bit pixel art
+  alien DNA and more), Tron landscapes, an open ocean, a neon sun, neon jellyfish, squid, fish and sharks, 8-bit pixel art
   (stars, hearts, flowers, sun, clouds and more), star flares, disco reflections, rainbow
   color cycle, scrolling credits, retro TV frame overlays, crop circles, cyberpunk circuit
   frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces,
@@ -226,6 +226,15 @@ Tips for the photo:
   height**, and add **Rain**
 - **Night haze** sets the mood of the whole city: try blue, purple or orange
 - The signs use a made-up alphabet, so they never spell real words
+
+## Landscapes and the sun
+
+1. **Effects** → **Landscapes** → double-click one, like **Open ocean** or **Synthwave peaks**
+2. Double-click **Neon sun**. It goes behind the landscape, half set on the horizon
+3. Drag the sun to move it, or a corner to resize it. Colors, stripes and glow are in
+   **Properties**
+
+- The sun works on its own too, or behind anything else: drag it down the layer list
 
 ## More hearts
 

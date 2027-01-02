@@ -912,8 +912,8 @@ export const TEMPLATES: Template[] = [
     id: 'land-tron',
     group: 'Landscapes',
     name: 'Tron mountains',
-    description: 'Fly down a glowing road between neon mountains, under a striped sun',
-    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    description: 'Fly down a glowing road between neon mountains',
+    art: 'linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
     make: () =>
       makeLayer('landscape', 'Tron mountains', {
         landscape: 'mountains',
@@ -924,11 +924,11 @@ export const TEMPLATES: Template[] = [
   {
     id: 'land-synthwave',
     group: 'Landscapes',
-    name: 'Synthwave sunset',
-    description: 'Pink and purple peaks under a big golden sun',
-    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    name: 'Synthwave peaks',
+    description: 'Fly over pink and purple neon peaks',
+    art: 'linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
     make: () =>
-      makeLayer('landscape', 'Synthwave sunset', {
+      makeLayer('landscape', 'Synthwave peaks', {
         landscape: 'peaks',
         color: '#ff2fa6',
         color2: '#9b5cff',
@@ -941,13 +941,12 @@ export const TEMPLATES: Template[] = [
     group: 'Landscapes',
     name: 'Canyon flight',
     description: 'Fly low through a mint neon canyon',
-    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    art: 'linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
     make: () =>
       makeLayer('landscape', 'Canyon flight', {
         landscape: 'canyon',
         color: '#3ddc97',
         color2: '#3ff0ff',
-        sun: 0,
         height: 0.8,
         horizon: 0.45
       })
@@ -957,12 +956,11 @@ export const TEMPLATES: Template[] = [
     group: 'Landscapes',
     name: 'Rainbow peaks',
     description: 'Mountain peaks in flowing rainbow lines',
-    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    art: 'linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
     make: () =>
       makeLayer('landscape', 'Rainbow peaks', {
         landscape: 'peaks',
         colors: 'rainbow',
-        sun: 0,
         height: 0.8
       })
   },
@@ -970,8 +968,8 @@ export const TEMPLATES: Template[] = [
     id: 'land-ocean',
     group: 'Landscapes',
     name: 'Open ocean',
-    description: 'Glide over soft neon waves toward a setting sun',
-    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #3ff0ff 50% 51%, #06122b 52%)',
+    description: 'Glide over soft neon waves',
+    art: 'linear-gradient(#120f22 0 50%, #3ff0ff 50% 51%, #06122b 52%)',
     make: () =>
       makeLayer('landscape', 'Open ocean', {
         landscape: 'ocean',
@@ -986,8 +984,8 @@ export const TEMPLATES: Template[] = [
     id: 'land-grid',
     group: 'Landscapes',
     name: 'Endless grid',
-    description: 'A flat neon floor rushing toward you, with a setting sun',
-    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
+    description: 'A flat neon floor rushing toward you',
+    art: 'linear-gradient(#120f22 0 50%, #ff2fa6 50% 51%, #0a0814 52%)',
     make: () =>
       makeLayer('landscape', 'Endless grid', {
         landscape: 'flat',
@@ -995,6 +993,15 @@ export const TEMPLATES: Template[] = [
         color2: '#3ff0ff',
         horizon: 0.55
       })
+  },
+  {
+    id: 'land-sun',
+    group: 'Landscapes',
+    name: 'Neon sun',
+    description:
+      'A glowing striped sun. With a landscape, it goes behind it, setting on the horizon',
+    art: 'radial-gradient(circle at 50% 50%, #ffd23f 0 20%, #ff2fa6 34%, transparent 35%), #120f22',
+    make: () => makeLayer('sun', 'Neon sun')
   },
   {
     id: 'fly-checker-bw',

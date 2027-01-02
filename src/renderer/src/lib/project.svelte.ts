@@ -20,6 +20,7 @@ export type LayerKind =
   | 'antler'
   | 'wire'
   | 'landscape'
+  | 'sun'
   | 'crop'
   | 'circuit'
   | 'ornament'
@@ -742,13 +743,23 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     height: 0.7,
     horizon: 0.5,
     detail: 0.5,
-    sun: 1,
-    sunColor: '#ffd23f',
-    sunColor2: '#ff2fa6',
     fillColor: '#0a0814',
     fillOpacity: 1,
     thickness: 0.3,
     glow: 0.6,
+    opacity: 1,
+    blend: 'source-over',
+    pulse: 0,
+    every: 1
+  },
+  sun: {
+    color: '#ffd23f',
+    color2: '#ff2fa6',
+    stripes: 1,
+    size: 0.57,
+    x: 0.5,
+    y: 0.4,
+    glow: 0.7,
     opacity: 1,
     blend: 'source-over',
     pulse: 0,
@@ -866,6 +877,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   antler: 'Antlers',
   wire: '3D wireframe',
   landscape: 'Landscape',
+  sun: 'Sun',
   crop: 'Crop circle',
   circuit: 'Circuits',
   ornament: 'Ornament frame',

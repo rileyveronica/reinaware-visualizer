@@ -45,7 +45,7 @@ video come from you.
 - Crop circles: rings, galaxy and Julia spirals, triskelion, seed of life, moon phases;
   neon or pressed into a wheat field; spin or draw in
 - Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through, an
-  open ocean with rolling waves and an endless grid, with a striped sun
+  open ocean with rolling waves and an endless grid. A striped neon sun is its own layer, to go behind them
 - **Cityscapes**: a cyberpunk city at night, with lit windows, air cars and neon signs in a
   made-up alphabet; a waterfront with a bridge and reflections, a wet street, between the
   towers, and a skyline; optional rain

@@ -3,6 +3,7 @@
 // near, each one hiding what is behind it, so the ridges have clean silhouettes.
 import type { Layer } from './project.svelte'
 import { rand } from './random'
+import { paintSun } from './sun'
 
 export const LANDSCAPE_TYPES = [
   { value: 'mountains', label: 'Mountains with a road' },
@@ -94,10 +95,6 @@ function rgb(hex: string): [number, number, number] {
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
 }
 
-function rgba(hex: string, a: number): string {
-  return `rgba(${rgb(hex).join(',')},${a})`
-}
-
 function mix(a: string, b: string, f: number): string {
   const A = rgb(a)
   const B = rgb(b)
@@ -106,7 +103,8 @@ function mix(a: string, b: string, f: number): string {
 
 // ---- Drawing ---------------------------------------------------------------------
 
-function drawSun(
+/** The sun landscapes had built in before it became its own layer; older projects keep it. */
+function drawBuiltInSun(
   ctx: CanvasRenderingContext2D,
   layer: Layer,
   w: number,
@@ -114,33 +112,15 @@ function drawSun(
   env: number
 ): void {
   const r = w * 0.16 * (1 + (n(layer, 'pulse') || 0) * 0.08 * env)
-  const cx = w / 2
-  const cy = horizon - r * 0.35
-  const g = ctx.createLinearGradient(0, cy - r, 0, cy + r)
-  g.addColorStop(0, s(layer, 'sunColor'))
-  g.addColorStop(1, s(layer, 'sunColor2'))
-  ctx.save()
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.clip()
-  ctx.fillStyle = g
-  ctx.shadowColor = s(layer, 'sunColor2')
-  ctx.shadowBlur = r * 0.4
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
-  // The classic synthwave stripes: gaps that get thicker toward the bottom.
-  ctx.globalCompositeOperation = 'destination-out'
-  for (let i = 0; i < 7; i++) {
-    const f = i / 7
-    const y = cy + r * (0.05 + f * 0.95)
-    ctx.fillRect(cx - r, y, r * 2, r * (0.02 + f * 0.07))
-  }
-  ctx.restore()
-  // A soft glow around it.
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.8)
-  halo.addColorStop(0, rgba(s(layer, 'sunColor2'), 0.35))
-  halo.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = halo
-  ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4)
+  paintSun(ctx, {
+    cx: w / 2,
+    cy: horizon - r * 0.35,
+    r,
+    top: s(layer, 'sunColor'),
+    bottom: s(layer, 'sunColor2'),
+    stripes: 1,
+    halo: 0.35
+  })
 }
 
 export function drawLandscape(
@@ -167,7 +147,7 @@ export function drawLandscape(
 
   ctx.globalAlpha = n(layer, 'opacity')
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
-  if (Number(layer.props.sun)) drawSun(ctx, layer, w, horizon, env)
+  if (Number(layer.props.sun)) drawBuiltInSun(ctx, layer, w, horizon, env)
 
   // The grid: columns across, rows going away. The eye sits above the middle of the road.
   const detail = n(layer, 'detail') || 0.5

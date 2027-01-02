@@ -6,11 +6,12 @@
 
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { addLayer, project, removeLayer, toast, type Layer } from '../lib/project.svelte'
+  import { addLayer, FORMATS, project, removeLayer, toast, type Layer } from '../lib/project.svelte'
   import { hasMask, paints } from '../lib/masks'
   import { addBackground, mediaUrl, type Background } from '../lib/media'
   import { TEMPLATES, type Template } from '../lib/templates'
   import { drawLayer } from '../lib/render'
+  import { sunsetY } from '../lib/sun'
   import { clearPreview, preview, showPreview } from '../lib/preview.svelte'
 
   // Layers and Backgrounds first, then the rest in alphabetical order.
@@ -105,8 +106,10 @@
     const layer = preview.template?.id === t.id && preview.layer ? preview.layer : t.make()
     clearPreview()
     const replace = t.id === 'blank' ? null : emptyStarter()
+    const selected = project.layers.find((l) => l.id === project.selectedId)
     if (!addLayer(layer)) return
     if (replace) removeLayer(replace.id)
+    if (layer.kind === 'sun') setBehindLandscape(layer.id, selected)
     // Backgrounds go under everything else.
     if (t.group === 'Backgrounds') {
       const i = project.layers.findIndex((l) => l.id === layer.id)
@@ -118,6 +121,19 @@
     // Ready to drag and resize it right away (empty layers keep the current tool).
     if (t.id !== 'blank' && t.id !== 'opacity') project.tool = 'move'
     project.panel = 'Properties'
+  }
+
+  /** A new sun goes right behind the landscape (the selected one, or the top one), half set. */
+  function setBehindLandscape(id: string, selected?: Layer): void {
+    const land =
+      selected?.kind === 'landscape' ? selected : project.layers.find((l) => l.kind === 'landscape')
+    const from = project.layers.findIndex((l) => l.id === id)
+    if (!land || from === -1) return
+    const [sun] = project.layers.splice(from, 1)
+    const { width, height } = FORMATS[project.format]
+    sun.props.y = sunsetY(sun, land, width, height)
+    project.layers.splice(project.layers.indexOf(land) + 1, 0, sun)
+    toast(`The sun is behind ${land.name}. Drag it to move it`)
   }
 
   function pick(t: Template): void {

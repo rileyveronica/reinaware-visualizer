@@ -135,6 +135,7 @@
     antler: 'rgba(232,220,200,.25)',
     wire: 'rgba(63,240,255,.22)',
     landscape: 'rgba(255,47,166,.22)',
+    sun: 'rgba(255,210,63,.26)',
     crop: 'rgba(61,220,151,.22)',
     circuit: 'rgba(63,240,255,.22)',
     ornament: 'rgba(217,180,90,.28)',
