@@ -1218,11 +1218,11 @@ export const TEMPLATES: Template[] = [
   {
     id: 'cyberspace-fly',
     group: 'Cityscapes',
-    name: 'Cyberspace, flying over',
+    name: 'Cyberspace flyover',
     description: 'The neon data city from above, in rainbow colors',
     art: 'linear-gradient(transparent 30%, #ff2fa6 31%, transparent 33%), repeating-linear-gradient(90deg, #3ff0ff33 0 2px, transparent 2px 18px), #05030c',
     make: () =>
-      makeLayer('cyber', 'Cyberspace, flying over', {
+      makeLayer('cyber', 'Cyberspace flyover', {
         camera: 'fly',
         colors: 'rainbow',
         height: 1.4
