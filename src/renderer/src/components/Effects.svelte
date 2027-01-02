@@ -28,7 +28,7 @@
     'Crowns & wings',
     'Cyberpunk frames',
     'Effects',
-    'Flowers',
+    'Flowers & trees',
     'Fly-throughs',
     'Fractals',
     'Hearts',
@@ -49,7 +49,10 @@
   const saved = JSON.parse(localStorage.getItem('effectsOpen') ?? 'null') as Group[] | null
   // The first time, only Layers is open so the list starts short. A group that was renamed
   // stays open under its new name.
-  const RENAMED: Record<string, Group> = { Spaceships: 'Spaceships & airships' }
+  const RENAMED: Record<string, Group> = {
+    Spaceships: 'Spaceships & airships',
+    Flowers: 'Flowers & trees'
+  }
   let open = $state<Group[]>(saved?.map((g) => RENAMED[g] ?? g) ?? ['Layers'])
 
   function toggle(group: Group): void {

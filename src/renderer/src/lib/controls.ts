@@ -117,6 +117,7 @@ const hasFilter = (l: Layer): boolean => !!l.props.filter && l.props.filter !== 
 
 const isJelly = (l: Layer): boolean => l.props.creature === 'jellyfish'
 const pumps = (l: Layer): boolean => isJelly(l) || l.props.creature === 'squid'
+const isPalm = (l: Layer): boolean => l.props.flower === 'palm'
 const many = (l: Layer): boolean => Number(l.props.count) > 1
 const design =
   (...names: string[]) =>
@@ -718,7 +719,8 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       type: 'segment',
       key: 'direction',
       label: 'Facing',
-      showIf: (l) => !isJelly(l),
+      // A starfish looks the same both ways, so this only matters when it's going somewhere.
+      showIf: (l) => !isJelly(l) && (l.props.creature !== 'starfish' || l.props.motion === 'swim'),
       options: [
         { label: 'Right', value: 'right' },
         { label: 'Left', value: 'left' }
@@ -2751,7 +2753,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'select',
       key: 'flower',
-      label: 'Flower',
+      label: 'Flower or tree',
       options: FLOWER_TYPES.map((f) => ({ label: f.label, value: f.value }))
     },
     {
@@ -2776,20 +2778,34 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       type: 'color',
       key: 'color',
       label: 'Petal color',
-      showIf: (l) => l.props.colors !== 'rainbow'
+      showIf: (l) => l.props.colors !== 'rainbow' && !isPalm(l)
+    },
+    {
+      type: 'color',
+      key: 'color',
+      label: 'Leaf color',
+      showIf: (l) => l.props.colors !== 'rainbow' && isPalm(l)
     },
     {
       type: 'color',
       key: 'color2',
       label: 'Inner petal color',
-      showIf: (l) => l.props.style !== 'neon'
+      showIf: (l) => l.props.style !== 'neon' && !isPalm(l)
+    },
+    {
+      type: 'color',
+      key: 'color2',
+      label: 'Inner leaf color',
+      showIf: (l) => l.props.style !== 'neon' && isPalm(l)
     },
     {
       type: 'color',
       key: 'centerColor',
       label: 'Center color',
-      showIf: (l) => !SIDE_VIEW.includes(String(l.props.flower))
+      showIf: (l) => !SIDE_VIEW.includes(String(l.props.flower)) && !isPalm(l)
     },
+    { type: 'color', key: 'centerColor', label: 'Coconut color', showIf: isPalm },
+    { type: 'color', key: 'leafColor', label: 'Trunk color', showIf: isPalm },
     {
       type: 'color',
       key: 'leafColor',
@@ -2805,10 +2821,22 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       step: 1,
       showIf: (l) => ['daisy', 'sunflower', 'rose'].includes(String(l.props.flower))
     },
+    { type: 'slider', key: 'petals', label: 'Leaves', min: 5, max: 20, step: 1, showIf: isPalm },
     {
       type: 'segment',
       key: 'motion',
       label: 'Motion',
+      showIf: isPalm,
+      options: [
+        { label: 'Still', value: 'static' },
+        { label: 'Sway', value: 'sway' }
+      ]
+    },
+    {
+      type: 'segment',
+      key: 'motion',
+      label: 'Motion',
+      showIf: (l) => !isPalm(l),
       options: [
         { label: 'Still', value: 'static' },
         { label: 'Sway', value: 'sway' },

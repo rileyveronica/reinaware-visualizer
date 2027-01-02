@@ -31,9 +31,9 @@ How the app works, in every tool: projects, layers, the tools on the left, short
 
 - **Effects tab**: every layer is added here. Its **Layers** group has blank, opacity, text,
   captions and lyrics layers; then browse everything else with live previews (cyberpunk cityscapes
-  with air cars and neon signs, Art Deco and Art Nouveau frames, flowers, fractals, 3D
+  with air cars and neon signs, Art Deco and Art Nouveau frames, flowers, palm trees, fractals, 3D
   wireframe skulls, gray aliens, faces, spaceships, hot air balloons, airships, alien shapes (4D crystals, a wormhole,
-  alien DNA and more), Tron landscapes, an open ocean, a neon sun, neon jellyfish, squid, fish and sharks, 8-bit pixel art
+  alien DNA and more), Tron landscapes, an open ocean, a neon sun, neon jellyfish, squid, starfish, fish and sharks, 8-bit pixel art
   (stars, hearts, flowers, sun, clouds and more), star flares, disco reflections, rainbow
   color cycle, scrolling credits, retro TV frame overlays, crop circles, cyberpunk circuit
   frames and HUD dials, circuit parts to build your own (copy, paste and rotate traces,

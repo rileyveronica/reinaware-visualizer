@@ -1,11 +1,11 @@
-// Neon sea creatures: jellyfish, squid, fish and sharks, drawn as glowing line art like a neon
+// Neon sea creatures: jellyfish, squid, starfish, fish and sharks, drawn as glowing line art like a neon
 // sign (a colored glow with a bright core). One you place and move, or a school or swarm
 // that swims across the frame and comes back around.
 //
 // Squid, fish and sharks face right in their own drawing; Direction mirrors them. Tails wag by
 // narrowing and widening, as if swinging toward and away from you. Jellyfish pump their
 // bell (steadily or on the beat) and trail wavy tentacles. Squid swim sideways, pointed
-// end first, with a push forward each time they pump.
+// end first, with a push forward each time they pump. Starfish curl their arms and slowly turn.
 import type { Layer } from './project.svelte'
 import { rand } from './random'
 
@@ -15,6 +15,7 @@ const s = (l: Layer, k: string): string => String(l.props[k])
 export const SEA_TYPES = [
   { label: 'Jellyfish', value: 'jellyfish' },
   { label: 'Squid', value: 'squid' },
+  { label: 'Starfish', value: 'starfish' },
   { label: 'Fish', value: 'fish' },
   { label: 'Shark', value: 'shark' }
 ]
@@ -25,7 +26,7 @@ const MIX = ['#ff2fa6', '#3ff0ff', '#9b5cff', '#ffd23f', '#3ddc97', '#ff7a1a']
 interface Body {
   x: number
   y: number
-  /** Half the creature's length (squid, fish, shark) or its bell's radius (jellyfish), in pixels. */
+  /** Half the creature's length (squid, fish, shark) or its radius (jellyfish's bell, starfish), in pixels. */
   u: number
   phase: number
   color: string
@@ -68,10 +69,12 @@ function bodies(layer: Layer, w: number, h: number, T: number): Body[] {
         y = wrap(y - (h / 14) * pace * T, -u * 1.6, h + u * 3)
         x += Math.sin(T * 0.4 + phase) * u * 0.3
       } else {
-        // Across the frame in about 12 seconds (squid and sharks take longer), then around
+        // Across the frame in about 12 seconds (the others take longer), then around
         // again. Squid reach further, with their tentacles out behind.
         const kind = s(layer, 'creature')
-        const v = (w / (kind === 'shark' ? 18 : kind === 'squid' ? 15 : 12)) * pace
+        const v =
+          (w / (kind === 'starfish' ? 28 : kind === 'shark' ? 18 : kind === 'squid' ? 15 : 12)) *
+          pace
         const edge = u * (kind === 'squid' ? 2.1 : 1.7)
         x = wrap(x + dir * v * T, -edge, w + edge)
         y += Math.sin(T * 0.7 + phase) * u * 0.15
@@ -386,6 +389,53 @@ function drawSquid(pen: Pen, b: Body, T: number, pump: number): void {
   neon(pen, b.accent, 0.65)
 }
 
+// ---- Starfish ------------------------------------------------------------------------
+
+function drawStarfish(pen: Pen, b: Body, T: number): void {
+  const { ctx } = pen
+  const u = b.u
+  /** A point `r` from the middle along angle `a`, and `side` to the side of that line. */
+  const at = (a: number, r: number, side = 0): [number, number] => [
+    (Math.cos(a) * r - Math.sin(a) * side) * u,
+    (Math.sin(a) * r + Math.cos(a) * side) * u
+  ]
+  const arm = (i: number): number => -Math.PI / 2 + (i / 5) * Math.PI * 2
+  // Each arm curls a little, in its own time.
+  const curl = (i: number): number => Math.sin(T * 0.9 + i * 2.1 + b.phase) * 0.13
+
+  // Five plump arms with round ends, dipping in between them.
+  ctx.beginPath()
+  ctx.moveTo(...at(arm(0) - Math.PI / 5, 0.37))
+  for (let i = 0; i < 5; i++) {
+    const a = arm(i)
+    const c = a + curl(i)
+    ctx.quadraticCurveTo(...at(a + curl(i) * 0.4, 0.56, -0.2), ...at(c, 0.86, -0.11))
+    ctx.quadraticCurveTo(...at(c, 1.02, -0.09), ...at(c, 1))
+    ctx.quadraticCurveTo(...at(c, 1.02, 0.09), ...at(c, 0.86, 0.11))
+    ctx.quadraticCurveTo(...at(a + curl(i) * 0.4, 0.56, 0.2), ...at(a + Math.PI / 5, 0.37))
+  }
+  ctx.closePath()
+  neon(pen, b.color, 1, true)
+
+  // A ring in the middle, and bumps getting smaller along each arm.
+  ctx.beginPath()
+  ctx.arc(0, 0, 0.1 * u, 0, Math.PI * 2)
+  for (let i = 0; i < 5; i++) {
+    for (const [r, size] of [
+      [0.27, 0.045],
+      [0.43, 0.038],
+      [0.58, 0.031],
+      [0.72, 0.025],
+      [0.84, 0.018]
+    ]) {
+      const [x, y] = at(arm(i) + curl(i) * r, r)
+      ctx.moveTo(x + size * u, y)
+      ctx.arc(x, y, size * u, 0, Math.PI * 2)
+    }
+  }
+  neon(pen, b.accent, 0.6)
+}
+
 // ---- The layer -----------------------------------------------------------------------
 
 export function drawSea(
@@ -428,6 +478,11 @@ export function drawSea(
       ctx.translate((0.2 + pump * 0.18) * b.u, 0)
       ctx.rotate(Math.sin(T * 0.8 + b.phase) * 0.05)
       drawSquid(pen, b, T, pump)
+    } else if (creature === 'starfish') {
+      // Rolls along as it goes, or rocks gently in place. Each one in a group sits its own way.
+      const roll = motion === 'swim' ? T * 0.35 : Math.sin(T * 0.45 + b.phase) * 0.16
+      ctx.rotate(roll + (n(layer, 'count') > 1 ? b.phase : 0))
+      drawStarfish(pen, b, T)
     } else if (creature === 'shark') {
       ctx.rotate(Math.sin(T * 0.6 + b.phase) * 0.03)
       drawShark(pen, b, T)
@@ -451,6 +506,9 @@ export function seaBox(
   const cy = n(layer, 'y') * h
   if (s(layer, 'creature') === 'jellyfish') {
     return { x: cx - u * 1.2, y: cy - u * 1.45, w: u * 2.4, h: u * 4.4 }
+  }
+  if (s(layer, 'creature') === 'starfish') {
+    return { x: cx - u * 1.15, y: cy - u * 1.15, w: u * 2.3, h: u * 2.3 }
   }
   if (s(layer, 'creature') === 'squid') {
     return { x: cx - u * 1.65, y: cy - u * 0.75, w: u * 3.3, h: u * 1.5 }

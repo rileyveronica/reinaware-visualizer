@@ -13,7 +13,7 @@ export interface Template {
     | 'Hearts'
     | 'Sea creatures'
     | '8-bit'
-    | 'Flowers'
+    | 'Flowers & trees'
     | 'Fractals'
     | 'Antlers'
     | 'Crowns & wings'
@@ -170,7 +170,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-rose',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Rose',
     description: 'A red rose, petals spiralling by the golden angle',
     art: 'radial-gradient(circle, #ffd23f 0 12%, #ff2f4f 14% 40%, transparent 42%), #120f22',
@@ -178,7 +178,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-daisy',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Daisy',
     description: 'White petals around a golden center',
     art: 'radial-gradient(circle, #ffcc33 0 12%, #ffffff 14% 40%, transparent 42%), #120f22',
@@ -193,7 +193,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-sunflower',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Sunflower',
     description: 'Golden petals and a spiral of seeds, like nature makes them',
     art: 'radial-gradient(circle, #6b3a12 0 12%, #ffc21a 14% 40%, transparent 42%), #120f22',
@@ -208,7 +208,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-lotus',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Lotus',
     description: 'A pink lotus opening on its leaves',
     art: 'radial-gradient(circle, #ffd23f 0 12%, #ff7ac8 14% 40%, transparent 42%), #120f22',
@@ -223,7 +223,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-tulip',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Tulip',
     description: 'A red tulip on its stem, swaying',
     art: 'radial-gradient(circle, #ffd23f 0 12%, #ff3b5c 14% 40%, transparent 42%), #120f22',
@@ -237,7 +237,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-cherry',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Cherry blossom',
     description: 'Five notched pink petals and little stamens',
     art: 'radial-gradient(circle, #ff2fa6 0 12%, #ffb7d9 14% 40%, transparent 42%), #120f22',
@@ -251,7 +251,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-lily',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Lily',
     description: 'Six pointed petals with stripes and long stamens',
     art: 'radial-gradient(circle, #ff8a1f 0 12%, #fff0f8 14% 40%, transparent 42%), #120f22',
@@ -265,7 +265,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-poppy',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Poppy',
     description: 'Wide orange-red petals and a dark center',
     art: 'radial-gradient(circle, #1a0a12 0 12%, #ff4a1f 14% 40%, transparent 42%), #120f22',
@@ -279,7 +279,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-neon-rose',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Neon rose',
     description: 'The rose as glowing pink lines',
     art: 'radial-gradient(circle, #ffd23f 0 12%, #ff2fa6 14% 40%, transparent 42%), #120f22',
@@ -294,7 +294,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-neon-lotus',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Neon lotus',
     description: 'A mint and cyan lotus in neon, blooming',
     art: 'radial-gradient(circle, #ffd23f 0 12%, #3ff0ff 14% 40%, transparent 42%), #120f22',
@@ -311,7 +311,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-rainbow-daisy',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Rainbow daisy',
     description: 'Neon daisy with every petal a different color, spinning',
     art: 'radial-gradient(circle, #ffffff 0 12%, #ff2fa6 14% 40%, transparent 42%), #120f22',
@@ -328,7 +328,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'flower-field',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Cherry blossom field',
     description: 'Lots of blossoms scattered and opening',
     art: 'radial-gradient(circle, #ff2fa6 0 12%, #ffb7d9 14% 40%, transparent 42%), #120f22',
@@ -3431,6 +3431,36 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'sea-starfish',
+    group: 'Sea creatures',
+    name: 'Neon starfish',
+    description: 'A glowing starfish gently curling its arms',
+    art: 'radial-gradient(circle at 50% 50%, #ff7a1a 0 24%, transparent 26%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Neon starfish', {
+        creature: 'starfish',
+        color: '#ff7a1a',
+        color2: '#ffd23f',
+        size: 0.4,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-starfish-many',
+    group: 'Sea creatures',
+    name: 'Starfish scatter',
+    description: 'Neon starfish in mixed colors, scattered around the frame',
+    art: 'radial-gradient(circle at 50% 50%, #ff2fa6 0 24%, transparent 26%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Starfish scatter', {
+        creature: 'starfish',
+        count: 8,
+        colors: 'mix',
+        size: 0.24,
+        seed: 31
+      })
+  },
+  {
     id: 'sea-fish',
     group: 'Sea creatures',
     name: 'Neon fish',
@@ -3548,7 +3578,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'retro-flowers',
-    group: 'Flowers',
+    group: 'Flowers & trees',
     name: 'Flower power',
     description: 'Flat 60s daisies in orange, yellow and pink, floating up and spinning',
     art: 'radial-gradient(circle at 30% 40%, #ffd23f 0 6%, #ff7a1a 7% 16%, transparent 17%), radial-gradient(circle at 70% 62%, #ff7a1a 0 6%, #ff4fa3 7% 16%, transparent 17%), #120f22',
@@ -3559,6 +3589,65 @@ export const TEMPLATES: Template[] = [
         color2: '#ffd23f',
         color3: '#ff4fa3',
         count: 14
+      })
+  },
+  {
+    id: 'tree-palm',
+    group: 'Flowers & trees',
+    name: 'Palm tree',
+    description: 'A green palm with coconuts, swaying in the breeze',
+    art: 'radial-gradient(ellipse 34% 20% at 50% 35%, #3ddc97 0 70%, transparent 74%), linear-gradient(90deg, transparent 48%, #a8693a 48% 52%, transparent 52%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Palm tree', {
+        flower: 'palm',
+        color: '#3ddc97',
+        color2: '#0f7a4d',
+        leafColor: '#b9743f',
+        centerColor: '#7a4420',
+        petals: 11,
+        pulse: 0,
+        size: 0.9
+      })
+  },
+  {
+    id: 'tree-palm-neon',
+    group: 'Flowers & trees',
+    name: 'Neon palm',
+    description: 'A palm tree in glowing cyan and pink lines',
+    art: 'radial-gradient(ellipse 34% 20% at 50% 35%, #3ff0ff 0 70%, transparent 74%), linear-gradient(90deg, transparent 48%, #a8693a 48% 52%, transparent 52%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Neon palm', {
+        flower: 'palm',
+        color: '#3ff0ff',
+        color2: '#0f7a4d',
+        leafColor: '#ff2fa6',
+        centerColor: '#ffd23f',
+        petals: 8,
+        pulse: 0,
+        style: 'neon',
+        glow: 0.7,
+        size: 0.9
+      })
+  },
+  {
+    id: 'tree-palm-row',
+    group: 'Flowers & trees',
+    name: 'Palm beach',
+    description: 'A row of palm trees along the ground, all swaying',
+    art: 'radial-gradient(ellipse 34% 20% at 50% 35%, #3ddc97 0 70%, transparent 74%), linear-gradient(90deg, transparent 48%, #a8693a 48% 52%, transparent 52%), #120f22',
+    make: () =>
+      makeLayer('flower', 'Palm beach', {
+        flower: 'palm',
+        color: '#3ddc97',
+        color2: '#0f7a4d',
+        leafColor: '#b9743f',
+        centerColor: '#7a4420',
+        petals: 11,
+        pulse: 0,
+        count: 6,
+        spread: 1,
+        size: 0.75,
+        y: 0.62
       })
   },
   {
