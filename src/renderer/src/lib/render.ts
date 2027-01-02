@@ -25,6 +25,8 @@ import { drawFractal, fractalBox } from './fractals'
 import { antlerBox, drawAntlers } from './antlers'
 import { drawWire, wireBox } from './wire3d'
 import { drawLandscape } from './landscape'
+import { drawSun, sunBox } from './sun'
+import { drawClouds } from './clouds'
 import { drawFlyThrough } from './flythrough'
 import { drawInBox, placedBox } from './placebox'
 import { drawWithOneGlow } from './glowonce'
@@ -1032,7 +1034,8 @@ function unstretchedBox(layer: Layer, w: number, h: number): Box | null {
   if (layer.kind === 'fx') return layer.props.fx === 'credits' ? { x: 0, y: 0, w, h } : null
   if (layer.kind === 'flythrough' || layer.kind === 'cyber' || layer.kind === 'city')
     return placedBox(layer, w, h)
-  if (layer.kind === 'landscape') return { x: 0, y: 0, w, h }
+  if (layer.kind === 'sun') return sunBox(layer, w, h)
+  if (layer.kind === 'landscape' || layer.kind === 'clouds') return { x: 0, y: 0, w, h }
   if (layer.kind === 'math') {
     // Square-ish curves reach their corners when they rotate; tunnels grow past their size.
     const reach =
@@ -1291,6 +1294,12 @@ export function drawLayer(
         break
       case 'landscape':
         drawLandscape(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'sun':
+        drawSun(ctx, layer, w, h, beatEnvelope(t, num(layer, 'every')))
+        break
+      case 'clouds':
+        drawClouds(ctx, layer, w, h, t)
         break
       case 'wire':
         drawWire(ctx, layer, w, h, t, beatEnvelope(t, num(layer, 'every')))

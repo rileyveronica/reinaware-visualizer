@@ -45,7 +45,8 @@ video come from you.
 - Crop circles: rings, galaxy and Julia spirals, triskelion, seed of life, moon phases;
   neon or pressed into a wheat field; spin or draw in
 - Landscapes: Tron mountains with a road, synthwave peaks, a canyon to fly through, an
-  open ocean with rolling waves and an endless grid, with a striped sun
+  open ocean with rolling waves and an endless grid. A striped neon sun and thin
+  drifting clouds are their own layers, to go behind them
 - **Cityscapes**: a cyberpunk city at night, with lit windows, air cars and neon signs in a
   made-up alphabet; a waterfront with a bridge and reflections, a wet street, between the
   towers, and a skyline; optional rain
@@ -68,12 +69,13 @@ video come from you.
 - Fractals: Mandelbrot zoom, Julia morph, fractal tree (sway or grow), Koch snowflake
   (builds up), Sierpinski endless zoom, dragon curve (draws itself in)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
-  poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
-- Neon sea creatures: jellyfish and squid (pumping steadily or on the beat), fish and sharks; one
+  poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field.
+  Palm trees, soft or neon, one or a row, swaying in the wind
+- Neon sea creatures: jellyfish and squid (pumping steadily or on the beat), starfish, fish and sharks; one
   you place, or a school or swarm swimming across the frame in one color or mixed neon
 - Retro TV frame overlays (from the funky grey-and-black test design): white screens with
   colored inside walls and a 3D sway, in five, four-corner and single layouts; Flower power
-  (flat 60s daisies) in Flowers
+  (flat 60s daisies) in Flowers & trees
 - 8-bit pixel art, every sprite worked out from math: star, heart, flower, sun, cloud,
   moon, lightning bolt, gem, spinning coin, music note, sparkle, smiley, rainbow, tree and
   basic shapes; one you place, or many that float, drift or twinkle (star sky, floating

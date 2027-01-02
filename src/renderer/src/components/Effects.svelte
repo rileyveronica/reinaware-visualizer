@@ -6,11 +6,12 @@
 
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import { addLayer, project, removeLayer, toast, type Layer } from '../lib/project.svelte'
+  import { addLayer, FORMATS, project, removeLayer, toast, type Layer } from '../lib/project.svelte'
   import { hasMask, paints } from '../lib/masks'
   import { addBackground, mediaUrl, type Background } from '../lib/media'
   import { TEMPLATES, type Template } from '../lib/templates'
   import { drawLayer } from '../lib/render'
+  import { sunsetY } from '../lib/sun'
   import { clearPreview, preview, showPreview } from '../lib/preview.svelte'
 
   // Layers and Backgrounds first, then the rest in alphabetical order.
@@ -27,7 +28,7 @@
     'Crowns & wings',
     'Cyberpunk frames',
     'Effects',
-    'Flowers',
+    'Flowers & trees',
     'Fly-throughs',
     'Fractals',
     'Hearts',
@@ -48,7 +49,10 @@
   const saved = JSON.parse(localStorage.getItem('effectsOpen') ?? 'null') as Group[] | null
   // The first time, only Layers is open so the list starts short. A group that was renamed
   // stays open under its new name.
-  const RENAMED: Record<string, Group> = { Spaceships: 'Spaceships & airships' }
+  const RENAMED: Record<string, Group> = {
+    Spaceships: 'Spaceships & airships',
+    Flowers: 'Flowers & trees'
+  }
   let open = $state<Group[]>(saved?.map((g) => RENAMED[g] ?? g) ?? ['Layers'])
 
   function toggle(group: Group): void {
@@ -105,8 +109,10 @@
     const layer = preview.template?.id === t.id && preview.layer ? preview.layer : t.make()
     clearPreview()
     const replace = t.id === 'blank' ? null : emptyStarter()
+    const selected = project.layers.find((l) => l.id === project.selectedId)
     if (!addLayer(layer)) return
     if (replace) removeLayer(replace.id)
+    if (layer.kind === 'sun' || layer.kind === 'clouds') placeInSky(layer.id, selected)
     // Backgrounds go under everything else.
     if (t.group === 'Backgrounds') {
       const i = project.layers.findIndex((l) => l.id === layer.id)
@@ -118,6 +124,39 @@
     // Ready to drag and resize it right away (empty layers keep the current tool).
     if (t.id !== 'blank' && t.id !== 'opacity') project.tool = 'move'
     project.panel = 'Properties'
+  }
+
+  /**
+   * A new sun or clouds go where they belong in a scene: landscape in front, then clouds, then
+   * the sun. Uses the selected landscape, or the top one. Nothing to fit in with: they stay put.
+   */
+  function placeInSky(id: string, selected?: Layer): void {
+    const added = project.layers.find((l) => l.id === id)
+    if (!added) return
+    const rest = project.layers.filter((l) => l.id !== id)
+    const land =
+      selected?.kind === 'landscape' ? selected : rest.find((l) => l.kind === 'landscape')
+    const sun = rest.find((l) => l.kind === 'sun')
+    const clouds = rest.findLast((l) => l.kind === 'clouds')
+    if (land && added.kind === 'sun') {
+      const { width, height } = FORMATS[project.format]
+      added.props.y = sunsetY(added, land, width, height)
+    }
+    if (land && added.kind === 'clouds') {
+      added.props.reach = Math.max(0.1, Number(land.props.horizon) - 0.04)
+    }
+    // Lower in the list is further back.
+    const at = (l?: Layer): number => (l ? rest.findIndex((o) => o.id === l.id) : -1)
+    let to = at(land) + 1
+    if (added.kind === 'sun') to = Math.max(to, at(clouds) + 1)
+    else if (at(sun) >= to) to = at(sun)
+    if (!land && !(added.kind === 'sun' ? clouds : sun)) return
+    rest.splice(to, 0, added)
+    project.layers = rest
+    if (added.kind === 'sun')
+      toast(`The sun is behind ${(land ?? clouds)!.name}. Drag it to move it`)
+    else if (sun) toast('The clouds are in front of the sun')
+    else toast(`The clouds are behind ${land!.name}`)
   }
 
   function pick(t: Template): void {

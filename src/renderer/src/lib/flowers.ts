@@ -1,5 +1,6 @@
 // Flowers drawn with math: petals are Bézier shapes placed by angle (and the golden angle for
 // roses and sunflower seeds). Soft (filled) or Neon (glowing outlines), one flower or a field.
+// Palm trees too, which stand on the ground and bend in the wind.
 import type { Layer } from './project.svelte'
 import { rand } from './random'
 
@@ -11,7 +12,8 @@ export const FLOWER_TYPES = [
   { value: 'tulip', label: 'Tulip' },
   { value: 'cherry', label: 'Cherry blossom' },
   { value: 'lily', label: 'Lily' },
-  { value: 'poppy', label: 'Poppy' }
+  { value: 'poppy', label: 'Poppy' },
+  { value: 'palm', label: 'Palm tree' }
 ] as const
 
 /** Side-view flowers have a base (and stem) instead of a center. */
@@ -361,6 +363,136 @@ function flower(p: Paint, look: Look, open: number): void {
   }
 }
 
+// ---- Palm tree -------------------------------------------------------------------
+
+/**
+ * A palm standing on the ground (its foot is R below the origin): a curved trunk with rings,
+ * arching leaves made of thin leaflets, and coconuts. `wind` bends the top, -1 to 1.
+ */
+function palm(p: Paint, look: Look, wind: number, phase: number): void {
+  const { ctx, R, neon } = p
+  const { T } = look
+  const trunk = look.leafColor
+  // The trunk's curve: foot, bend and top. Only the upper part moves in the wind.
+  const foot: [number, number] = [-0.16 * R, R]
+  const bend: [number, number] = [-0.14 * R, 0.15 * R]
+  const top: [number, number] = [(0.1 + 0.07 * wind) * R, (-0.3 + 0.01 * Math.abs(wind)) * R]
+  const along = (f: number): [number, number, number] => {
+    const g = 1 - f
+    const x = g * g * foot[0] + 2 * g * f * bend[0] + f * f * top[0]
+    const y = g * g * foot[1] + 2 * g * f * bend[1] + f * f * top[1]
+    return [x, y, R * (0.036 + 0.03 * g + 0.035 * g ** 8)]
+  }
+  const STEPS = 14
+  ctx.beginPath()
+  for (let j = 0; j <= STEPS; j++) {
+    const [x, y, half] = along(j / STEPS)
+    if (j === 0) ctx.moveTo(x - half, y)
+    else ctx.lineTo(x - half, y)
+  }
+  for (let j = STEPS; j >= 0; j--) {
+    const [x, y, half] = along(j / STEPS)
+    ctx.lineTo(x + half, y)
+  }
+  ctx.closePath()
+  if (!neon) {
+    const g = ctx.createLinearGradient(-0.2 * R, 0, 0.16 * R, 0)
+    g.addColorStop(0, shade(trunk, 0.2))
+    g.addColorStop(1, shade(trunk, -0.4))
+    ctx.fillStyle = g
+    ctx.fill()
+    ctx.beginPath()
+  }
+  // Rings around the trunk, sagging a little in the middle.
+  for (let j = 1; j < STEPS; j++) {
+    const [x, y, half] = along(j / STEPS)
+    ctx.moveTo(x - half, y - half * 0.2)
+    ctx.quadraticCurveTo(x, y + half * 0.6, x + half, y - half * 0.2)
+  }
+  ctx.strokeStyle = neon ? trunk : shade(trunk, -0.5)
+  ctx.lineWidth = Math.max(0.7, R * (neon ? 0.014 : 0.01))
+  if (neon) {
+    ctx.shadowColor = trunk
+    ctx.shadowBlur = R * 0.15 * p.glow
+  }
+  ctx.stroke()
+  ctx.shadowBlur = 0
+
+  // The leaves: each one arches out from the top and droops, with leaflets on both sides.
+  const N = Math.max(5, Math.round(look.petals))
+  const PARTS = 16
+  const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => (a % 2) - (b % 2))
+  for (const i of order) {
+    const side = (i / (N - 1)) * 2 - 1 // -1 far left .. 1 far right
+    const flutter = Math.sin(T * 1.7 + i * 1.9 + phase) * 0.05 + wind * 0.1
+    const start = side * 1.75 + flutter
+    const droop = Math.max(-1, Math.min(1, side * 2.5 + 0.15)) * 1.15
+    const long = R * (0.66 + 0.1 * rand(i, 11)) * (1 - 0.12 * Math.abs(side))
+    const spine: [number, number, number][] = [[top[0], top[1], start]]
+    for (let j = 1; j <= PARTS; j++) {
+      const a = start + droop * (j / PARTS) ** 1.3
+      const [x, y] = spine[j - 1]
+      spine.push([x + (Math.sin(a) * long) / PARTS, y - (Math.cos(a) * long) / PARTS, a])
+    }
+    const color = look.rainbow
+      ? hueColor(i, N, T)
+      : i % 2 || neon
+        ? look.color
+        : shade(look.color, -0.28)
+    ctx.beginPath()
+    for (let j = 1; j < PARTS; j++) {
+      const [x, y, a] = spine[j]
+      const [x2, y2] = spine[j + 1]
+      const len = R * 0.2 * Math.sin(Math.PI * (0.16 + 0.78 * (j / PARTS))) ** 0.8
+      for (const d of [-1, 1]) {
+        const b = a + d * 0.85
+        // Leaflets hang a little, as if they had weight.
+        const tx = x + Math.sin(b) * len
+        const ty = y - Math.cos(b) * len + len * 0.3
+        ctx.moveTo(x, y)
+        ctx.lineTo(tx, ty)
+        if (!neon) ctx.lineTo(x2, y2)
+      }
+    }
+    if (neon) {
+      ctx.moveTo(spine[0][0], spine[0][1])
+      for (const [x, y] of spine) ctx.lineTo(x, y)
+      ctx.strokeStyle = color
+      ctx.lineWidth = Math.max(0.8, R * 0.011)
+      ctx.shadowColor = color
+      ctx.shadowBlur = R * 0.13 * p.glow
+      ctx.stroke()
+      ctx.shadowBlur = 0
+      continue
+    }
+    const g = ctx.createRadialGradient(top[0], top[1], 0, top[0], top[1], long)
+    g.addColorStop(0, look.inner)
+    g.addColorStop(0.75, color)
+    ctx.fillStyle = g
+    ctx.shadowColor = color
+    ctx.shadowBlur = R * 0.08 * p.glow
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.beginPath()
+    for (const [x, y] of spine) ctx.lineTo(x, y)
+    ctx.strokeStyle = shade(look.color, 0.3)
+    ctx.lineWidth = Math.max(0.6, R * 0.009)
+    ctx.stroke()
+  }
+
+  // Coconuts, tucked under the leaves.
+  for (const [dx, dy] of [
+    [-0.055, 0.035],
+    [0.05, 0.04],
+    [0, 0.075]
+  ]) {
+    ctx.save()
+    ctx.translate(top[0] + dx * R, top[1] + dy * R)
+    disc(p, R * 0.043, look.center)
+    ctx.restore()
+  }
+}
+
 // ---- The layer -------------------------------------------------------------------
 
 export function drawFlowers(
@@ -376,6 +508,7 @@ export function drawFlowers(
   const motion = s(layer, 'motion')
   const type = s(layer, 'flower')
   const side = SIDE_VIEW.includes(type)
+  const tree = type === 'palm'
   const count = Math.max(1, Math.round(n(layer, 'count') || 1))
   const spread = n(layer, 'spread') || 0
   const R0 = (n(layer, 'size') * base) / 2
@@ -406,13 +539,29 @@ export function drawFlowers(
     if (motion === 'spin' && !side) angle += T * 0.4 * (i % 2 ? -1 : 1)
     if (motion === 'sway' || (motion === 'spin' && side)) angle += Math.sin(T * 1.1 + phase) * 0.14
 
+    const paint: Paint = { ctx, neon: s(layer, 'style') === 'neon', glow: n(layer, 'glow'), R }
+    if (tree) {
+      // Trees stand in a row on the same ground, and bend instead of turning.
+      const along = count > 1 ? (i + 0.2 + 0.6 * rand(i, 1)) / count - 0.5 : 0
+      const wind = motion === 'static' ? 0 : Math.sin(T * 0.9 + phase)
+      ctx.save()
+      ctx.globalAlpha = n(layer, 'opacity')
+      ctx.translate(cx, cy)
+      ctx.rotate(rot)
+      ctx.translate(along * spread * w, R0 * pulse - R)
+      if (count > 1 && i % 2) ctx.scale(-1, 1)
+      palm(paint, motion === 'static' ? { ...look, T: 0 } : look, wind, phase)
+      ctx.restore()
+      continue
+    }
+
     ctx.save()
     ctx.globalAlpha = n(layer, 'opacity')
     const dx = count > 1 ? (rand(i, 1) - 0.5) * spread * w : 0
     const dy = count > 1 ? (rand(i, 2) - 0.5) * spread * h : 0
     ctx.translate(cx + dx, cy + dy)
     ctx.rotate(angle)
-    flower({ ctx, neon: s(layer, 'style') === 'neon', glow: n(layer, 'glow'), R }, look, open)
+    flower(paint, look, open)
     ctx.restore()
   }
 }
@@ -428,6 +577,6 @@ export function flowerBox(
   const count = Math.max(1, Math.round(n(layer, 'count') || 1))
   const spread = count > 1 ? n(layer, 'spread') || 0 : 0
   const hw = R * 1.1 + (spread * w) / 2
-  const hh = R * 1.1 + (spread * h) / 2
+  const hh = R * 1.1 + (s(layer, 'flower') === 'palm' ? 0 : (spread * h) / 2)
   return { x: n(layer, 'x') * w - hw, y: n(layer, 'y') * h - hh, w: hw * 2, h: hh * 2 }
 }
