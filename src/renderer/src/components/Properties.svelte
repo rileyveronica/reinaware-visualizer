@@ -3,7 +3,7 @@
   import Icon from './Icon.svelte'
   import LyricsEditor from './LyricsEditor.svelte'
   import { ICONS } from '../lib/icons'
-  import { CONTROLS, SWATCHES } from '../lib/controls'
+  import { CONTROLS, inOrder, SWATCHES } from '../lib/controls'
   import {
     cssFamily,
     FONT_GROUPS,
@@ -120,7 +120,11 @@
       !systemFonts.some((f) => f.family === family)
     )
   }
-  const shownControls = $derived(layer?.kind === 'lyrics' && lyricsTab === 'words' ? [] : controls)
+  // Every layer shows its settings in the same order, with the colors together at the end.
+  const ordered = $derived(
+    inOrder(layer?.kind === 'lyrics' && lyricsTab === 'words' ? [] : controls)
+  )
+  const shownControls = $derived([...ordered.settings, ...ordered.colors])
   let input = $state<HTMLInputElement>()
   /** Remove white background: how much counts as paper (0 gentle .. 1 strong). */
   let cleanStrength = $state(0.5)
@@ -455,6 +459,9 @@
   {/if}
 
   {#each shownControls as c (c.key)}
+    {#if c === ordered.colors[0]}
+      <h4 class="section-title colors-title">Colors</h4>
+    {/if}
     <div class="prop">
       {#if c.type === 'slider'}
         {@const v = Number(layer.props[c.key] ?? c.fallback)}
@@ -491,8 +498,9 @@
           </label>
         </div>
       {:else if c.type === 'segment'}
-        <span class="row">{c.label}</span>
-        <div class="seg">
+        <!-- The heading already says Colors. -->
+        {#if c.label !== 'Colors'}<span class="row">{c.label}</span>{/if}
+        <div class="seg" role="group" aria-label={c.label}>
           {#each c.options as o (o.value)}
             <button
               class:on={(layer.props[c.key] ?? c.fallback) === o.value}
@@ -634,6 +642,12 @@
 {/if}
 
 <style>
+  .colors-title {
+    margin: 18px 0 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
   .between {
     margin: 0 0 12px;
     color: var(--muted);

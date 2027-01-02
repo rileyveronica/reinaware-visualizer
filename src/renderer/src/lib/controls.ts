@@ -34,7 +34,13 @@ import { BAR_STYLES, CIRCUIT_PIECES, CIRCUIT_TYPES, CORNER_STYLES, canRotate } f
 /** A fly-through with Fill at 0 in the neon look: lines only, no background or haze. */
 const flyWireframe = (l: Layer): boolean => l.props.look !== 'solid' && Number(l.props.fill) <= 0
 
-type Base = { key: string; label: string; showIf?: (layer: Layer) => boolean }
+type Base = {
+  key: string
+  label: string
+  showIf?: (layer: Layer) => boolean
+  /** Shown in the Colors block, with the colors it belongs to. Color pickers always are. */
+  inColors?: true
+}
 
 export type Control = Base &
   (
@@ -339,6 +345,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'segment',
       key: 'level',
+      inColors: true,
       label: 'Colors',
       options: [
         { label: 'Soft', value: 'classic' },
@@ -620,6 +627,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'slider',
       key: 'amount',
+      inColors: true,
       label: 'Extra color',
       min: 0,
       max: 2,
@@ -948,10 +956,11 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       percent: true,
       showIf: (l) => l.props.fit === 'cover'
     },
-    { type: 'filter', key: 'filter', label: 'Filter' },
+    { type: 'filter', key: 'filter', inColors: true, label: 'Filter' },
     {
       type: 'slider',
       key: 'filterAmount',
+      inColors: true,
       label: 'Filter strength',
       min: 0,
       max: 1,
@@ -980,6 +989,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'segment',
       key: 'recolor',
+      inColors: true,
       label: 'Line color',
       options: [
         { label: 'Original', value: 0 },
@@ -2017,6 +2027,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'slider',
       key: 'bgOpacity',
+      inColors: true,
       label: 'Background opacity (lower to see through)',
       min: 0,
       max: 1,
@@ -2035,20 +2046,21 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       showIf: (l) => l.props.look !== 'solid'
     },
     {
+      type: 'color',
+      key: 'fogColor',
+      label: 'Haze color',
+      showIf: (l) => !flyWireframe(l) && Number(l.props.fog) > 0
+    },
+    {
       type: 'slider',
       key: 'fog',
+      inColors: true,
       label: 'Distance haze',
       min: 0,
       max: 1,
       step: 0.01,
       percent: true,
       showIf: (l) => !flyWireframe(l)
-    },
-    {
-      type: 'color',
-      key: 'fogColor',
-      label: 'Haze color',
-      showIf: (l) => !flyWireframe(l) && Number(l.props.fog) > 0
     },
     {
       type: 'slider',
@@ -2141,25 +2153,26 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       key: 'colors',
       label: 'Colors',
       options: [
-        { label: 'Near to far', value: 'two' },
+        { label: 'Two colors', value: 'two' },
         { label: 'Rainbow', value: 'rainbow' }
       ]
     },
     {
       type: 'color',
       key: 'color',
-      label: 'Near color',
+      label: 'Main color',
       showIf: (l) => l.props.colors !== 'rainbow'
     },
     {
       type: 'color',
       key: 'color2',
-      label: 'Far color',
+      label: 'Contrast color',
       showIf: (l) => l.props.colors !== 'rainbow'
     },
     {
       type: 'segment',
       key: 'sun',
+      inColors: true,
       // Only in older projects: the sun is its own layer now.
       label: 'Built-in sun',
       showIf: (l) => Number(l.props.sun) === 1,
@@ -2179,6 +2192,7 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'slider',
       key: 'fillOpacity',
+      inColors: true,
       label: 'Ground or water opacity (lower to see through)',
       min: 0,
       max: 1,
@@ -2332,26 +2346,27 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       key: 'colors',
       label: 'Colors',
       options: [
-        { label: 'Near to far', value: 'two' },
+        { label: 'Two colors', value: 'two' },
         { label: 'Rainbow', value: 'rainbow' }
       ]
     },
     {
       type: 'color',
       key: 'color',
-      label: 'Near color',
+      label: 'Main color',
       showIf: (l) => l.props.colors !== 'rainbow'
     },
     {
       type: 'color',
       key: 'color2',
-      label: 'Far color',
+      label: 'Contrast color',
       showIf: (l) => l.props.colors !== 'rainbow'
     },
     {
       type: 'slider',
       key: 'fade',
-      label: 'Fade into the distance',
+      inColors: true,
+      label: 'Contrast blend',
       min: 0,
       max: 1,
       step: 0.01,
@@ -2667,7 +2682,8 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'slider',
       key: 'fade',
-      label: 'Fade into the distance',
+      inColors: true,
+      label: 'Contrast blend',
       min: 0,
       max: 1,
       step: 0.01,
@@ -3139,3 +3155,20 @@ const transitionControls: Control[] = [
 ]
 for (const [kind, list] of Object.entries(CONTROLS))
   if (kind !== 'narration') list.push(...transitionControls)
+
+const inColors = (c: Control): boolean =>
+  c.type === 'color' || c.key === 'colors' || c.inColors === true
+
+/**
+ * A layer's settings in the order every layer shows them: everything else first, Opacity last
+ * of those, then the Colors block (how it's colored, the colors, and what belongs to them).
+ */
+export function inOrder(list: Control[]): { settings: Control[]; colors: Control[] } {
+  const rank = (c: Control, last: string): number => (c.key === last ? 1 : 0)
+  const settings = list.filter((c) => !inColors(c))
+  const colors = list.filter(inColors)
+  return {
+    settings: settings.sort((a, b) => rank(a, 'opacity') - rank(b, 'opacity')),
+    colors: colors.sort((a, b) => rank(b, 'colors') - rank(a, 'colors'))
+  }
+}

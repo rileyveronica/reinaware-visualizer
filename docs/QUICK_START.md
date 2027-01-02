@@ -40,6 +40,8 @@ How the app works, in every tool: projects, layers, the tools on the left, short
   nodes, chips, radar), tunnels, neon grid corridors, sacred geometry and more). Click to preview, double-click
   to add. Turn, tilt and roll 3D shapes to point them any way
 - The groups are in alphabetical order, after **Layers** and **Backgrounds**
+- **Properties tab**: the selected layer's settings, in the same order for every layer. Sliders come
+  first, ending with **Opacity**, then a **Colors** block with everything about its colors
 - **Assets tab**: import images, videos and songs, or drop them on the canvas
 - Top of the list = front of the picture; drag rows to reorder
 - **Click a layer to see its settings in Properties.** Each kind has its own
