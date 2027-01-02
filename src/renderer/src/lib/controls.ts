@@ -2104,7 +2104,17 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       max: 2,
       step: 0.01,
       percent: true,
-      showIf: (l) => l.props.landscape !== 'flat'
+      showIf: (l) => !['flat', 'ocean'].includes(String(l.props.landscape))
+    },
+    {
+      type: 'slider',
+      key: 'height',
+      label: 'Wave height',
+      min: 0,
+      max: 2,
+      step: 0.01,
+      percent: true,
+      showIf: (l) => l.props.landscape === 'ocean'
     },
     {
       type: 'slider',
@@ -2161,11 +2171,11 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
       label: 'Sun bottom',
       showIf: (l) => Number(l.props.sun) === 1
     },
-    { type: 'color', key: 'fillColor', label: 'Ground color' },
+    { type: 'color', key: 'fillColor', label: 'Ground or water color' },
     {
       type: 'slider',
       key: 'fillOpacity',
-      label: 'Ground opacity (lower to see through)',
+      label: 'Ground or water opacity (lower to see through)',
       min: 0,
       max: 1,
       step: 0.01,

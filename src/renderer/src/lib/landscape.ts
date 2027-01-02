@@ -1,4 +1,4 @@
-// Glowing grid landscapes (Tron / synthwave): mountains, peaks or a canyon, seen in
+// Glowing grid landscapes (Tron / synthwave): mountains, peaks, a canyon or ocean waves, seen in
 // perspective and flown over. Heights come from layered noise; rows are drawn far to
 // near, each one hiding what is behind it, so the ridges have clean silhouettes.
 import type { Layer } from './project.svelte'
@@ -8,6 +8,7 @@ export const LANDSCAPE_TYPES = [
   { value: 'mountains', label: 'Mountains with a road' },
   { value: 'peaks', label: 'Mountain peaks' },
   { value: 'canyon', label: 'Canyon' },
+  { value: 'ocean', label: 'Open ocean' },
   { value: 'flat', label: 'Flat grid' }
 ] as const
 
@@ -52,11 +53,28 @@ const smooth = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t)
 }
 
-function heightAt(type: string, x: number, z: number): number {
+/**
+ * Soft ocean swells rolling toward you: a few smooth waves crossing at different angles,
+ * bigger in some places than others so they never look like a pattern. About -0.5 to 0.5,
+ * which keeps the crests below the eye.
+ */
+function swell(x: number, z: number, T: number): number {
+  const big = 0.6 + 0.4 * noise(x * 0.16 + 40, z * 0.16)
+  return (
+    big *
+    (0.27 * Math.sin(z * 0.85 + x * 0.22 + T * 1.1) +
+      0.15 * Math.sin(z * 1.15 - x * 0.75 + T * 1.5 + 1.7) +
+      0.08 * Math.sin(z * 0.6 + x * 1.6 + T * 1.9 + 4.1))
+  )
+}
+
+function heightAt(type: string, x: number, z: number, T: number): number {
   const ax = Math.abs(x)
   switch (type) {
     case 'flat':
       return 0
+    case 'ocean':
+      return swell(x, z, T)
     case 'canyon':
       // Steep walls on both sides of a winding floor.
       return smooth(0.8, 3.2, ax) ** 1.4 * (2.2 + 1.6 * ridged(x, z)) + 0.15 * noise(x * 2, z * 2)
@@ -153,13 +171,16 @@ export function drawLandscape(
 
   // The grid: columns across, rows going away. The eye sits above the middle of the road.
   const detail = n(layer, 'detail') || 0.5
-  const COLS = Math.round(24 + detail * 40)
+  const ocean = type === 'ocean'
+  // The ocean is wide enough to reach both sides of the frame all the way to the horizon.
+  const wide = ocean ? 3.4 : 1
+  const COLS = Math.round((24 + detail * 40) * wide)
   const ROWS = Math.round(24 + detail * 40)
-  const span = type === 'canyon' ? 7 : 9 // half the width of the grid, in grid units
+  const span = type === 'canyon' ? 7 : 9 * wide // half the width of the grid, in grid units
   const camH = type === 'canyon' ? 0.9 : 1.2
   const zNear = 0.6
   const zFar = 30
-  const travel = flying ? T * 2.2 : 0
+  const travel = flying ? T * (ocean ? 1.2 : 2.2) : 0
   const step = (zFar - zNear) / ROWS
   const offset = travel % step
   const focal = w * 0.55
@@ -171,17 +192,23 @@ export function drawLandscape(
     horizon - ((y - camH) / z) * focal
   ]
 
+  const gap = (span * 2) / COLS
   let prev: [number, number][] | null = null
+  let prevFrom = 0
   for (let r = ROWS; r >= 0; r--) {
     const z = zNear + r * step - offset
     if (z <= 0.2) continue
     const wz = z + travel
     const row: [number, number][] = []
-    for (let c = 0; c <= COLS; c++) {
+    // Only the part of the ocean that's in the frame here, or was in the row behind.
+    const reach = ocean ? ((z + step) * w) / 2 / focal + gap * 2 : Infinity
+    const from = Math.max(0, Math.floor((drift - reach + span) / gap))
+    const to = Math.min(COLS, Math.ceil((drift + reach + span) / gap))
+    for (let c = from; c <= to; c++) {
       const x = -span + (c / COLS) * span * 2
       // Peaks stay low up close and rise in the distance, so they never block the view.
       const near = type === 'peaks' ? 0.12 + 0.88 * smooth(2, 12, z) : 1
-      const y = heightAt(type, x, wz) * lift * near
+      const y = heightAt(type, x, wz, flying ? T : 0) * lift * near
       row.push(project(x, y, z))
     }
     const f = 1 - r / ROWS // 0 far .. 1 near
@@ -198,13 +225,15 @@ export function drawLandscape(
     ctx.fill()
     ctx.globalAlpha = a * (0.25 + 0.75 * f) // far lines fade into the haze
     ctx.beginPath()
-    for (let c = 0; c <= COLS; c++) {
+    for (let c = 0; c < row.length; c++) {
       if (c === 0) ctx.moveTo(row[c][0], row[c][1])
       else ctx.lineTo(row[c][0], row[c][1])
     }
     if (prev) {
-      for (let c = 0; c <= COLS; c++) {
-        ctx.moveTo(prev[c][0], prev[c][1])
+      for (let c = 0; c < row.length; c++) {
+        const behind = prev[c + from - prevFrom]
+        if (!behind) continue
+        ctx.moveTo(behind[0], behind[1])
         ctx.lineTo(row[c][0], row[c][1])
       }
     }
@@ -216,5 +245,6 @@ export function drawLandscape(
     ctx.shadowBlur = 0
     ctx.globalAlpha = a
     prev = row
+    prevFrom = from
   }
 }

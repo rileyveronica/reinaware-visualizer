@@ -967,6 +967,22 @@ export const TEMPLATES: Template[] = [
       })
   },
   {
+    id: 'land-ocean',
+    group: 'Landscapes',
+    name: 'Open ocean',
+    description: 'Glide over soft neon waves toward a setting sun',
+    art: 'radial-gradient(circle at 50% 48%, #ffd23f 0 12%, transparent 13%), linear-gradient(#120f22 0 50%, #3ff0ff 50% 51%, #06122b 52%)',
+    make: () =>
+      makeLayer('landscape', 'Open ocean', {
+        landscape: 'ocean',
+        color: '#3ff0ff',
+        color2: '#2f9bff',
+        fillColor: '#06122b',
+        height: 1,
+        horizon: 0.45
+      })
+  },
+  {
     id: 'land-grid',
     group: 'Landscapes',
     name: 'Endless grid',
