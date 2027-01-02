@@ -769,16 +769,15 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
   clouds: {
     color: '#ffc4e1',
     color2: '#a873ff',
-    count: 14,
+    count: 5,
     size: 1,
     /** How far down the frame they go (0..1). */
     reach: 0.42,
-    softness: 0.7,
     motion: 'drift',
     direction: 'right',
     speed: 1,
     seed: 1,
-    opacity: 0.85,
+    opacity: 1,
     blend: 'source-over'
   },
   crop: {

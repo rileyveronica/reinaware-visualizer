@@ -1,6 +1,7 @@
-// Thin sunset clouds: long wispy streaks that drift across the top of the frame, made to sit
-// in front of a sun and behind a landscape. High ones are bigger and move faster; the ones
-// near the horizon are small, slow and take the warmer color.
+// Thin sunset clouds, drawn like an illustration: a long row of round puffs, in one solid color
+// each. They drift across the top of the frame, made to sit in front of a sun and behind a
+// landscape. High ones are bigger and faster; the ones near the horizon are smaller, slower and
+// take the second color.
 import type { Layer } from './project.svelte'
 import { rand } from './random'
 
@@ -13,8 +14,20 @@ function rgb(hex: string): [number, number, number] {
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
 }
 
-/** Streaks in one cloud. */
-const STREAKS = 12
+/** Puffs along the top of one cloud. */
+const PUFFS = 7
+
+/** A round puff, added to the path. */
+function puff(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  wide: number,
+  tall: number
+): void {
+  ctx.moveTo(x + wide, y)
+  ctx.ellipse(x, y, wide, tall, 0, 0, Math.PI * 2)
+}
 
 export function drawClouds(
   ctx: CanvasRenderingContext2D,
@@ -30,44 +43,42 @@ export function drawClouds(
   const reach = n(layer, 'reach') * h
   const high = rgb(s(layer, 'color2'))
   const low = rgb(s(layer, 'color'))
-  // Where a streak starts to fade, from its middle (0) to its edge (1).
-  const solid = 0.75 * (1 - n(layer, 'softness'))
 
-  const opacity = n(layer, 'opacity')
+  ctx.globalAlpha = n(layer, 'opacity')
   ctx.globalCompositeOperation = (s(layer, 'blend') || 'source-over') as GlobalCompositeOperation
   for (let i = 0; i < count; i++) {
     const r = (k: number): number => rand(seed, i, k)
-    const f = (i + 0.25 + r(1) * 0.5) / count // 0 top of the sky .. 1 lowest cloud
-    const near = 1 - 0.6 * f
-    const half = Math.max(w, h) * 0.2 * n(layer, 'size') * near * (0.75 + r(2) * 0.6)
-    const tall = half * 0.13
-    // Golden steps across, so neighbors in height are never stacked over each other.
-    const span = w + half * 2.6
-    const from = ((i * 0.618 + r(3) * 0.15 + seed * 0.137) % 1) * span
-    const moved = from + dir * T * (w / 70) * near * (0.8 + r(4) * 0.4)
-    const x = (((moved % span) + span) % span) - half * 1.3
+    const f = (i + 0.35 + r(1) * 0.3) / count // 0 top of the sky .. 1 lowest cloud
+    const near = 1 - 0.45 * f
+    const half = Math.max(w, h) * 0.33 * n(layer, 'size') * near * (0.85 + r(2) * 0.3)
+    const tall = half * 0.042
+    // Golden steps across, so neighbors in height are never stacked over each other. It's
+    // all the way out of the frame before it comes back in on the other side.
+    const edge = half * 0.75
+    const span = w + edge * 2
+    const from = ((i * 0.618 + r(3) * 0.12 + seed * 0.137) % 1) * span
+    const moved = from + dir * T * (w / 70) * near * (0.85 + r(4) * 0.3)
+    const x = (((moved % span) + span) % span) - edge
     const y = f * reach
-    const color = high.map((c, k) => Math.round(c + (low[k] - c) * f)).join(',')
 
-    for (let j = 0; j < STREAKS; j++) {
-      const q = (k: number): number => rand(seed * 31 + i, j, k)
-      const up = (j / (STREAKS - 1)) * 2 - 1 // -1 top of the cloud .. 1 bottom
-      const rx = half * (0.4 + 0.55 * q(1)) * (1 - 0.45 * Math.abs(up))
-      const ry = Math.max(0.8, tall * (0.2 + 0.28 * q(2)))
-      const sx = x + (q(3) - 0.5) * half * 0.9 + Math.sin(T * 0.15 + j * 1.7 + i) * half * 0.05
-      if (sx + rx < 0 || sx - rx > w) continue
-      ctx.save()
-      ctx.globalAlpha = opacity * (0.3 + 0.45 * q(4))
-      ctx.translate(sx, y + up * tall)
-      ctx.scale(rx, ry)
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-      g.addColorStop(0, `rgba(${color},1)`)
-      g.addColorStop(solid, `rgba(${color},1)`)
-      g.addColorStop(solid + (1 - solid) * 0.5, `rgba(${color},0.4)`)
-      g.addColorStop(1, `rgba(${color},0)`)
-      ctx.fillStyle = g
-      ctx.fillRect(-1, -1, 2, 2)
-      ctx.restore()
+    // Round puffs in a row, biggest near the middle, and a few flatter ones underneath.
+    ctx.beginPath()
+    const long = half * 1.72
+    const peak = 0.4 + 0.2 * r(6)
+    let edgeBefore = Infinity
+    for (let k = 0; k < PUFFS; k++) {
+      const q = (j: number): number => rand(seed * 31 + i, k, j)
+      const at = 0.17 + (0.66 * (k + 0.25 + 0.5 * q(1))) / PUFFS
+      const big = Math.max(0, 1 - ((at - peak) / 0.42) ** 2)
+      const size = half * (0.035 + 0.062 * big) * (0.8 + 0.4 * q(2))
+      const px = x + long * (at - 0.5)
+      // Always wide enough to reach the puff before it.
+      const wide = Math.max(size * 1.7, px - edgeBefore + tall * 0.5)
+      edgeBefore = px + wide
+      puff(ctx, px, y - tall * 0.2, wide, size + tall * 0.2)
+      if (k % 2) puff(ctx, px, y + tall * 0.15, size * 2.1, size * 0.42 + tall * 0.2)
     }
+    ctx.fillStyle = `rgb(${high.map((c, k) => Math.round(c + (low[k] - c) * f)).join(',')})`
+    ctx.fill()
   }
 }

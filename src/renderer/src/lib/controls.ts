@@ -2221,22 +2221,13 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
   clouds: [
     { type: 'color', key: 'color2', label: 'High clouds' },
     { type: 'color', key: 'color', label: 'Low clouds' },
-    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 30, step: 1 },
+    { type: 'slider', key: 'count', label: 'How many', min: 1, max: 15, step: 1 },
     { type: 'slider', key: 'size', label: 'Size', min: 0.3, max: 2.5, step: 0.01, percent: true },
     {
       type: 'slider',
       key: 'reach',
       label: 'How far down',
       min: 0.1,
-      max: 1,
-      step: 0.01,
-      percent: true
-    },
-    {
-      type: 'slider',
-      key: 'softness',
-      label: 'Softness',
-      min: 0,
       max: 1,
       step: 0.01,
       percent: true
