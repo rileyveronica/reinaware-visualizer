@@ -1004,6 +1004,15 @@ export const TEMPLATES: Template[] = [
     make: () => makeLayer('sun', 'Neon sun')
   },
   {
+    id: 'land-clouds',
+    group: 'Landscapes',
+    name: 'Thin clouds',
+    description:
+      'Wispy sunset clouds drifting across the top. They go in front of the sun and behind the landscape',
+    art: 'linear-gradient(transparent 20%, #a873ff 24% 30%, transparent 34% 52%, #ffc4e1 56% 62%, transparent 66%), #120f22',
+    make: () => makeLayer('clouds', 'Thin clouds')
+  },
+  {
     id: 'fly-checker-bw',
     group: 'Spiral tunnels',
     name: 'Checkered spiral',

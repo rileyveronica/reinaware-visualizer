@@ -39,6 +39,7 @@ function moves(l: Layer): boolean {
       l.kind === 'antler' ||
       l.kind === 'wire' ||
       l.kind === 'landscape' ||
+      l.kind === 'clouds' ||
       l.kind === 'crop' ||
       l.kind === 'crown' ||
       l.kind === 'wings' ||

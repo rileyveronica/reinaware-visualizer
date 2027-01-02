@@ -59,6 +59,8 @@
         return `background:repeating-conic-gradient(${layer.props.color} 0 25%,${layer.props.color2} 0 50%) 50% 50% / 10px 10px`
       case 'landscape':
         return `background:linear-gradient(${layer.props.color2} 0 45%,${layer.props.fillColor} 46%),${layer.props.fillColor}`
+      case 'clouds':
+        return `background:linear-gradient(transparent 20%,${layer.props.color2} 24% 32%,transparent 36% 52%,${layer.props.color} 56% 64%,transparent 68%),#120f22`
       case 'sun':
         return `background:radial-gradient(circle,${layer.props.color},${layer.props.color2} 45%,#120f22 48%)`
       case 'wire':

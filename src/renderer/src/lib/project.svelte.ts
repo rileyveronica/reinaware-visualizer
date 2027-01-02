@@ -21,6 +21,7 @@ export type LayerKind =
   | 'wire'
   | 'landscape'
   | 'sun'
+  | 'clouds'
   | 'crop'
   | 'circuit'
   | 'ornament'
@@ -765,6 +766,21 @@ export const DEFAULT_PROPS: Record<LayerKind, Props> = {
     pulse: 0,
     every: 1
   },
+  clouds: {
+    color: '#ffc4e1',
+    color2: '#a873ff',
+    count: 14,
+    size: 1,
+    /** How far down the frame they go (0..1). */
+    reach: 0.42,
+    softness: 0.7,
+    motion: 'drift',
+    direction: 'right',
+    speed: 1,
+    seed: 1,
+    opacity: 0.85,
+    blend: 'source-over'
+  },
   crop: {
     crop: 'rings',
     style: 'neon',
@@ -878,6 +894,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   wire: '3D wireframe',
   landscape: 'Landscape',
   sun: 'Sun',
+  clouds: 'Clouds',
   crop: 'Crop circle',
   circuit: 'Circuits',
   ornament: 'Ornament frame',

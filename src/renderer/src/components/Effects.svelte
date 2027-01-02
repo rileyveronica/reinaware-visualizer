@@ -112,7 +112,7 @@
     const selected = project.layers.find((l) => l.id === project.selectedId)
     if (!addLayer(layer)) return
     if (replace) removeLayer(replace.id)
-    if (layer.kind === 'sun') setBehindLandscape(layer.id, selected)
+    if (layer.kind === 'sun' || layer.kind === 'clouds') placeInSky(layer.id, selected)
     // Backgrounds go under everything else.
     if (t.group === 'Backgrounds') {
       const i = project.layers.findIndex((l) => l.id === layer.id)
@@ -126,17 +126,37 @@
     project.panel = 'Properties'
   }
 
-  /** A new sun goes right behind the landscape (the selected one, or the top one), half set. */
-  function setBehindLandscape(id: string, selected?: Layer): void {
+  /**
+   * A new sun or clouds go where they belong in a scene: landscape in front, then clouds, then
+   * the sun. Uses the selected landscape, or the top one. Nothing to fit in with: they stay put.
+   */
+  function placeInSky(id: string, selected?: Layer): void {
+    const added = project.layers.find((l) => l.id === id)
+    if (!added) return
+    const rest = project.layers.filter((l) => l.id !== id)
     const land =
-      selected?.kind === 'landscape' ? selected : project.layers.find((l) => l.kind === 'landscape')
-    const from = project.layers.findIndex((l) => l.id === id)
-    if (!land || from === -1) return
-    const [sun] = project.layers.splice(from, 1)
-    const { width, height } = FORMATS[project.format]
-    sun.props.y = sunsetY(sun, land, width, height)
-    project.layers.splice(project.layers.indexOf(land) + 1, 0, sun)
-    toast(`The sun is behind ${land.name}. Drag it to move it`)
+      selected?.kind === 'landscape' ? selected : rest.find((l) => l.kind === 'landscape')
+    const sun = rest.find((l) => l.kind === 'sun')
+    const clouds = rest.findLast((l) => l.kind === 'clouds')
+    if (land && added.kind === 'sun') {
+      const { width, height } = FORMATS[project.format]
+      added.props.y = sunsetY(added, land, width, height)
+    }
+    if (land && added.kind === 'clouds') {
+      added.props.reach = Math.max(0.1, Number(land.props.horizon) - 0.04)
+    }
+    // Lower in the list is further back.
+    const at = (l?: Layer): number => (l ? rest.findIndex((o) => o.id === l.id) : -1)
+    let to = at(land) + 1
+    if (added.kind === 'sun') to = Math.max(to, at(clouds) + 1)
+    else if (at(sun) >= to) to = at(sun)
+    if (!land && !(added.kind === 'sun' ? clouds : sun)) return
+    rest.splice(to, 0, added)
+    project.layers = rest
+    if (added.kind === 'sun')
+      toast(`The sun is behind ${(land ?? clouds)!.name}. Drag it to move it`)
+    else if (sun) toast('The clouds are in front of the sun')
+    else toast(`The clouds are behind ${land!.name}`)
   }
 
   function pick(t: Template): void {

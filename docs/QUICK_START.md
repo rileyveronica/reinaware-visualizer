@@ -227,12 +227,14 @@ Tips for the photo:
 - **Night haze** sets the mood of the whole city: try blue, purple or orange
 - The signs use a made-up alphabet, so they never spell real words
 
-## Landscapes and the sun
+## Landscapes, the sun and clouds
 
 1. **Effects** → **Landscapes** → double-click one, like **Open ocean** or **Synthwave peaks**
 2. Double-click **Neon sun**. It goes behind the landscape, half set on the horizon
 3. Drag the sun to move it, or a corner to resize it. Colors, stripes and glow are in
    **Properties**
+4. Double-click **Thin clouds** to fill the sky. They drift in front of the sun and behind the
+   landscape. **How far down** sets how much of the frame they cover
 
 - The sun works on its own too, or behind anything else: drag it down the layer list
 
