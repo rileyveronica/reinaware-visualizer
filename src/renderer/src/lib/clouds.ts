@@ -1,7 +1,7 @@
-// Thin sunset clouds, drawn like an illustration: a long row of round puffs, in one solid color
-// each. They drift across the top of the frame, made to sit in front of a sun and behind a
-// landscape. High ones are bigger and faster; the ones near the horizon are smaller, slower and
-// take the second color.
+// Thin sunset clouds, drawn like an illustration: round puffs on a long flat bar whose ends
+// stick out, with a little loose bar beside it, in one solid color each. They drift across the
+// top of the frame, made to sit in front of a sun and behind a landscape. High ones are bigger
+// and faster; the ones near the horizon are smaller, slower and take the second color.
 import type { Layer } from './project.svelte'
 import { rand } from './random'
 
@@ -15,9 +15,14 @@ function rgb(hex: string): [number, number, number] {
 }
 
 /** Puffs along the top of one cloud. */
-const PUFFS = 7
+const PUFFS = 5
 
-/** A round puff, added to the path. */
+/** A bar with round ends, added to the path. */
+function bar(ctx: CanvasRenderingContext2D, x1: number, x2: number, y: number, tall: number): void {
+  ctx.roundRect(x1, y, x2 - x1, tall, tall / 2)
+}
+
+/** A round puff with a flat bottom at `y`, added to the path. */
 function puff(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -25,8 +30,9 @@ function puff(
   wide: number,
   tall: number
 ): void {
-  ctx.moveTo(x + wide, y)
-  ctx.ellipse(x, y, wide, tall, 0, 0, Math.PI * 2)
+  ctx.moveTo(x - wide, y)
+  ctx.ellipse(x, y, wide, tall, 0, Math.PI, Math.PI * 2)
+  ctx.closePath()
 }
 
 export function drawClouds(
@@ -51,33 +57,35 @@ export function drawClouds(
     const f = (i + 0.35 + r(1) * 0.3) / count // 0 top of the sky .. 1 lowest cloud
     const near = 1 - 0.45 * f
     const half = Math.max(w, h) * 0.33 * n(layer, 'size') * near * (0.85 + r(2) * 0.3)
-    const tall = half * 0.042
+    const tall = half * 0.05
     // Golden steps across, so neighbors in height are never stacked over each other. It's
     // all the way out of the frame before it comes back in on the other side.
-    const edge = half * 0.75
-    const span = w + edge * 2
+    const span = w + half * 2
     const from = ((i * 0.618 + r(3) * 0.12 + seed * 0.137) % 1) * span
     const moved = from + dir * T * (w / 70) * near * (0.85 + r(4) * 0.3)
-    const x = (((moved % span) + span) % span) - edge
+    const x = (((moved % span) + span) % span) - half
     const y = f * reach
 
-    // Round puffs in a row, biggest near the middle, and a few flatter ones underneath.
     ctx.beginPath()
-    const long = half * 1.72
-    const peak = 0.4 + 0.2 * r(6)
-    let edgeBefore = Infinity
+    // The long bar, with a little loose one trailing off one end.
+    const flip = r(5) < 0.5 ? -1 : 1
+    const ends = (a: number, b: number): [number, number] =>
+      flip === 1 ? [x + half * a, x + half * b] : [x - half * b, x - half * a]
+    const [x1, x2] = ends(-1, 0.72)
+    bar(ctx, x1, x2, y - tall / 2, tall)
+    bar(ctx, ...ends(0.78, 1), y - tall * 0.35, tall * 0.7)
+    // Round puffs along the top, biggest near the middle, and a shorter bar tucked underneath.
+    const long = x2 - x1
+    const peak = 0.38 + 0.24 * r(6)
     for (let k = 0; k < PUFFS; k++) {
       const q = (j: number): number => rand(seed * 31 + i, k, j)
-      const at = 0.17 + (0.66 * (k + 0.25 + 0.5 * q(1))) / PUFFS
-      const big = Math.max(0, 1 - ((at - peak) / 0.42) ** 2)
-      const size = half * (0.035 + 0.062 * big) * (0.8 + 0.4 * q(2))
-      const px = x + long * (at - 0.5)
-      // Always wide enough to reach the puff before it.
-      const wide = Math.max(size * 1.7, px - edgeBefore + tall * 0.5)
-      edgeBefore = px + wide
-      puff(ctx, px, y - tall * 0.2, wide, size + tall * 0.2)
-      if (k % 2) puff(ctx, px, y + tall * 0.15, size * 2.1, size * 0.42 + tall * 0.2)
+      const at = 0.2 + (0.6 * (k + 0.3 + 0.4 * q(1))) / PUFFS
+      const big = Math.max(0, 1 - ((at - peak) / 0.4) ** 2)
+      const size = half * (0.055 + 0.075 * big) * (0.85 + 0.3 * q(2))
+      puff(ctx, x1 + long * at, y, size * 1.35, size + tall * 0.3)
     }
+    const under = x1 + long * (0.2 + 0.2 * r(7))
+    bar(ctx, under, under + long * (0.34 + 0.12 * r(8)), y - tall * 0.1, tall * 1.25)
     ctx.fillStyle = `rgb(${high.map((c, k) => Math.round(c + (low[k] - c) * f)).join(',')})`
     ctx.fill()
   }
