@@ -18,7 +18,7 @@ export interface Template {
     | 'Antlers'
     | 'Crowns & wings'
     | 'Skulls'
-    | 'Spaceships'
+    | 'Spaceships & airships'
     | 'Alien shapes'
     | 'Landscapes'
     | 'Crop circles'
@@ -860,7 +860,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'wire-saucer',
-    group: 'Spaceships',
+    group: 'Spaceships & airships',
     name: 'Flying saucer',
     description: 'A wireframe UFO hovering, with landing lights and a beam',
     art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
@@ -876,7 +876,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'wire-delta',
-    group: 'Spaceships',
+    group: 'Spaceships & airships',
     name: 'Starfighter',
     description: 'A sleek delta-wing ship banking gently',
     art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
@@ -892,7 +892,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'wire-cruiser',
-    group: 'Spaceships',
+    group: 'Spaceships & airships',
     name: 'Cruiser',
     description: 'A long ship with glowing rings, turning in space',
     art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
@@ -1792,7 +1792,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'wire-mothership',
-    group: 'Spaceships',
+    group: 'Spaceships & airships',
     name: 'Mothership',
     description: 'A vast disc with a ring of lights, drifting overhead',
     art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
@@ -1808,7 +1808,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'wire-ringship',
-    group: 'Spaceships',
+    group: 'Spaceships & airships',
     name: 'Ring ship',
     description: 'A ring on spokes around a glowing core, slowly turning',
     art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
@@ -1820,6 +1820,72 @@ export const TEMPLATES: Template[] = [
         speed: 0.5,
         color: '#3ff0ff',
         color2: '#3ddc97'
+      })
+  },
+  {
+    id: 'wire-balloon',
+    group: 'Spaceships & airships',
+    name: 'Hot air balloon',
+    description: 'A neon hot air balloon with a basket and a flame, floating gently',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Hot air balloon', {
+        model: 'balloon',
+        motion: 'hover',
+        tilt: 8,
+        color: '#ff2fa6',
+        color2: '#ffd23f',
+        size: 0.8
+      })
+  },
+  {
+    id: 'wire-balloons',
+    group: 'Spaceships & airships',
+    name: 'Rainbow balloons',
+    description: 'Three hot air balloons in rainbow colors, near and far',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Rainbow balloons', {
+        model: 'balloons',
+        motion: 'hover',
+        tilt: 6,
+        colors: 'rainbow',
+        fade: 0.4,
+        size: 0.9
+      })
+  },
+  {
+    id: 'wire-airship',
+    group: 'Spaceships & airships',
+    name: 'Airship',
+    description: 'A long airship with tail fins, a cabin and propellers',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Airship', {
+        model: 'airship',
+        motion: 'hover',
+        turn: 65,
+        tilt: 8,
+        color: '#3ff0ff',
+        color2: '#9b5cff',
+        size: 0.9
+      })
+  },
+  {
+    id: 'wire-skyship',
+    group: 'Spaceships & airships',
+    name: 'Sky ship',
+    description: 'A storybook sailing ship hanging from a balloon',
+    art: 'repeating-linear-gradient(45deg, #3ff0ff 0 1px, #120f22 1px 6px)',
+    make: () =>
+      makeLayer('wire', 'Sky ship', {
+        model: 'skyship',
+        motion: 'hover',
+        turn: 60,
+        tilt: 10,
+        color: '#ffd23f',
+        color2: '#ff7a1a',
+        size: 0.9
       })
   },
   {
@@ -3289,6 +3355,56 @@ export const TEMPLATES: Template[] = [
         motion: 'swim',
         colors: 'mix',
         size: 0.18
+      })
+  },
+  {
+    id: 'sea-squid',
+    group: 'Sea creatures',
+    name: 'Neon squid',
+    description: 'A glowing squid swimming sideways across the frame, pointed end first',
+    art: 'radial-gradient(ellipse 32% 12% at 55% 50%, #ff7a1a 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Neon squid', {
+        creature: 'squid',
+        motion: 'swim',
+        color: '#ff7a1a',
+        color2: '#3ff0ff',
+        size: 0.35,
+        x: 0.3,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-squid-beat',
+    group: 'Sea creatures',
+    name: 'Squid on the beat',
+    description: 'A pink squid that pushes itself across the frame on every beat',
+    art: 'radial-gradient(ellipse 32% 12% at 55% 50%, #ff2fa6 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Squid on the beat', {
+        creature: 'squid',
+        motion: 'swim',
+        pump: 'beat',
+        color: '#ff2fa6',
+        color2: '#9b5cff',
+        size: 0.35,
+        x: 0.3,
+        y: 0.5
+      })
+  },
+  {
+    id: 'sea-squid-squad',
+    group: 'Sea creatures',
+    name: 'Squid squad',
+    description: 'Neon squid in mixed colors swimming sideways across the frame',
+    art: 'radial-gradient(ellipse 16% 6% at 32% 35%, #3ddc97 0 70%, transparent 74%), radial-gradient(ellipse 16% 6% at 66% 65%, #9b5cff 0 70%, transparent 74%), #0a0614',
+    make: () =>
+      makeLayer('sea', 'Squid squad', {
+        creature: 'squid',
+        count: 6,
+        motion: 'swim',
+        colors: 'mix',
+        size: 0.2
       })
   },
   {

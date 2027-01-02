@@ -64,14 +64,14 @@ video come from you.
   floating pyramid, spiked star, wormhole, three-strand DNA;
   more ships: mothership, ring ship. Turn, tilt and roll on all three axes
 - 3D wireframes that turn in space and fade into the distance: skull, flying saucer,
-  starfighter, cruiser; antlers can be 3D wireframes too
+  starfighter, cruiser, hot air balloons, airship, sky ship; antlers can be 3D wireframes too
 - Antlers: deer, elk, moose (palm) and wild fractal antlers; soft or neon, sway or grow in,
   with a Shape number so every pair can be different
 - Fractals: Mandelbrot zoom, Julia morph, fractal tree (sway or grow), Koch snowflake
   (builds up), Sierpinski endless zoom, dragon curve (draws itself in)
 - Flowers drawn with math: rose, daisy, sunflower, lotus, tulip, cherry blossom, lily,
   poppy. Soft or neon, any colors or rainbow, sway, bloom or spin, one flower or a field
-- Neon sea creatures: jellyfish (pumping steadily or on the beat), fish and sharks; one
+- Neon sea creatures: jellyfish and squid (pumping steadily or on the beat), fish and sharks; one
   you place, or a school or swarm swimming across the frame in one color or mixed neon
 - Retro TV frame overlays (from the funky grey-and-black test design): white screens with
   colored inside walls and a 3D sway, in five, four-corner and single layouts; Flower power

@@ -116,6 +116,7 @@ const isVideo = (l: Layer): boolean => String(l.props.assetId).length > 0 && l.p
 const hasFilter = (l: Layer): boolean => !!l.props.filter && l.props.filter !== 'none'
 
 const isJelly = (l: Layer): boolean => l.props.creature === 'jellyfish'
+const pumps = (l: Layer): boolean => isJelly(l) || l.props.creature === 'squid'
 const many = (l: Layer): boolean => Number(l.props.count) > 1
 const design =
   (...names: string[]) =>
@@ -726,8 +727,8 @@ export const CONTROLS: Record<LayerKind, Control[]> = {
     {
       type: 'segment',
       key: 'pump',
-      label: 'Bell pumps',
-      showIf: (l) => isJelly(l) && l.props.motion !== 'static',
+      label: 'Pumps',
+      showIf: (l) => pumps(l) && l.props.motion !== 'static',
       options: [
         { label: 'Steadily', value: 'steady' },
         { label: 'On the beat', value: 'beat' }

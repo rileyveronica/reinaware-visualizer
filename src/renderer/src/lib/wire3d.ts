@@ -1,6 +1,6 @@
 // A small 3D wireframe engine: meshes are points joined by edges, turned in 3D, seen in
 // perspective, and drawn as neon lines that glow up close and fade into the distance.
-// Also the models: a low-poly skull and spaceships, all built with math.
+// Also the models: a low-poly skull, spaceships, balloons and airships, all built with math.
 import type { Layer } from './project.svelte'
 
 export type V3 = [number, number, number]
@@ -1289,6 +1289,269 @@ export function ringship(): Mesh {
   return m
 }
 
+// ---- Balloons and airships -------------------------------------------------------
+
+/** A box from corner to corner, as its twelve edges. */
+function box(m: Mesh, [x1, y1, z1]: V3, [x2, y2, z2]: V3): void {
+  const at = (y: number): number[] =>
+    polyline(
+      m,
+      [
+        [x1, y, z1],
+        [x2, y, z1],
+        [x2, y, z2],
+        [x1, y, z2]
+      ],
+      true
+    )
+  const low = at(y1)
+  at(y2).forEach((id, i) => edge(m, id, low[i]))
+}
+
+/** A hot air balloon: panels up to the crown, a zigzag band, ropes, a flame and a basket. */
+export function balloon(sides = 16): Mesh {
+  const m = lathe(
+    [
+      [0, 1.15],
+      [0.27, 1.1],
+      [0.52, 0.94],
+      [0.69, 0.68],
+      [0.74, 0.4],
+      [0.68, 0.12],
+      [0.52, -0.15],
+      [0.33, -0.38],
+      [0.18, -0.54]
+    ],
+    sides
+  )
+  const around = (r: number, y: number, k: number): V3 => {
+    const a = (k / sides) * Math.PI * 2
+    return [Math.cos(a) * r, y, Math.sin(a) * r]
+  }
+  const zigzag: V3[] = []
+  for (let k = 0; k < sides; k++) zigzag.push(k % 2 ? around(0.7, 0.66, k) : around(0.75, 0.41, k))
+  polyline(m, zigzag, true)
+  // The basket, with a woven band, hanging on four ropes.
+  box(m, [-0.15, -1.15, -0.15], [0.15, -0.9, 0.15])
+  for (const y of [-0.98, -1.06])
+    polyline(
+      m,
+      [
+        [-0.15, y, -0.15],
+        [0.15, y, -0.15],
+        [0.15, y, 0.15],
+        [-0.15, y, 0.15]
+      ],
+      true
+    )
+  for (const x of [-1, 1])
+    for (const z of [-1, 1])
+      polyline(m, [
+        [x * 0.127, -0.54, z * 0.127],
+        [x * 0.15, -0.9, z * 0.15]
+      ])
+  // The burner's flame.
+  merge(
+    m,
+    lathe(
+      [
+        [0, -0.52],
+        [0.05, -0.68],
+        [0, -0.76]
+      ],
+      4
+    )
+  )
+  return m
+}
+
+/** Three balloons at different heights and distances. */
+export function balloons(): Mesh {
+  const m = mesh()
+  const spots: [number, V3][] = [
+    [0.58, [-0.5, 0.2, 0.25]],
+    [0.46, [0.52, 0.55, -0.3]],
+    [0.38, [0.3, -0.62, 0.45]]
+  ]
+  for (const [size, [dx, dy, dz]] of spots) {
+    const one = balloon(12)
+    one.v = one.v.map(([x, y, z]) => [x * size + dx, y * size + dy, z * size + dz] as V3)
+    merge(m, one)
+  }
+  return m
+}
+
+/** A long gas bag lying along z, nose forward (+z), from [radius, distance] pairs. */
+function gasbag(profile: [number, number][], sides: number, up: number): Mesh {
+  const m = lathe(profile, sides)
+  m.v = m.v.map(([x, y, z]) => [x, z + up, y] as V3)
+  return m
+}
+
+/** A propeller facing along z: a ring with crossed blades. */
+function propeller(m: Mesh, [x, y, z]: V3, r: number): void {
+  polyline(m, ring([x, y, z], r, r, 12), true)
+  for (const a of [Math.PI / 4, -Math.PI / 4]) {
+    const c = Math.cos(a) * r
+    const q = Math.sin(a) * r
+    polyline(m, [
+      [x - c, y - q, z],
+      [x + c, y + q, z]
+    ])
+  }
+}
+
+/** An airship: a long ribbed hull with tail fins, a cabin with windows, and propellers. */
+export function airship(): Mesh {
+  const up = 0.14
+  const m = gasbag(
+    [
+      [0, 1.2],
+      [0.15, 1.1],
+      [0.27, 0.88],
+      [0.35, 0.55],
+      [0.38, 0.15],
+      [0.37, -0.25],
+      [0.29, -0.65],
+      [0.17, -0.95],
+      [0, -1.2]
+    ],
+    12,
+    up
+  )
+  // Four tail fins: top, bottom and both sides.
+  for (const [dx, dy] of [
+    [0, 1],
+    [0, -1],
+    [1, 0],
+    [-1, 0]
+  ]) {
+    const at = (r: number, z: number): V3 => [dx * r, dy * r + up, z]
+    polyline(m, [at(0.28, -0.68), at(0.5, -0.98), at(0.5, -1.2), at(0.08, -1.1)], true)
+    polyline(m, [at(0.14, -1), at(0.5, -1.09)])
+  }
+  // The cabin underneath, with a slanted front and a row of windows on each side.
+  const top = up - 0.34
+  const low = top - 0.2
+  for (const x of [-0.11, 0.11]) {
+    polyline(
+      m,
+      [
+        [x, top, 0.5],
+        [x, low, 0.38],
+        [x, low, -0.2],
+        [x, top, -0.3]
+      ],
+      true
+    )
+    for (let i = 0; i < 5; i++) {
+      const z = 0.3 - i * 0.11
+      polyline(
+        m,
+        [
+          [x, top - 0.05, z],
+          [x, top - 0.13, z],
+          [x, top - 0.13, z - 0.07],
+          [x, top - 0.05, z - 0.07]
+        ],
+        true
+      )
+    }
+  }
+  for (const [y, z] of [
+    [low, 0.38],
+    [low, -0.2],
+    [top, 0.5],
+    [top, -0.3]
+  ])
+    polyline(m, [
+      [-0.11, y, z],
+      [0.11, y, z]
+    ])
+  for (const side of [-1, 1]) {
+    polyline(m, [
+      [side * 0.11, top - 0.08, -0.2],
+      [side * 0.32, top - 0.08, -0.25]
+    ])
+    propeller(m, [side * 0.32, top - 0.08, -0.25], 0.11)
+  }
+  return m
+}
+
+/** A storybook sky ship: a wooden sailing hull hanging by ropes from a gas bag. */
+export function skyship(): Mesh {
+  const up = 0.55
+  const m = gasbag(
+    [
+      [0, 1.1],
+      [0.2, 0.92],
+      [0.34, 0.6],
+      [0.4, 0.15],
+      [0.38, -0.3],
+      [0.28, -0.7],
+      [0.14, -0.95],
+      [0, -1.02]
+    ],
+    10,
+    up
+  )
+  // The hull: ribs from rail to keel to rail, narrowing to the bow, higher at both ends.
+  const ribs: [number, number, number, number][] = [
+    // distance, half width, rail height, keel height
+    [0.95, 0.01, -0.28, -0.42],
+    [0.7, 0.13, -0.36, -0.68],
+    [0.35, 0.22, -0.42, -0.82],
+    [-0.05, 0.25, -0.43, -0.86],
+    [-0.45, 0.23, -0.4, -0.82],
+    [-0.8, 0.17, -0.26, -0.66]
+  ]
+  let last: number[] | null = null
+  for (const [z, half, rail, keel] of ribs) {
+    const mid = keel + (rail - keel) * 0.4
+    const ids = polyline(m, [
+      [-half, rail, z],
+      [-half * 0.8, mid, z],
+      [0, keel, z],
+      [half * 0.8, mid, z],
+      [half, rail, z]
+    ])
+    edge(m, ids[0], ids[4])
+    const before = last
+    if (before) ids.forEach((id, i) => edge(m, id, before[i]))
+    last = ids
+  }
+  // Bowsprit, portholes, ropes up to the bag, the rudder and the propeller.
+  polyline(m, [
+    [0, -0.28, 0.95],
+    [0, -0.14, 1.2]
+  ])
+  for (const side of [-1, 1]) {
+    for (const z of [0.3, 0.05, -0.2, -0.45])
+      polyline(
+        m,
+        ring([0, 0, 0], 0.045, 0.045, 8).map(([a, b]) => [side * 0.235, -0.54 + b, z + a] as V3),
+        true
+      )
+    for (const [z, half, rail] of ribs.slice(1))
+      polyline(m, [
+        [side * half, rail, z],
+        [side * 0.27, up - 0.24, z * 0.85]
+      ])
+  }
+  polyline(
+    m,
+    [
+      [0, -0.4, -0.8],
+      [0, -0.4, -1.02],
+      [0, -0.78, -1.02],
+      [0, -0.66, -0.8]
+    ],
+    true
+  )
+  propeller(m, [0, -0.56, -1.08], 0.17)
+  return m
+}
+
 export const WIRE_MODELS = [
   { value: 'skull', label: 'Skull' },
   { value: 'heart', label: 'Heart' },
@@ -1299,6 +1562,10 @@ export const WIRE_MODELS = [
   { value: 'cruiser', label: 'Cruiser' },
   { value: 'mothership', label: 'Mothership' },
   { value: 'ringship', label: 'Ring ship' },
+  { value: 'balloon', label: 'Hot air balloon' },
+  { value: 'balloons', label: 'Three balloons' },
+  { value: 'airship', label: 'Airship' },
+  { value: 'skyship', label: 'Sky ship' },
   { value: 'geodesic', label: 'Geodesic orb' },
   { value: 'merkaba', label: 'Star tetrahedron' },
   { value: 'knot', label: 'Endless knot' },
@@ -1325,6 +1592,10 @@ const BUILDERS: Record<string, () => Mesh> = {
   cruiser,
   mothership,
   ringship,
+  balloon: () => balloon(),
+  balloons,
+  airship,
+  skyship,
   geodesic: () => geodesic(),
   merkaba,
   knot,
